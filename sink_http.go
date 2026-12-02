@@ -192,7 +192,7 @@ func WithHttpDedupWindow(window time.Duration) httpParams {
 		sinkHttp.dedupWindow = window
 	}
 }
-func WithHttpDedupMaxSize(size int64) httpParams {
+func WithHttpDedupWindowMaxSize(size int64) httpParams {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.dedupCacheMaxSize = size
 	}
@@ -228,7 +228,7 @@ func WithHttpDisabledCircuit() httpParams {
 		sinkHttp.circuitHalfOpenProbeStart.Store(0)
 	}
 }
-func WithHttpDisableKeepAlive() httpParams {
+func WithHttpDisabledKeepAlive() httpParams {
 	return func(sinkHttp *SinkHttp) {
 		if transport, ok := sinkHttp.client.Transport.(*http.Transport); ok {
 			transport.DisableKeepAlives = true
