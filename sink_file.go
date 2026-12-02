@@ -210,7 +210,7 @@ func (sinkFile *SinkFile) WriteWithAttributes(attributes writeAttributes, fields
 // Приватные структуры
 type fileParams func(*SinkFile)
 
-// Приватные функции
+// Приватные методы
 func (sinkFile *SinkFile) cleanup() error {
 	files, err := filepath.Glob(sinkFile.getBackupPattern())
 	if err != nil {

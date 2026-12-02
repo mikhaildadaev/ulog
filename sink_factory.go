@@ -44,17 +44,9 @@ type SinkKafka = SinkHttp
 type LokiData struct {
 	ResourceLogs []LokiResourceLogs `json:"resourceLogs"`
 }
-type LokiResourceLogs struct {
-	Resource  OTLPResource    `json:"resource"`
-	ScopeLogs []LokiScopeLogs `json:"scopeLogs"`
-}
-type LokiScopeLogs struct {
-	LogRecords []LokiLogRecord `json:"logRecords"`
-	Scope      OTLPScope       `json:"scope"`
-}
 type LokiLogRecord struct {
 	Attributes           []OTLPAttribute `json:"attributes,omitempty"`
-	Body                 OTLPBody        `json:"body"`
+	Body                 OTLPAnyValue    `json:"body"`
 	Flags                uint32          `json:"flags,omitempty"`
 	ObservedTimeUnixNano string          `json:"observedTimeUnixNano,omitempty"`
 	SeverityNumber       int             `json:"severityNumber,omitempty"`
@@ -63,23 +55,22 @@ type LokiLogRecord struct {
 	TimeUnixNano         string          `json:"timeUnixNano"`
 	TraceID              string          `json:"traceId,omitempty"`
 }
+type LokiResourceLogs struct {
+	Resource  OTLPResource    `json:"resource"`
+	ScopeLogs []LokiScopeLogs `json:"scopeLogs"`
+}
+type LokiScopeLogs struct {
+	LogRecords []LokiLogRecord `json:"logRecords"`
+	Scope      OTLPScope       `json:"scope"`
+}
 type SinkLoki = SinkHttp
 type PrometheusData struct {
 	ResourceMetrics []PrometheusResourceMetrics `json:"resourceMetrics"`
 }
-type PrometheusResourceMetrics struct {
-	Resource     OTLPResource             `json:"resource"`
-	ScopeMetrics []PrometheusScopeMetrics `json:"scopeMetrics"`
-}
-type PrometheusScopeMetrics struct {
-	Metrics []PrometheusMetric `json:"metrics"`
-	Scope   OTLPScope          `json:"scope"`
-}
-type PrometheusMetric struct {
-	Gauge     *PrometheusGauge     `json:"gauge,omitempty"`
-	Histogram *PrometheusHistogram `json:"histogram,omitempty"`
-	Name      string               `json:"name"`
-	Sum       *PrometheusSum       `json:"sum,omitempty"`
+type PrometheusDataPoint struct {
+	AsDouble     float64         `json:"asDouble"`
+	Attributes   []OTLPAttribute `json:"attributes,omitempty"`
+	TimeUnixNano string          `json:"timeUnixNano"`
 }
 type PrometheusGauge struct {
 	DataPoints []PrometheusDataPoint `json:"dataPoints"`
@@ -90,21 +81,30 @@ type PrometheusHistogram struct {
 }
 type PrometheusHistogramPoint struct {
 	Attributes     []OTLPAttribute `json:"attributes,omitempty"`
-	BucketCounts   []uint64        `json:"bucketCounts"`
-	Count          uint64          `json:"count"`
+	BucketCounts   []string        `json:"bucketCounts"`
+	Count          string          `json:"count"`
 	ExplicitBounds []float64       `json:"explicitBounds"`
 	Sum            *float64        `json:"sum,omitempty"`
 	TimeUnixNano   string          `json:"timeUnixNano"`
+}
+type PrometheusMetric struct {
+	Gauge     *PrometheusGauge     `json:"gauge,omitempty"`
+	Histogram *PrometheusHistogram `json:"histogram,omitempty"`
+	Name      string               `json:"name"`
+	Sum       *PrometheusSum       `json:"sum,omitempty"`
+}
+type PrometheusResourceMetrics struct {
+	Resource     OTLPResource             `json:"resource"`
+	ScopeMetrics []PrometheusScopeMetrics `json:"scopeMetrics"`
+}
+type PrometheusScopeMetrics struct {
+	Metrics []PrometheusMetric `json:"metrics"`
+	Scope   OTLPScope          `json:"scope"`
 }
 type PrometheusSum struct {
 	AggregationTemporality int                   `json:"aggregationTemporality"`
 	DataPoints             []PrometheusDataPoint `json:"dataPoints"`
 	IsMonotonic            bool                  `json:"isMonotonic"`
-}
-type PrometheusDataPoint struct {
-	AsDouble     float64         `json:"asDouble"`
-	Attributes   []OTLPAttribute `json:"attributes,omitempty"`
-	TimeUnixNano string          `json:"timeUnixNano"`
 }
 type SinkPrometheus = SinkHttp
 type SlackData struct {
@@ -124,6 +124,12 @@ type TelegramData struct {
 type SinkTelegram = SinkHttp
 type TempoData struct {
 	ResourceSpans []TempoResourceSpans `json:"resourceSpans"`
+}
+type TempoLink struct {
+	Attributes []OTLPAttribute `json:"attributes,omitempty"`
+	SpanID     string          `json:"spanId"`
+	TraceID    string          `json:"traceId"`
+	TraceState string          `json:"traceState,omitempty"`
 }
 type TempoResourceSpans struct {
 	Resource   OTLPResource     `json:"resource"`
@@ -147,12 +153,6 @@ type TempoSpan struct {
 	TraceID           string          `json:"traceId"`
 	TraceState        string          `json:"traceState,omitempty"`
 }
-type TempoLink struct {
-	Attributes []OTLPAttribute `json:"attributes,omitempty"`
-	SpanID     string          `json:"spanId"`
-	TraceID    string          `json:"traceId"`
-	TraceState string          `json:"traceState,omitempty"`
-}
 type TempoStatus struct {
 	Code    TypeStatus `json:"code,omitempty"`
 	Message string     `json:"message,omitempty"`
@@ -165,24 +165,16 @@ type WechatData struct {
 	MentionedMobileList []string `json:"mentioned_mobile_list,omitempty"`
 }
 type SinkWechat = SinkHttp
-
-// OpenTelemetry
+type OTLPAnyValue struct {
+	ArrayValue  []OTLPAnyValue `json:"arrayValue,omitempty"`
+	BoolValue   *bool          `json:"boolValue,omitempty"`
+	DoubleValue *float64       `json:"doubleValue,omitempty"`
+	IntValue    *string        `json:"intValue,omitempty"`
+	StringValue *string        `json:"stringValue,omitempty"`
+}
 type OTLPAttribute struct {
-	Key   string        `json:"key"`
-	Value OTLPAttrValue `json:"value"`
-}
-type OTLPAttrValue struct {
-	ArrayValue  []OTLPAttrValue `json:"arrayValue,omitempty"`
-	BoolValue   bool            `json:"boolValue,omitempty"`
-	DoubleValue float64         `json:"doubleValue,omitempty"`
-	IntValue    string          `json:"intValue,omitempty"`
-	StringValue string          `json:"stringValue,omitempty"`
-}
-type OTLPBody struct {
-	BoolValue   *bool    `json:"boolValue,omitempty"`
-	DoubleValue *float64 `json:"doubleValue,omitempty"`
-	IntValue    *string  `json:"intValue,omitempty"`
-	StringValue *string  `json:"stringValue,omitempty"`
+	Key   string       `json:"key"`
+	Value OTLPAnyValue `json:"value"`
 }
 type OTLPResource struct {
 	Attributes []OTLPAttribute `json:"attributes"`
@@ -190,6 +182,11 @@ type OTLPResource struct {
 type OTLPScope struct {
 	Name    string `json:"name"`
 	Version string `json:"version,omitempty"`
+}
+type SinksOTLP struct {
+	Logs    *SinkLoki
+	Metrics *SinkPrometheus
+	Traces  *SinkTempo
 }
 
 // Публичные конструкторы
@@ -264,7 +261,7 @@ func NewSinkLoki(endPoint string, params ...httpParams) *SinkLoki {
 								LogRecords: []LokiLogRecord{
 									{
 										Attributes:           otlp.record,
-										Body:                 OTLPBody{StringValue: &data.message},
+										Body:                 OTLPAnyValue{StringValue: &data.message},
 										Flags:                data.flags,
 										ObservedTimeUnixNano: now,
 										SeverityNumber:       getLevelNumber(attributes.typeLevel),
@@ -326,13 +323,17 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) *SinkPrometheus {
 					Name: data.name,
 				}
 			case "histogram":
+				bucketStrings := make([]string, len(data.buckets))
+				for i, v := range data.buckets {
+					bucketStrings[i] = fmt.Sprintf("%d", v)
+				}
 				metric = PrometheusMetric{
 					Histogram: &PrometheusHistogram{
 						AggregationTemporality: 2,
 						DataPoints: []PrometheusHistogramPoint{{
 							Attributes:     otlp.record,
-							BucketCounts:   data.buckets,
-							Count:          data.count,
+							BucketCounts:   bucketStrings,
+							Count:          fmt.Sprintf("%d", data.count),
 							ExplicitBounds: data.bounds,
 							Sum:            &data.sum,
 							TimeUnixNano:   fmt.Sprintf("%d", time.Now().UnixNano()),
@@ -480,6 +481,27 @@ func NewSinkWechat(endPoint string, params ...httpParams) *SinkWechat {
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
+func NewSinksOTLP(baseEndPoint string, params ...httpParams) SinksOTLP {
+	endPoint := strings.TrimRight(baseEndPoint, "/")
+	return SinksOTLP{
+		Logs:    NewSinkLoki(endPoint+"/logs", params...),
+		Metrics: NewSinkPrometheus(endPoint+"/metrics", params...),
+		Traces:  NewSinkTempo(endPoint+"/traces", params...),
+	}
+}
+
+// Публичные методы
+func (sinksOTLP SinksOTLP) Close() {
+	if sinksOTLP.Logs != nil {
+		sinksOTLP.Logs.Close()
+	}
+	if sinksOTLP.Metrics != nil {
+		sinksOTLP.Metrics.Close()
+	}
+	if sinksOTLP.Traces != nil {
+		sinksOTLP.Traces.Close()
+	}
+}
 
 // Приватные константы
 const (
@@ -561,100 +583,108 @@ func appendOpenTelemetryAttributeRecord(attrs *[]OTLPAttribute, f Field) {
 		}
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{StringValue: v},
+			Value: OTLPAnyValue{StringValue: &v},
 		})
 	case FieldInt:
+		v := fmt.Sprintf("%d", f.valueInt)
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{IntValue: fmt.Sprintf("%d", f.valueInt)},
+			Value: OTLPAnyValue{IntValue: &v},
 		})
 	case FieldInt64:
+		v := fmt.Sprintf("%d", f.valueInt64)
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{IntValue: fmt.Sprintf("%d", f.valueInt64)},
+			Value: OTLPAnyValue{IntValue: &v},
 		})
 	case FieldFloat64:
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{DoubleValue: f.valueFloat64},
+			Value: OTLPAnyValue{DoubleValue: &f.valueFloat64},
 		})
 	case FieldBool:
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{BoolValue: f.valueBool},
+			Value: OTLPAnyValue{BoolValue: &f.valueBool},
 		})
 	case FieldDuration:
+		v := f.valueDuration.String()
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{StringValue: f.valueDuration.String()},
+			Value: OTLPAnyValue{StringValue: &v},
 		})
 	case FieldTime:
+		v := f.valueTime.Format(time.RFC3339Nano)
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{StringValue: f.valueTime.Format(time.RFC3339Nano)},
+			Value: OTLPAnyValue{StringValue: &v},
 		})
 	case FieldStrings:
-		arr := make([]OTLPAttrValue, len(f.valueStrings))
+		arr := make([]OTLPAnyValue, len(f.valueStrings))
 		for i, v := range f.valueStrings {
-			arr[i] = OTLPAttrValue{StringValue: v}
+			arr[i] = OTLPAnyValue{StringValue: &v}
 		}
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{ArrayValue: arr},
+			Value: OTLPAnyValue{ArrayValue: arr},
 		})
 	case FieldInts:
-		arr := make([]OTLPAttrValue, len(f.valueInts))
+		arr := make([]OTLPAnyValue, len(f.valueInts))
 		for i, v := range f.valueInts {
-			arr[i] = OTLPAttrValue{IntValue: fmt.Sprintf("%d", v)}
+			s := fmt.Sprintf("%d", v)
+			arr[i] = OTLPAnyValue{IntValue: &s}
 		}
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{ArrayValue: arr},
+			Value: OTLPAnyValue{ArrayValue: arr},
 		})
 	case FieldInts64:
-		arr := make([]OTLPAttrValue, len(f.valueInts64))
+		arr := make([]OTLPAnyValue, len(f.valueInts64))
 		for i, v := range f.valueInts64 {
-			arr[i] = OTLPAttrValue{IntValue: fmt.Sprintf("%d", v)}
+			s := fmt.Sprintf("%d", v)
+			arr[i] = OTLPAnyValue{IntValue: &s}
 		}
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{ArrayValue: arr},
+			Value: OTLPAnyValue{ArrayValue: arr},
 		})
 	case FieldFloats64:
-		arr := make([]OTLPAttrValue, len(f.valueFloats64))
+		arr := make([]OTLPAnyValue, len(f.valueFloats64))
 		for i, v := range f.valueFloats64 {
-			arr[i] = OTLPAttrValue{DoubleValue: v}
+			arr[i] = OTLPAnyValue{DoubleValue: &v}
 		}
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{ArrayValue: arr},
+			Value: OTLPAnyValue{ArrayValue: arr},
 		})
 	case FieldBools:
-		arr := make([]OTLPAttrValue, len(f.valueBools))
+		arr := make([]OTLPAnyValue, len(f.valueBools))
 		for i, v := range f.valueBools {
-			arr[i] = OTLPAttrValue{BoolValue: v}
+			arr[i] = OTLPAnyValue{BoolValue: &v}
 		}
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{ArrayValue: arr},
+			Value: OTLPAnyValue{ArrayValue: arr},
 		})
 	case FieldDurations:
-		arr := make([]OTLPAttrValue, len(f.valueDurations))
+		arr := make([]OTLPAnyValue, len(f.valueDurations))
 		for i, v := range f.valueDurations {
-			arr[i] = OTLPAttrValue{StringValue: v.String()}
+			s := v.String()
+			arr[i] = OTLPAnyValue{StringValue: &s}
 		}
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{ArrayValue: arr},
+			Value: OTLPAnyValue{ArrayValue: arr},
 		})
 	case FieldTimes:
-		arr := make([]OTLPAttrValue, len(f.valueTimes))
+		arr := make([]OTLPAnyValue, len(f.valueTimes))
 		for i, v := range f.valueTimes {
-			arr[i] = OTLPAttrValue{StringValue: v.Format(time.RFC3339Nano)}
+			s := v.Format(time.RFC3339Nano)
+			arr[i] = OTLPAnyValue{StringValue: &s}
 		}
 		*attrs = append(*attrs, OTLPAttribute{
 			Key:   f.nameKey,
-			Value: OTLPAttrValue{ArrayValue: arr},
+			Value: OTLPAnyValue{ArrayValue: arr},
 		})
 	}
 }
@@ -670,32 +700,32 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 			case "environment":
 				result.resource = append(result.resource, OTLPAttribute{
 					Key:   "deployment.environment.name",
-					Value: OTLPAttrValue{StringValue: f.valueString},
+					Value: OTLPAnyValue{StringValue: &f.valueString},
 				})
 				continue
 			case "instance_id":
 				result.resource = append(result.resource, OTLPAttribute{
 					Key:   "service.instance.id",
-					Value: OTLPAttrValue{StringValue: f.valueString},
+					Value: OTLPAnyValue{StringValue: &f.valueString},
 				})
 				continue
 			case "service":
 				result.resource = append(result.resource, OTLPAttribute{
 					Key:   "service.name",
-					Value: OTLPAttrValue{StringValue: f.valueString},
+					Value: OTLPAnyValue{StringValue: &f.valueString},
 				})
 				hasService = true
 				continue
 			case "namespace":
 				result.resource = append(result.resource, OTLPAttribute{
 					Key:   "service.namespace",
-					Value: OTLPAttrValue{StringValue: f.valueString},
+					Value: OTLPAnyValue{StringValue: &f.valueString},
 				})
 				continue
 			case "version":
 				result.resource = append(result.resource, OTLPAttribute{
 					Key:   "service.version",
-					Value: OTLPAttrValue{StringValue: f.valueString},
+					Value: OTLPAnyValue{StringValue: &f.valueString},
 				})
 				continue
 			}
@@ -713,9 +743,10 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 		appendOpenTelemetryAttributeRecord(&result.record, f)
 	}
 	if !hasService {
+		v := "ulog"
 		result.resource = append(result.resource, OTLPAttribute{
 			Key:   "service.name",
-			Value: OTLPAttrValue{StringValue: "ulog"},
+			Value: OTLPAnyValue{StringValue: &v},
 		})
 	}
 	return result
