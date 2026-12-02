@@ -190,8 +190,8 @@ type SinksOTLP struct {
 }
 
 // Публичные конструкторы
-func NewSinkDiscord(endPoint, userName, avatarURL string, tts bool, params ...httpParams) *SinkDiscord {
-	return NewSinkHttp(endPoint, append([]httpParams{
+func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...httpParams) *SinkDiscord {
+	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -365,8 +365,8 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) *SinkPrometheus {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
-func NewSinkSlack(endPoint, userName, iconEmoji, iconURL, channel string, params ...httpParams) *SinkSlack {
-	return NewSinkHttp(endPoint, append([]httpParams{
+func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) *SinkSlack {
+	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -387,8 +387,8 @@ func NewSinkSlack(endPoint, userName, iconEmoji, iconURL, channel string, params
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinkTelegram(endPoint, chatID string, params ...httpParams) *SinkTelegram {
-	return NewSinkHttp(endPoint, append([]httpParams{
+func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) *SinkTelegram {
+	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -462,8 +462,8 @@ func NewSinkTempo(endPoint string, params ...httpParams) *SinkTempo {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
-func NewSinkWechat(endPoint string, params ...httpParams) *SinkWechat {
-	return NewSinkHttp(endPoint, append([]httpParams{
+func NewSinkWechat(webhookURL string, params ...httpParams) *SinkWechat {
+	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -481,12 +481,12 @@ func NewSinkWechat(endPoint string, params ...httpParams) *SinkWechat {
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinksOTLP(baseEndPoint string, params ...httpParams) SinksOTLP {
-	endPoint := strings.TrimRight(baseEndPoint, "/")
+func NewSinksOTLP(endPoint string, params ...httpParams) SinksOTLP {
+	baseEndPoint := strings.TrimRight(endPoint, "/")
 	return SinksOTLP{
-		Logs:    NewSinkLoki(endPoint+"/logs", params...),
-		Metrics: NewSinkPrometheus(endPoint+"/metrics", params...),
-		Traces:  NewSinkTempo(endPoint+"/traces", params...),
+		Logs:    NewSinkLoki(baseEndPoint+"/logs", params...),
+		Metrics: NewSinkPrometheus(baseEndPoint+"/metrics", params...),
+		Traces:  NewSinkTempo(baseEndPoint+"/traces", params...),
 	}
 }
 
