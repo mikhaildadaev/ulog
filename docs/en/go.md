@@ -27,6 +27,7 @@ go test -race ./...
 - **SinkFile** — Non-blocking atomic rotation with `gzip`.
 - **SinkHttp** — `Batching`, `Circuit Breaker`, `Deduplication`, `Retry`, `Sampling`.
 - **8 Integrations** — `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeChat`.
+- **OTLP/HTTP (JSON)** — `OpenTelemetry` data models for Loki, Prometheus and Tempo.
 
 ## Limits
 - **Async buffer**: if full, log is written synchronously (no blocking)

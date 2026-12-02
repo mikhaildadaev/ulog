@@ -63,3 +63,10 @@ defer sinkTempo.Close()
 sinkWechat := ulog.NewSinkWechat("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...")
 defer sinkWechat.Close()
 ```
+
+## NewSinksOTLP
+基于同一个基础端点创建三个 OTLP/HTTP（JSON）sink——日志（Loki）、指标（Prometheus）和链路追踪（Tempo）。
+```go
+sinksOTLP := ulog.NewSinksOTLP("http://otel-collector:4318/v1")
+defer sinksOTLP.Close()
+```

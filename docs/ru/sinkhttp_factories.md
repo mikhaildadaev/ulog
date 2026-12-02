@@ -63,3 +63,10 @@ defer sinkTempo.Close()
 sinkWechat := ulog.NewSinkWechat("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...")
 defer sinkWechat.Close()
 ```
+
+## NewSinksOTLP
+Создаёт набор из трёх OTLP/HTTP (JSON) sink'ов — логи (Loki), метрики (Prometheus) и трейсы (Tempo) — из одного базового эндпоинта.
+```go
+sinksOTLP := ulog.NewSinksOTLP("http://otel-collector:4318/v1")
+defer sinksOTLP.Close()
+```

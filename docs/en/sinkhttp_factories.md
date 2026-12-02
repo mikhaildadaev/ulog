@@ -63,3 +63,10 @@ Sends error logs to WeChat Work via webhook.
 sinkWechat := ulog.NewSinkWechat("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...")
 defer sinkWechat.Close()
 ```
+
+## NewSinksOTLP
+Creates a set of three OTLP/HTTP (JSON) sinks — logs (Loki), metrics (Prometheus), and traces (Tempo) — from a single base endpoint.
+```go
+sinksOTLP := ulog.NewSinksOTLP("http://otel-collector:4318/v1")
+defer sinksOTLP.Close()
+```

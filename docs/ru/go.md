@@ -27,6 +27,7 @@ go test -race ./...
 - **Запись в файл** — Неблокирующая атомарная ротация со сжатием `gzip`.
 - **Запись по сети** — `Batching`, `Circuit Breaker`, `Deduplication`, `Retry`, `Sampling`.
 - **8 интеграций** — `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeChat`.
+- **OTLP/HTTP (JSON)** — Отправка данных в Loki, Prometheus и Tempo по протоколу `OpenTelemetry`.
 
 ## Limits
 - **Асинхронный буфер**: при переполнении запись выполняется синхронно (без блокировки)
