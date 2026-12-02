@@ -11,62 +11,93 @@ outline: deep
 ## NewSinkDiscord
 Отправляет логи ошибок в канал Discord через вебхук.
 ```go
-sinkDiscord := ulog.NewSinkDiscord("https://discord.com/api/webhooks/...", "MyBot", "")
+webhookURL := os.Getenv("DISCORD_WEBHOOK")
+name := "MyBot"
+avatar := "https://myDomain.tld/avatar.png"
+tts := true
+sinkDiscord := ulog.NewSinkDiscord(webhookURL, name, avatar, tts)
 defer sinkDiscord.Close()
 ```
 
 ## NewSinkKafka
 Отправляет логи в Apache Kafka через REST Proxy для потоковой обработки.
 ```go
-sinkKafka := ulog.NewSinkKafka("http://kafka-rest:8082", "logs")
+endPoint := os.Getenv("KAFKA_ENDPOINT")
+sinkKafka := ulog.NewSinkKafka(endPoint)
 defer sinkKafka.Close()
 ```
-
 ## NewSinkLoki
 Отправляет логи в Grafana Loki для хранения и запросов.
 ```go
-sinkLoki := ulog.NewSinkLoki("http://loki:3100",map[string]string{"app": "myapp", "env": "production"})
+endPoint := os.Getenv("LOKI_ENDPOINT")
+token := os.Getenv("LOKI_TOKEN")
+sinkLoki := ulog.NewSinkLoki(endPoint,
+    ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpDisabledBatch()
+)
 defer sinkLoki.Close()
 ```
 
 ## NewSinkPrometheus
 Отправляет метрики в Prometheus в формате exposition.
 ```go
-sinkPrometheus := ulog.NewSinkPrometheus("http://pushgateway:9091")
+endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
+token := os.Getenv("PROMETHEUS_TOKEN")
+sinkPrometheus := ulog.NewSinkPrometheus(endPoint,
+    ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpDisabledBatch()
+)
 defer sinkPrometheus.Close()
 ```
 
 ## NewSinkSlack
 Отправляет логи ошибок в канал Slack через вебхук.
 ```go
-sinkSlack := ulog.NewSinkSlack("https://hooks.slack.com/services/...", "ULog", ":robot:", "", "#alerts")
-defer sinkSlack.Close()
+webhookURL := os.Getenv("SLACK_WEBHOOK")
+name := "MyBot"
+emoji := ":robot_face:"
+avatar := "https://myDomain.tld/avatar.png"
+channel := "#alerts"
+sinkDiscord := ulog.NewSinkSlack(webhookURL, name, emoji, avatar, channel)
+defer sinkDiscord.Close()
 ```
 
 ## NewSinkTelegram
 Отправляет логи ошибок в чат Telegram через Bot API.
 ```go
-sinkTelegram := ulog.NewSinkTelegram("botToken", "chatID")
+webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
+chatID := os.Getenv("TELEGRAM_CHAT_ID")
+sinkTelegram := ulog.NewSinkTelegram(webhookURL, chatID)
 defer sinkTelegram.Close()
 ```
 
 ## NewSinkTempo
 Отправляет трейсы в Grafana Tempo для распределённой трассировки.
 ```go
-sinkTempo := ulog.NewSinkTempo("http://tempo:4318")
+endPoint := os.Getenv("TEMPO_ENDPOINT")
+token := os.Getenv("TEMPO_TOKEN")
+sinkTempo := ulog.NewSinkTempo(endPoint,
+    ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpDisabledBatch()
+)
 defer sinkTempo.Close()
 ```
 
 ## NewSinkWechat
 Отправляет логи ошибок в WeChat Work через вебхук.
 ```go
-sinkWechat := ulog.NewSinkWechat("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...")
+webhookURL := os.Getenv("WECHAT_WEBHOOK")
+sinkWechat := ulog.NewSinkWechat(webhookURL)
 defer sinkWechat.Close()
 ```
 
 ## NewSinksOTLP
 Создаёт набор из трёх OTLP/HTTP (JSON) sink'ов — логи (Loki), метрики (Prometheus) и трейсы (Tempo) — из одного базового эндпоинта.
 ```go
-sinksOTLP := ulog.NewSinksOTLP("http://otel-collector:4318/v1")
+endPoint := os.Getenv("OTLP_ENDPOINT")
+token := os.Getenv("OTLP_TOKEN")
+sinksOTLP := ulog.NewSinksOTLP(endPoint,
+    ulog.WithHttpHeader("Authorization", "Basic "+token)
+)
 defer sinksOTLP.Close()
 ```
