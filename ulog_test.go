@@ -816,11 +816,11 @@ func Test_SinkFactory_Discord(t *testing.T) {
 	sinkDiscord.Close()
 }
 func Test_SinkFactory_DiscordCloud(t *testing.T) {
-	endPoint := os.Getenv("DISCORD_END_POINT")
-	if endPoint == "" {
-		t.Skip("DISCORD_END_POINT not set — skipping integration test")
+	webhookURL := os.Getenv("DISCORD_WEBHOOK")
+	if webhookURL == "" {
+		t.Skip("DISCORD_WEBHOOK not set — skipping integration test")
 	}
-	sink := NewSinkDiscord(endPoint, "ULOG Test Bot", "", true)
+	sink := NewSinkDiscord(webhookURL, "ULOG Test Bot", "", true)
 	defer sink.Close()
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, sink),
@@ -1014,10 +1014,10 @@ func Test_SinkFactory_Loki(t *testing.T) {
 	wg.Wait()
 }
 func Test_SinkFactory_LokiCloud(t *testing.T) {
-	endPoint := os.Getenv("GRAFANA_END_POINT_LOKI")
-	token := os.Getenv("GRAFANA_TOKEN")
+	endPoint := os.Getenv("LOKI_ENDPOINT")
+	token := os.Getenv("LOKI_TOKEN")
 	if endPoint == "" || token == "" {
-		t.Skip("GRAFANA_END_POINT_LOKI or GRAFANA_TOKEN not set — skipping integration test")
+		t.Skip("LOKI_ENDPOINT or LOKI_TOKEN not set — skipping integration test")
 	}
 	sinkLoki := NewSinkLoki(
 		endPoint,
@@ -1319,10 +1319,10 @@ func Test_SinkFactory_Prometheus(t *testing.T) {
 	}
 }
 func Test_SinkFactory_PrometheusCloud(t *testing.T) {
-	endPoint := os.Getenv("GRAFANA_END_POINT_PROMETHEUS")
-	token := os.Getenv("GRAFANA_TOKEN")
+	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
+	token := os.Getenv("PROMETHEUS_TOKEN")
 	if endPoint == "" || token == "" {
-		t.Skip("GRAFANA_END_POINT_PROMETHEUS or GRAFANA_TOKEN not set — skipping integration test")
+		t.Skip("PROMETHEUS_ENDPOINT or PROMETHEUS_TOKEN not set — skipping integration test")
 	}
 	t.Run("Counter", func(t *testing.T) {
 		sinkPrometheus := NewSinkPrometheus(
@@ -1427,11 +1427,11 @@ func Test_SinkFactory_Slack(t *testing.T) {
 	sinkSlack.Close()
 }
 func Test_SinkFactory_SlackCloud(t *testing.T) {
-	endPoint := os.Getenv("SLACK_END_POINT")
-	if endPoint == "" {
-		t.Skip("SLACK_END_POINT not set — skipping integration test")
+	webhookURL := os.Getenv("SLACK_WEBHOOK")
+	if webhookURL == "" {
+		t.Skip("SLACK_WEBHOOK not set — skipping integration test")
 	}
-	sink := NewSinkSlack(endPoint, "ULOG Test Bot", "", "", "#alert")
+	sink := NewSinkSlack(webhookURL, "ULOG Test Bot", "", "", "#alert")
 	defer sink.Close()
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, sink),
@@ -1481,12 +1481,12 @@ func Test_SinkFactory_Telegram(t *testing.T) {
 	sinkTelegram.Close()
 }
 func Test_SinkFactory_TelegramCloud(t *testing.T) {
-	endPoint := os.Getenv("TELEGRAM_END_POINT")
-	chatID := os.Getenv("TELEGRAM_CHAT_ID")
-	if endPoint == "" || chatID == "" {
-		t.Skip("TELEGRAM_END_POINT or TELEGRAM_CHAT_ID not set — skipping integration test")
+	webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
+	chatID := os.Getenv("TELEGRAM_CHATID")
+	if webhookURL == "" || chatID == "" {
+		t.Skip("TELEGRAM_WEBHOOK or TELEGRAM_CHAT_ID not set — skipping integration test")
 	}
-	sink := NewSinkTelegram(endPoint, chatID)
+	sink := NewSinkTelegram(webhookURL, chatID)
 	defer sink.Close()
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, sink),
@@ -1662,10 +1662,10 @@ func Test_SinkFactory_Tempo(t *testing.T) {
 	wg.Wait()
 }
 func Test_SinkFactory_TempoCloud(t *testing.T) {
-	endPoint := os.Getenv("GRAFANA_END_POINT_TEMPO")
-	token := os.Getenv("GRAFANA_TOKEN")
+	endPoint := os.Getenv("TEMPO_ENDPOINT")
+	token := os.Getenv("TEMPO_TOKEN")
 	if endPoint == "" || token == "" {
-		t.Skip("GRAFANA_END_POINT_TEMPO or GRAFANA_TOKEN not set — skipping integration test")
+		t.Skip("TEMPO_ENDPOINT or TEMPO_TOKEN not set — skipping integration test")
 	}
 	sinkTempo := NewSinkTempo(
 		endPoint,
