@@ -5,7 +5,7 @@ outline: deep
 # API / SinkHTTP / Параметры
 
 ::: info **Информация**
-На этой странице описаны все параметры конфигурации `SinkHttp`: пакетная обработка, Circuit Breaker, дедупликация, повторные попытки, семплирование и другое. Каждый параметр показан со значением по умолчанию и кратким описанием.
+На этой странице описаны все параметры конфигурации `SinkHttp`: пакетная обработка, Circuit Breaker, дедупликация, повторные попытки, семплирование и другое.
 :::
 
 ## WithHttpBatch
@@ -13,6 +13,19 @@ outline: deep
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpBatch(100, 5*time.Second),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpBatchMerger
+Слияние пакета в одно тело запроса пользовательской логикой.
+```go
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpBatch(100, 5*time.Second),
+    ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
+        // Пользовательская логика слияния
+        return bytes.Join(batch, []byte("\n")), nil
+    }),
 )
 defer sinkHttp.Close()
 ```
@@ -35,6 +48,16 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
+## WithHttpDedupWindowMaxSize
+Максимальное количество записей в кэше дедупликации.
+```go
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpDedupWindow(5*time.Second),
+    ulog.WithHttpDedupWindowMaxSize(50000),
+)
+defer sinkHttp.Close()
+```
+
 ## WithHttpDisabledBatch
 Отключение пакетной отправки (отправлять немедленно).
 ```go
@@ -53,11 +76,11 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
-## WithHttpDisableKeepAlive
+## WithHttpDisabledKeepAlive
 Отключение HTTP Keep-Alive соединений.
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpDisableKeepAlive(),
+    ulog.WithHttpDisabledKeepAlive(),
 )
 defer sinkHttp.Close()
 ```
@@ -72,7 +95,7 @@ defer sinkHttp.Close()
 ```
 
 ## WithHttpFilterLevel
-Фильтрация по минимальному уровню: `LevelDebug`, `LevelError`, `LevelFatal`, `LevelInfo`, `LevelWarn`.
+Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpFilterLevel(ulog.LevelError),
@@ -111,6 +134,26 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
+## WithHttpMetrics
+Подключение собственного экземпляра `Metrics` к sink'у.
+```go
+my := ulog.NewMetrics()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpMetrics(my),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpMetricsName
+Регистрация sink'а в `MetricsRegistry` под именем `name`.
+```go
+reg := ulog.NewMetricsRegistry()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpMetricsName(reg, "logs-sink"),
+)
+defer sinkHttp.Close()
+```
+
 ## WithHttpRetry
 Повтор неудачных запросов до `maxRetries` раз с экспоненциальной задержкой `backoff`.
 ```go
@@ -139,7 +182,7 @@ defer sinkHttp.Close()
 ```
 
 ## WithHttpTimeout
-Таймаут HTTP-клиента.
+Таймаут HTTP-клиента: общее время на выполнение запроса, включая чтение тела ответа.
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpTimeout(30*time.Second),

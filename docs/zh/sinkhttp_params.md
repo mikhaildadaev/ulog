@@ -5,7 +5,7 @@ outline: deep
 # API / SinkHTTP / 参数
 
 ::: info **关于**
-本页涵盖了 `SinkHttp` 的所有配置选项：批处理、断路器、去重、重试、采样等。每个选项都附有其默认值和简要描述。
+本页涵盖了 `SinkHttp` 的所有配置选项：批处理、断路器、去重、重试、采样等。
 :::
 
 ## WithHttpBatch
@@ -13,6 +13,19 @@ outline: deep
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpBatch(100, 5*time.Second),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpBatchMerger
+使用自定义逻辑将一批数据合并为单个请求体。
+```go
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpBatch(100, 5*time.Second),
+    ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
+        // 用户自定义合并逻辑
+        return bytes.Join(batch, []byte("\n")), nil
+    }),
 )
 defer sinkHttp.Close()
 ```
@@ -35,6 +48,16 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
+## WithHttpDedupWindowMaxSize
+去重缓存中的最大条目数。
+```go
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpDedupWindow(5*time.Second),
+    ulog.WithHttpDedupWindowMaxSize(50000),
+)
+defer sinkHttp.Close()
+```
+
 ## WithHttpDisabledBatch
 禁用消息批处理（立即发送）。
 ```go
@@ -53,11 +76,11 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
-## WithHttpDisableKeepAlive
+## WithHttpDisabledKeepAlive
 禁用 HTTP Keep-Alive 连接。
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpDisableKeepAlive(),
+    ulog.WithHttpDisabledKeepAlive(),
 )
 defer sinkHttp.Close()
 ```
@@ -72,7 +95,7 @@ defer sinkHttp.Close()
 ```
 
 ## WithHttpFilterLevel
-按最低级别过滤：`LevelDebug`、`LevelError`、`LevelFatal`、`LevelInfo`、`LevelWarn`。
+按最低级别过滤：`LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`。
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpFilterLevel(ulog.LevelError),
@@ -111,6 +134,26 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
+## WithHttpMetrics
+将自定义的 `Metrics` 实例连接到 sink。
+```go
+my := ulog.NewMetrics()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpMetrics(my),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpMetricsName
+在 `MetricsRegistry` 中以指定名称注册 sink。
+```go
+reg := ulog.NewMetricsRegistry()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpMetricsName(reg, "logs-sink"),
+)
+defer sinkHttp.Close()
+```
+
 ## WithHttpRetry
 重试失败的请求，最多 `maxRetries` 次，采用指数退避 `backoff`。
 ```go
@@ -139,7 +182,7 @@ defer sinkHttp.Close()
 ```
 
 ## WithHttpTimeout
-HTTP 客户端超时。
+HTTP 客户端超时：允许完成请求的总时间，包括读取响应体。
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpTimeout(30*time.Second),

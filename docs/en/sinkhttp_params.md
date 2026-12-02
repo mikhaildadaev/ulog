@@ -5,7 +5,7 @@ outline: deep
 # API / SinkHTTP / Params
 
 ::: info **Info**
-This page covers all configuration options for `SinkHttp`: batching, circuit breaker, deduplication, retry, sampling, and more. Each option is shown with its default value and a brief description.
+This page covers all configuration options for `SinkHttp`: batching, circuit breaker, deduplication, retry, sampling, and more.
 :::
 
 ## WithHttpBatch
@@ -13,6 +13,19 @@ Batch messages: send up to `size` messages or every `flushInterval`.
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpBatch(100, 5*time.Second),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpBatchMerger
+Merges a batch into a single request body using custom logic.
+```go
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpBatch(100, 5*time.Second),
+    ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
+        // Custom merge logic
+        return bytes.Join(batch, []byte("\n")), nil
+    }),
 )
 defer sinkHttp.Close()
 ```
@@ -35,6 +48,16 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
+## WithHttpDedupWindowMaxSize
+Maximum number of entries in the deduplication cache.
+```go
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpDedupWindow(5*time.Second),
+    ulog.WithHttpDedupWindowMaxSize(50000),
+)
+defer sinkHttp.Close()
+```
+
 ## WithHttpDisabledBatch
 Disable message batching (send immediately).
 ```go
@@ -53,11 +76,11 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
-## WithHttpDisableKeepAlive
+## WithHttpDisabledKeepAlive
 Disable HTTP Keep-Alive connections.
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpDisableKeepAlive(),
+    ulog.WithHttpDisabledKeepAlive(),
 )
 defer sinkHttp.Close()
 ```
@@ -72,7 +95,7 @@ defer sinkHttp.Close()
 ```
 
 ## WithHttpFilterLevel
-Filter by minimum level: `LevelDebug`, `LevelError`, `LevelFatal`, `LevelInfo`, `LevelWarn`.
+Filter by minimum level: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpFilterLevel(ulog.LevelError),
@@ -111,6 +134,26 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
+## WithHttpMetrics
+Attaches a custom `Metrics` instance to the sink.
+```go
+my := ulog.NewMetrics()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpMetrics(my),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpMetricsName
+Registers the sink in the `MetricsRegistry` under the given `name`.
+```go
+reg := ulog.NewMetricsRegistry()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpMetricsName(reg, "logs-sink"),
+)
+defer sinkHttp.Close()
+```
+
 ## WithHttpRetry
 Retry failed requests up to `maxRetries` times with exponential `backoff`.
 ```go
@@ -139,7 +182,7 @@ defer sinkHttp.Close()
 ```
 
 ## WithHttpTimeout
-HTTP client timeout.
+HTTP client timeout: the total time allowed to complete the request, including reading the response body.
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpTimeout(30*time.Second),
