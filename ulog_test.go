@@ -929,7 +929,9 @@ func Test_SinkFactory_Loki(t *testing.T) {
 		}
 		foundResourceAttrs := make(map[string]string, len(resource.Attributes))
 		for _, a := range resource.Attributes {
-			foundResourceAttrs[a.Key] = a.Value.StringValue
+			if a.Value.StringValue != nil {
+				foundResourceAttrs[a.Key] = *a.Value.StringValue
+			}
 		}
 		for key, want := range expectedResourceAttrs {
 			if got, ok := foundResourceAttrs[key]; !ok {
@@ -939,7 +941,6 @@ func Test_SinkFactory_Loki(t *testing.T) {
 			}
 		}
 		lr := data.ResourceLogs[0].ScopeLogs[0].LogRecords[0]
-
 		if lr.Body.StringValue == nil || *lr.Body.StringValue != "test" {
 			t.Errorf("wrong message: %v", lr.Body.StringValue)
 		}
@@ -961,10 +962,10 @@ func Test_SinkFactory_Loki(t *testing.T) {
 		if lr.ObservedTimeUnixNano == "" {
 			t.Error("observedTimeUnixNano is empty")
 		}
-		if lr.Flags != 1 {
-			t.Errorf("wrong flags: %d, want 1 (sampled)", lr.Flags)
+		if lr.Flags != traceFlagsSampled {
+			t.Errorf("wrong flags: %q, want %q (sampled)", lr.Flags, traceFlagsSampled)
 		}
-		attrs := make(map[string]OTLPAttrValue, len(lr.Attributes))
+		attrs := make(map[string]OTLPAnyValue, len(lr.Attributes))
 		foundUserID := false
 		for _, a := range lr.Attributes {
 			switch a.Key {
@@ -977,7 +978,7 @@ func Test_SinkFactory_Loki(t *testing.T) {
 			case "flags":
 				t.Error("flags should NOT be in LogRecord.Attributes (it's top-level)")
 			}
-			if a.Key == "user_id" && a.Value.StringValue == "019687278c7e800087cbbdba4f634d9f" {
+			if a.Key == "user_id" && a.Value.StringValue != nil && *a.Value.StringValue == "019687278c7e800087cbbdba4f634d9f" {
 				foundUserID = true
 			}
 			attrs[a.Key] = a.Value
@@ -1115,8 +1116,10 @@ func Test_SinkFactory_Prometheus(t *testing.T) {
 					"service.namespace":           "payments",
 				}
 				foundResourceAttrs := make(map[string]string, len(rm.Resource.Attributes))
-				for _, attr := range rm.Resource.Attributes {
-					foundResourceAttrs[attr.Key] = attr.Value.StringValue
+				for _, a := range rm.Resource.Attributes {
+					if a.Value.StringValue != nil {
+						foundResourceAttrs[a.Key] = *a.Value.StringValue
+					}
 				}
 				for key, want := range expectedResourceAttrs {
 					if got, ok := foundResourceAttrs[key]; !ok {
@@ -1154,11 +1157,10 @@ func Test_SinkFactory_Prometheus(t *testing.T) {
 				checkExtraAttrs := func(attrs []OTLPAttribute, expected map[string]string) {
 					found := make(map[string]string, len(attrs))
 					for _, a := range attrs {
-						switch a.Value.StringValue {
-						case "":
-							found[a.Key] = a.Value.IntValue
-						default:
-							found[a.Key] = a.Value.StringValue
+						if a.Value.StringValue != nil {
+							found[a.Key] = *a.Value.StringValue
+						} else if a.Value.IntValue != nil {
+							found[a.Key] = *a.Value.IntValue
 						}
 					}
 					for key, want := range expected {
@@ -1246,8 +1248,8 @@ func Test_SinkFactory_Prometheus(t *testing.T) {
 						t.Fatalf("expected 1 dataPoint, got %d", len(metric.Histogram.DataPoints))
 					}
 					dp := metric.Histogram.DataPoints[0]
-					if dp.Count != 150 {
-						t.Errorf("expected count 150, got %d", dp.Count)
+					if dp.Count != "150" {
+						t.Errorf("expected count 150, got %q", dp.Count)
 					}
 					if dp.Sum == nil || *dp.Sum != 12.5 {
 						t.Errorf("expected sum 12.5, got %v", dp.Sum)
@@ -1530,7 +1532,9 @@ func Test_SinkFactory_Tempo(t *testing.T) {
 		}
 		foundResourceAttrs := make(map[string]string, len(resource.Attributes))
 		for _, a := range resource.Attributes {
-			foundResourceAttrs[a.Key] = a.Value.StringValue
+			if a.Value.StringValue != nil {
+				foundResourceAttrs[a.Key] = *a.Value.StringValue
+			}
 		}
 		for key, want := range expectedResourceAttrs {
 			if got, ok := foundResourceAttrs[key]; !ok {
@@ -1585,14 +1589,12 @@ func Test_SinkFactory_Tempo(t *testing.T) {
 			t.Fatalf("expected 1 link, got %d", len(span.Links))
 		}
 		if span.Links[0].TraceID != "5b8efff798038103d269b633813fc701" {
-			t.Errorf("link[0].TraceID: expected %q, got %q",
-				"5b8efff798038103d269b633813fc701", span.Links[0].TraceID)
+			t.Errorf("link[0].TraceID: expected %q, got %q", "5b8efff798038103d269b633813fc701", span.Links[0].TraceID)
 		}
 		if span.Links[0].SpanID != "eee19b7ec3c1b101" {
-			t.Errorf("link[0].SpanID: expected %q, got %q",
-				"eee19b7ec3c1b101", span.Links[0].SpanID)
+			t.Errorf("link[0].SpanID: expected %q, got %q", "eee19b7ec3c1b101", span.Links[0].SpanID)
 		}
-		attrs := make(map[string]OTLPAttrValue, len(span.Attributes))
+		attrs := make(map[string]OTLPAnyValue, len(span.Attributes))
 		for _, a := range span.Attributes {
 			switch a.Key {
 			case "service", "namespace", "environment":
@@ -1602,15 +1604,15 @@ func Test_SinkFactory_Tempo(t *testing.T) {
 			}
 			attrs[a.Key] = a.Value
 		}
-		expectedAttrs := map[string]func(v OTLPAttrValue) bool{
-			"http.method": func(v OTLPAttrValue) bool {
-				return v.StringValue == "GET"
+		expectedAttrs := map[string]func(v OTLPAnyValue) bool{
+			"http.method": func(v OTLPAnyValue) bool {
+				return v.StringValue != nil && *v.StringValue == "GET"
 			},
-			"http.status_code": func(v OTLPAttrValue) bool {
-				return v.IntValue == "200"
+			"http.status_code": func(v OTLPAnyValue) bool {
+				return v.IntValue != nil && *v.IntValue == "200"
 			},
-			"http.url": func(v OTLPAttrValue) bool {
-				return v.StringValue == "/api/users"
+			"http.url": func(v OTLPAnyValue) bool {
+				return v.StringValue != nil && *v.StringValue == "/api/users"
 			},
 		}
 		for key, check := range expectedAttrs {
