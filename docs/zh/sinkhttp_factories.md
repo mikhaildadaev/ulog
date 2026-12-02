@@ -67,7 +67,7 @@ defer sinkDiscord.Close()
 通过 Bot API 将错误日志发送到 Telegram 聊天。
 ```go
 webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
-chatID := os.Getenv("TELEGRAM_CHAT_ID")
+chatID := os.Getenv("TELEGRAM_CHATID")
 sinkTelegram := ulog.NewSinkTelegram(webhookURL, chatID)
 defer sinkTelegram.Close()
 ```

@@ -67,7 +67,7 @@ defer sinkDiscord.Close()
 Sends error logs to a Telegram chat via bot API.
 ```go
 webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
-chatID := os.Getenv("TELEGRAM_CHAT_ID")
+chatID := os.Getenv("TELEGRAM_CHATID")
 sinkTelegram := ulog.NewSinkTelegram(webhookURL, chatID)
 defer sinkTelegram.Close()
 ```
