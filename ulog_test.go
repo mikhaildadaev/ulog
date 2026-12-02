@@ -2558,7 +2558,7 @@ func Test_SinkHttp_Deduplication(t *testing.T) {
 		defer server.Close()
 		sinkHttp := NewSinkHttp(server.URL,
 			WithHttpDedupWindow(1*time.Second),
-			WithHttpDedupMaxSize(2),
+			WithHttpDedupWindowMaxSize(2),
 			WithHttpDisabledBatch(),
 			WithHttpFilterLevel(LevelDebug),
 		)
@@ -2898,7 +2898,7 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 		)
 		sink := NewSinkHttp(server.URL,
 			WithHttpDedupWindow(1*time.Hour),
-			WithHttpDedupMaxSize(maxSize),
+			WithHttpDedupWindowMaxSize(maxSize),
 			WithHttpDisabledBatch(),
 			WithHttpDisabledCircuit(),
 			WithHttpFilterLevel(LevelDebug),
@@ -2939,7 +2939,7 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 		defer server.Close()
 		sink := NewSinkHttp(server.URL,
 			WithHttpDedupWindow(100*time.Millisecond),
-			WithHttpDedupMaxSize(10),
+			WithHttpDedupWindowMaxSize(10),
 			WithHttpDisabledBatch(),
 			WithHttpDisabledCircuit(),
 			WithHttpFilterLevel(LevelDebug),
