@@ -20,6 +20,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -419,8 +420,14 @@ func NewSinkTempo(endPoint string, params ...httpParams) *SinkTempo {
 				return nil, fmt.Errorf("invalid trace data: %w", err)
 			}
 			now := time.Now()
-			endNano := now.UnixNano()
-			startNano := endNano - data.duration*1_000_000
+			var startNano, endNano int64
+			if data.startTime > 0 {
+				startNano = data.startTime
+				endNano = startNano + data.duration*1_000_000
+			} else {
+				endNano = now.UnixNano()
+				startNano = endNano - data.duration*1_000_000
+			}
 			tempoData := TempoData{
 				ResourceSpans: []TempoResourceSpans{
 					{
@@ -517,7 +524,7 @@ var (
 		"name", "value", "type", "count", "sum", "bucket_counts", "explicit_bounds",
 	}
 	skipKeysTempo = []string{
-		"name", "kind", "links", "trace_id", "span_id", "parent_span_id", "duration", "status", "status_message", "trace_state", "flags",
+		"name", "kind", "links", "trace_id", "span_id", "parent_span_id", "duration", "start_time", "status", "status_message", "trace_state", "flags",
 	}
 )
 
@@ -554,6 +561,7 @@ type tempoData struct {
 	name          string
 	parentSpanID  string
 	spanID        string
+	startTime     int64
 	statusCode    TypeStatus
 	statusMessage string
 	traceID       string
@@ -1007,6 +1015,21 @@ func getTempoData(fields []Field) (tempoData, error) {
 			}
 			rawDur = ms
 			hasDur = true
+		case "start_time":
+			switch f.typeValue {
+			case FieldInt64:
+				result.startTime = f.valueInt64
+			case FieldInt:
+				result.startTime = int64(f.valueInt)
+			case FieldTime:
+				result.startTime = f.valueTime.UnixNano()
+			case FieldString:
+				if t, parseErr := time.Parse(time.RFC3339Nano, f.valueString); parseErr == nil {
+					result.startTime = t.UnixNano()
+				} else if ns, parseErr := strconv.ParseInt(f.valueString, 10, 64); parseErr == nil {
+					result.startTime = ns
+				}
+			}
 		}
 	}
 	if rawTraceID == "" {
