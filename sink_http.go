@@ -32,6 +32,7 @@ import (
 // Публичные структуры
 type SinkHttp struct {
 	batchBuffer                  [][]byte
+	batchBytes                   int
 	batchChan                    chan struct{}
 	batchFlushChan               chan struct{}
 	batchMerger                  func([][]byte) ([]byte, error)
@@ -169,6 +170,11 @@ func WithHttpBatch(size int, flushInterval time.Duration) httpParams {
 		case <-sinkHttp.batchChan:
 			newTicker.Stop()
 		}
+	}
+}
+func WithHttpBatchBytes(maxBytes int) httpParams {
+	return func(sinkHttp *SinkHttp) {
+		sinkHttp.batchBytes = maxBytes
 	}
 }
 func WithHttpBatchMerger(merger func(batch [][]byte) ([]byte, error)) httpParams {
@@ -385,7 +391,15 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes writeAttributes, fields
 			sinkHttp.batchBuffer = sinkHttp.batchBuffer[1:]
 		}
 		sinkHttp.batchBuffer = append(sinkHttp.batchBuffer, body)
-		needFlush := len(sinkHttp.batchBuffer) >= sinkHttp.batchSize
+		needFlush := false
+		if sinkHttp.batchBytes > 0 {
+			if currentSize := sinkHttp.batchBufferSize(); currentSize >= sinkHttp.batchBytes {
+				needFlush = true
+			}
+		}
+		if !needFlush && len(sinkHttp.batchBuffer) >= sinkHttp.batchSize {
+			needFlush = true
+		}
 		sinkHttp.metrics.setBatchBufferSize(int64(len(sinkHttp.batchBuffer)))
 		sinkHttp.batchMutex.Unlock()
 		if needFlush {
@@ -456,6 +470,13 @@ func defaultFormatter(attributes writeAttributes, fields []Field) ([]byte, error
 }
 
 // Приватные методы
+func (sinkHttp *SinkHttp) batchBufferSize() int {
+	n := 0
+	for _, b := range sinkHttp.batchBuffer {
+		n += len(b)
+	}
+	return n
+}
 func (sinkHttp *SinkHttp) batchLoop() {
 	sinkHttp.batchMutex.Lock()
 	ticker := sinkHttp.batchTicker
