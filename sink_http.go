@@ -172,9 +172,9 @@ func WithHttpBatch(size int, flushInterval time.Duration) httpParams {
 		}
 	}
 }
-func WithHttpBatchBytes(maxBytes int) httpParams {
+func WithHttpBatchBytes(bytes int) httpParams {
 	return func(sinkHttp *SinkHttp) {
-		sinkHttp.batchBytes = maxBytes
+		sinkHttp.batchBytes = bytes
 	}
 }
 func WithHttpBatchMerger(merger func(batch [][]byte) ([]byte, error)) httpParams {
@@ -385,7 +385,6 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes writeAttributes, fields
 	}
 	if sinkHttp.batchSize > 0 {
 		sinkHttp.batchMutex.Lock()
-		const maxBatchBufferSize = 10000
 		if len(sinkHttp.batchBuffer) >= maxBatchBufferSize {
 			fmt.Fprintf(DefaultWriterErr, "ulog: batch buffer full, dropping oldest entry\n")
 			sinkHttp.batchBuffer = sinkHttp.batchBuffer[1:]
@@ -424,6 +423,10 @@ const (
 	circuitStateClosed = iota
 	circuitStateOpen
 	circuitStateHalfOpen
+)
+const (
+	maxBackoffSleep    = 30 * time.Second
+	maxBatchBufferSize = 10000
 )
 
 // Приватные переменные
@@ -718,6 +721,17 @@ func (sinkHttp *SinkHttp) flush() error {
 	sinkHttp.batchBuffer = sinkHttp.batchBuffer[:0]
 	sinkHttp.metrics.setBatchBufferSize(0)
 	sinkHttp.batchMutex.Unlock()
+	if sinkHttp.batchBytes > 0 {
+		size := 0
+		for _, part := range batch {
+			size += len(part)
+		}
+		if size > sinkHttp.batchBytes {
+			sinkHttp.metrics.incBatchMergeFailed()
+			fmt.Fprintf(DefaultWriterErr, "ulog: batch exceeds byte limit (%d > %d), dropping batch\n", size, sinkHttp.batchBytes)
+			return fmt.Errorf("ulog: batch size %d exceeds limit %d", size, sinkHttp.batchBytes)
+		}
+	}
 	sinkHttp.metrics.incBatchFlushes()
 	sinkHttp.metrics.addBatchSizeTotal(int64(len(batch)))
 	atomicMaxInt64(&sinkHttp.metrics.batchSizeMax, int64(len(batch)))
@@ -935,7 +949,6 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 			}
 			sleepDuration = sinkHttp.retryBackoff * time.Duration(1<<shift)
 		}
-		const maxBackoffSleep = 30 * time.Second
 		if sleepDuration > maxBackoffSleep {
 			sleepDuration = maxBackoffSleep
 		}
