@@ -59,6 +59,8 @@ type Metrics struct {
 	dedupMissesTotal    atomic.Int64
 	// Filtering
 	filteredDataTotal atomic.Int64
+	// Formatting
+	formatterRejectedTotal atomic.Int64
 	// Sampling
 	sampledOutTotal atomic.Int64
 	sampledTotal    atomic.Int64
@@ -100,6 +102,8 @@ type MetricsSnapshot struct {
 	DedupMissesTotal    int64
 	// Filtering
 	FilteredDataTotal int64
+	// Formatting
+	FormatterRejectedTotal int64
 	// Sampling
 	SampledOutTotal int64
 	SampledTotal    int64
@@ -145,30 +149,31 @@ func MetricsRegistryHandler(metricsRegistry *MetricsRegistry) http.Handler {
 }
 
 // Публичные методы
-func (metrics *Metrics) AsyncDroppedTotal() int64     { return metrics.asyncDroppedTotal.Load() }
-func (metrics *Metrics) FailedTotal() int64           { return metrics.failedTotal.Load() }
-func (metrics *Metrics) RateLimitedTotal() int64      { return metrics.rateLimitedTotal.Load() }
-func (metrics *Metrics) RetriedTotal() int64          { return metrics.retriedTotal.Load() }
-func (metrics *Metrics) SentBytes() int64             { return metrics.sentBytes.Load() }
-func (metrics *Metrics) SentTotal() int64             { return metrics.sentTotal.Load() }
-func (metrics *Metrics) StartTime() time.Time         { return time.Unix(0, metrics.startTime.Load()) }
-func (metrics *Metrics) BatchBufferSize() int64       { return metrics.batchBufferSize.Load() }
-func (metrics *Metrics) BatchFlushesTotal() int64     { return metrics.batchFlushesTotal.Load() }
-func (metrics *Metrics) BatchMergeFailedTotal() int64 { return metrics.batchMergeFailedTotal.Load() }
-func (metrics *Metrics) BatchSizeMax() int64          { return metrics.batchSizeMax.Load() }
-func (metrics *Metrics) BatchSizeMin() int64          { return metrics.batchSizeMinValue() }
-func (metrics *Metrics) BatchSizeTotal() int64        { return metrics.batchSizeTotal.Load() }
-func (metrics *Metrics) CircuitBlockedTotal() int64   { return metrics.circuitBlockedTotal.Load() }
-func (metrics *Metrics) CircuitClosesTotal() int64    { return metrics.circuitClosesTotal.Load() }
-func (metrics *Metrics) CircuitOpensTotal() int64     { return metrics.circuitOpensTotal.Load() }
-func (metrics *Metrics) CircuitState() int32          { return metrics.circuitState.Load() }
-func (metrics *Metrics) DedupCacheSize() int64        { return metrics.dedupCacheSize.Load() }
-func (metrics *Metrics) DedupEvictionsTotal() int64   { return metrics.dedupEvictionsTotal.Load() }
-func (metrics *Metrics) DedupHitsTotal() int64        { return metrics.dedupHitsTotal.Load() }
-func (metrics *Metrics) DedupMissesTotal() int64      { return metrics.dedupMissesTotal.Load() }
-func (metrics *Metrics) FilteredDataTotal() int64     { return metrics.filteredDataTotal.Load() }
-func (metrics *Metrics) SampledOutTotal() int64       { return metrics.sampledOutTotal.Load() }
-func (metrics *Metrics) SampledTotal() int64          { return metrics.sampledTotal.Load() }
+func (metrics *Metrics) AsyncDroppedTotal() int64      { return metrics.asyncDroppedTotal.Load() }
+func (metrics *Metrics) FailedTotal() int64            { return metrics.failedTotal.Load() }
+func (metrics *Metrics) RateLimitedTotal() int64       { return metrics.rateLimitedTotal.Load() }
+func (metrics *Metrics) RetriedTotal() int64           { return metrics.retriedTotal.Load() }
+func (metrics *Metrics) SentBytes() int64              { return metrics.sentBytes.Load() }
+func (metrics *Metrics) SentTotal() int64              { return metrics.sentTotal.Load() }
+func (metrics *Metrics) StartTime() time.Time          { return time.Unix(0, metrics.startTime.Load()) }
+func (metrics *Metrics) BatchBufferSize() int64        { return metrics.batchBufferSize.Load() }
+func (metrics *Metrics) BatchFlushesTotal() int64      { return metrics.batchFlushesTotal.Load() }
+func (metrics *Metrics) BatchMergeFailedTotal() int64  { return metrics.batchMergeFailedTotal.Load() }
+func (metrics *Metrics) BatchSizeMax() int64           { return metrics.batchSizeMax.Load() }
+func (metrics *Metrics) BatchSizeMin() int64           { return metrics.batchSizeMinValue() }
+func (metrics *Metrics) BatchSizeTotal() int64         { return metrics.batchSizeTotal.Load() }
+func (metrics *Metrics) CircuitBlockedTotal() int64    { return metrics.circuitBlockedTotal.Load() }
+func (metrics *Metrics) CircuitClosesTotal() int64     { return metrics.circuitClosesTotal.Load() }
+func (metrics *Metrics) CircuitOpensTotal() int64      { return metrics.circuitOpensTotal.Load() }
+func (metrics *Metrics) CircuitState() int32           { return metrics.circuitState.Load() }
+func (metrics *Metrics) DedupCacheSize() int64         { return metrics.dedupCacheSize.Load() }
+func (metrics *Metrics) DedupEvictionsTotal() int64    { return metrics.dedupEvictionsTotal.Load() }
+func (metrics *Metrics) DedupHitsTotal() int64         { return metrics.dedupHitsTotal.Load() }
+func (metrics *Metrics) DedupMissesTotal() int64       { return metrics.dedupMissesTotal.Load() }
+func (metrics *Metrics) FilteredDataTotal() int64      { return metrics.filteredDataTotal.Load() }
+func (metrics *Metrics) FormatterRejectedTotal() int64 { return metrics.formatterRejectedTotal.Load() }
+func (metrics *Metrics) SampledOutTotal() int64        { return metrics.sampledOutTotal.Load() }
+func (metrics *Metrics) SampledTotal() int64           { return metrics.sampledTotal.Load() }
 func (metrics *Metrics) Snapshot() MetricsSnapshot {
 	return MetricsSnapshot{
 		AsyncDroppedTotal: metrics.asyncDroppedTotal.Load(),
@@ -197,6 +202,8 @@ func (metrics *Metrics) Snapshot() MetricsSnapshot {
 		DedupMissesTotal:    metrics.dedupMissesTotal.Load(),
 		// Filtering
 		FilteredDataTotal: metrics.filteredDataTotal.Load(),
+		// Formatting
+		FormatterRejectedTotal: metrics.formatterRejectedTotal.Load(),
 		// Sampling
 		SampledOutTotal: metrics.sampledOutTotal.Load(),
 		SampledTotal:    metrics.sampledTotal.Load(),
@@ -318,6 +325,8 @@ var metricDescriptions = []metricDescription{
 	{"ulog_dedup_misses_total", "Total dedup misses.", "counter", func(metrics *Metrics) int64 { return metrics.dedupMissesTotal.Load() }},
 	// Filtering
 	{"ulog_filtered_data_total", "Total filtered by data type.", "counter", func(metrics *Metrics) int64 { return metrics.filteredDataTotal.Load() }},
+	// Formatting
+	{"ulog_formatter_rejected_total", "Total fields rejected by field parsers", "counter", func(metrics *Metrics) int64 { return metrics.formatterRejectedTotal.Load() }},
 	// Sampling
 	{"ulog_sampled_out_total", "Total entries sampled out.", "counter", func(metrics *Metrics) int64 { return metrics.sampledOutTotal.Load() }},
 	{"ulog_sampled_total", "Total entries sampled.", "counter", func(metrics *Metrics) int64 { return metrics.sampledTotal.Load() }},
@@ -383,6 +392,7 @@ func (metrics *Metrics) incDedupEvictions()        { metrics.dedupEvictionsTotal
 func (metrics *Metrics) incDedupHits()             { metrics.dedupHitsTotal.Add(1) }
 func (metrics *Metrics) incDedupMisses()           { metrics.dedupMissesTotal.Add(1) }
 func (metrics *Metrics) incFilteredData()          { metrics.filteredDataTotal.Add(1) }
+func (metrics *Metrics) incFormatterRejected()     { metrics.formatterRejectedTotal.Add(1) }
 func (metrics *Metrics) incSampledOut()            { metrics.sampledOutTotal.Add(1) }
 func (metrics *Metrics) incSampled()               { metrics.sampledTotal.Add(1) }
 func (metrics *Metrics) reset() {
@@ -412,6 +422,8 @@ func (metrics *Metrics) reset() {
 	metrics.dedupMissesTotal.Store(0)
 	// Filtering
 	metrics.filteredDataTotal.Store(0)
+	// Formatting
+	metrics.formatterRejectedTotal.Store(0)
 	// Sampling
 	metrics.sampledOutTotal.Store(0)
 	metrics.sampledTotal.Store(0)
