@@ -1580,9 +1580,9 @@ func Test_SinkFactory_Tempo(t *testing.T) {
 			t.Errorf("failed to parse endTimeUnixNano: %v", errEnd)
 		}
 		if errStart == nil && errEnd == nil {
-			durationMs := (endNano - startNano) / 1_000_000
-			if durationMs != 150 {
-				t.Errorf("duration: expected 150ms, got %dms", durationMs)
+			duration := endNano - startNano
+			if duration/1_000_000 != 150 {
+				t.Errorf("duration: expected 150ms, got %dms", duration/1_000_000)
 			}
 		}
 		if len(span.Links) != 1 {
@@ -1642,7 +1642,7 @@ func Test_SinkFactory_Tempo(t *testing.T) {
 		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Int64("duration", 150),
+		Duration("duration", 150*time.Millisecond),
 		Time("start_time", time.Now().Add(-5*time.Second)),
 		String("status", "OK"),
 		String("status_message", "everything is fine"),
@@ -1688,7 +1688,7 @@ func Test_SinkFactory_TempoCloud(t *testing.T) {
 		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Int64("duration", 150),
+		Duration("duration", 150*time.Millisecond),
 		Time("start_time", time.Now().Add(-5*time.Second)),
 		String("status", "OK"),
 		String("status_message", "everything is fine"),
@@ -1747,7 +1747,7 @@ func Test_SinkFactory_OTLP_Grafana(t *testing.T) {
 		mu.Lock()
 		payloads[r.URL.Path] = append(payloads[r.URL.Path], body)
 		mu.Unlock()
-		//t.Logf("=== OTLP Payload (path: %s, content-type: %s) ===\n%s", r.URL.Path, r.Header.Get("Content-Type"), string(body))
+		t.Logf("=== OTLP Payload (path: %s, content-type: %s) ===\n%s", r.URL.Path, r.Header.Get("Content-Type"), string(body))
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
@@ -1813,7 +1813,7 @@ func Test_SinkFactory_OTLP_Grafana(t *testing.T) {
 		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Int64("duration", 150),
+		Duration("duration", 150*time.Millisecond),
 		Time("start_time", time.Now().Add(-5*time.Second)),
 		String("status", "OK"),
 		String("status_message", "everything is fine"),
@@ -1984,7 +1984,7 @@ func Test_SinkFactory_OTLP_GrafanaCloud(t *testing.T) {
 		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Int64("duration", 150),
+		Duration("duration", 150*time.Millisecond),
 		Time("start_time", time.Now().Add(-5*time.Second)),
 		String("status", "OK"),
 		String("status_message", "everything is fine"),
