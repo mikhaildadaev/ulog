@@ -833,67 +833,180 @@ func Test_SinkFactory_DiscordCloud(t *testing.T) {
 	)
 }
 func Test_SinkFactory_Kafka(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			t.Errorf("expected POST, got %s", r.Method)
+	t.Run("happy_path", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodPost {
+				t.Errorf("expected POST, got %s", r.Method)
+			}
+			if r.Header.Get("Content-Type") != "application/vnd.kafka.json.v2+json" {
+				t.Errorf("expected Content-Type 'application/vnd.kafka.json.v2+json', got '%s'", r.Header.Get("Content-Type"))
+			}
+			var records struct {
+				Records []KafkaData `json:"records"`
+			}
+			json.NewDecoder(r.Body).Decode(&records)
+			if len(records.Records) != 1 {
+				t.Fatal("expected 1 record")
+			}
+			record := records.Records[0]
+			var value map[string]interface{}
+			json.Unmarshal(record.Value, &value)
+			expectedFields := map[string]interface{}{
+				"service":  "test-service",
+				"message":  "test",
+				"trace_id": "5b8efff798038103d269b633813fc700",
+				"node_id":  "node-01",
+				"count":    float64(42),
+				"duration": "5s",
+				"_level":   "ERROR",
+				"_type":    "LOG",
+			}
+			for key, want := range expectedFields {
+				if got := value[key]; got != want {
+					t.Errorf("%s: expected '%v', got '%v'", key, want, got)
+				}
+			}
+			if record.Key != "5b8efff798038103d269b633813fc700" {
+				t.Errorf("key: expected '5b8efff798038103d269b633813fc700', got '%s'", record.Key)
+			}
+			if record.Timestamp.IsZero() {
+				t.Error("timestamp is zero")
+			}
+			if _, ok := value["_timestamp"]; !ok {
+				t.Error("_timestamp missing")
+			}
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		fields := []Field{
+			String("service", "test-service"),
+			String("message", "test"),
+			String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+			String("node_id", "node-01"),
+			Int("count", 42),
+			Duration("duration", 5*time.Second),
 		}
-		if r.Header.Get("Content-Type") != "application/vnd.kafka.json.v2+json" {
-			t.Errorf("expected Content-Type 'application/vnd.kafka.json.v2+json', got '%s'", r.Header.Get("Content-Type"))
+		_, err := sinkKafka.WriteWithAttributes(
+			writeAttributes{typeLevel: LevelError, typeData: DataLog},
+			fields,
+		)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
 		}
-		var records struct {
-			Records []KafkaData `json:"records"`
+		sinkKafka.Close()
+	})
+	t.Run("invalid_trace_falls_through", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var records struct {
+				Records []KafkaData `json:"records"`
+			}
+			json.NewDecoder(r.Body).Decode(&records)
+			if len(records.Records) != 1 {
+				t.Fatal("expected 1 record")
+			}
+			if records.Records[0].Key != "" {
+				t.Errorf("key = %q, want empty: invalid trace_id must occupy slot, not yield to node_id/span_id", records.Records[0].Key)
+			}
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		fields := []Field{
+			String("trace_id", "not-a-trace-id"),
+			String("span_id", "0000000000000002"),
+			String("node_id", "node-01"),
 		}
-		json.NewDecoder(r.Body).Decode(&records)
-		if len(records.Records) != 1 {
-			t.Fatal("expected 1 record")
+		_, err := sinkKafka.WriteWithAttributes(
+			writeAttributes{typeLevel: LevelError, typeData: DataLog},
+			fields,
+		)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
 		}
-		record := records.Records[0]
-		var value map[string]interface{}
-		json.Unmarshal(record.Value, &value)
-		expectedFields := map[string]interface{}{
-			"service":  "test-service",
-			"message":  "test",
-			"trace_id": "5b8efff798038103d269b633813fc700",
-			"node_id":  "node-01",
-			"count":    float64(42),
-			"duration": "5s",
-			"_level":   "ERROR",
-			"_type":    "LOG",
+		sinkKafka.Close()
+	})
+	t.Run("all_invalid_keys_leave_empty_key", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var records struct {
+				Records []KafkaData `json:"records"`
+			}
+			json.NewDecoder(r.Body).Decode(&records)
+			if len(records.Records) != 1 {
+				t.Fatal("expected 1 record")
+			}
+			if records.Records[0].Key != "" {
+				t.Errorf("key = %q, want empty: invalid key must not be written raw", records.Records[0].Key)
+			}
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		fields := []Field{
+			String("trace_id", "bad"),
+			String("span_id", "also-bad"),
 		}
-		for key, want := range expectedFields {
-			if got := value[key]; got != want {
-				t.Errorf("%s: expected '%v', got '%v'", key, want, got)
+		_, err := sinkKafka.WriteWithAttributes(
+			writeAttributes{typeLevel: LevelError, typeData: DataLog},
+			fields,
+		)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		sinkKafka.Close()
+	})
+	t.Run("batch_byte_drop", func(t *testing.T) {
+		var received atomic.Int64
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			received.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		for i := 0; i < 100; i++ {
+			_, err := sinkKafka.WriteWithAttributes(
+				writeAttributes{typeLevel: LevelInfo, typeData: DataLog},
+				[]Field{String("message", "x")},
+			)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
 			}
 		}
-		if record.Key != "5b8efff798038103d269b633813fc700" {
-			t.Errorf("key: expected '5b8efff798038103d269b633813fc700', got '%s'", record.Key)
+		time.Sleep(100 * time.Millisecond)
+		if got := received.Load(); got < 1 {
+			t.Error("expected flushed batch on count (100 light records), got none")
 		}
-		if record.Timestamp.IsZero() {
-			t.Error("timestamp is zero")
+		big := strings.Repeat("x", 900*1024)
+		_, err := sinkKafka.WriteWithAttributes(
+			writeAttributes{typeLevel: LevelInfo, typeData: DataLog},
+			[]Field{String("message", big)},
+		)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
 		}
-		if _, ok := value["_timestamp"]; !ok {
-			t.Error("_timestamp missing")
+		time.Sleep(100 * time.Millisecond)
+		if got := received.Load(); got != 1 {
+			t.Errorf("expected 1 batch (count-flush), got %d: 900KB record must be dropped before send, not 413-retry", got)
 		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
-	fields := []Field{
-		String("service", "test-service"),
-		String("message", "test"),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("node_id", "node-01"),
-		Int("count", 42),
-		Duration("duration", 5*time.Second),
-	}
-	_, err := sinkKafka.WriteWithAttributes(
-		writeAttributes{typeLevel: LevelError, typeData: DataLog},
-		fields,
-	)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	sinkKafka.Close()
+		sinkKafka.Close()
+	})
+	t.Run("merge_rejects_oversized_part", func(t *testing.T) {
+		big := strings.Repeat("x", 900*1024)
+		valueJSON, err := json.Marshal(big)
+		if err != nil {
+			t.Fatalf("marshal value: %v", err)
+		}
+		part, err := json.Marshal(KafkaBatch{
+			Records: []KafkaData{{Value: json.RawMessage(valueJSON)}},
+		})
+		if err != nil {
+			t.Fatalf("marshal part: %v", err)
+		}
+		_, err = mergeKafkaBatch([][]byte{part})
+		if err != nil {
+			t.Errorf("mergeKafkaBatch must not drop by size (drop lives in flush, not merger); got err: %v", err)
+		}
+	})
 }
 func Test_SinkFactory_Loki(t *testing.T) {
 	var wg sync.WaitGroup
