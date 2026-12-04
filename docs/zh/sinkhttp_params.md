@@ -147,9 +147,9 @@ defer sinkHttp.Close()
 ## WithHttpMetrics
 将自定义的 `Metrics` 实例连接到 sink。
 ```go
-my := ulog.NewMetrics()
+custom := ulog.NewMetrics()
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpMetrics(my),
+    ulog.WithHttpMetrics(custom),
 )
 defer sinkHttp.Close()
 ```

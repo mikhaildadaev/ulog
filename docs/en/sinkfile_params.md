@@ -55,3 +55,23 @@ if err != nil {
 }
 defer sinkFile.Close()
 ```
+
+## WithHttpMetrics
+Attaches a custom `Metrics` instance to the sink.
+```go
+custom := ulog.NewMetrics()
+sinkFile := ulog.NewSinkFile("http://localhost:8080/logs",
+    ulog.WithHttpMetrics(custom),
+)
+defer sinkFile.Close()
+```
+
+## WithHttpMetricsName
+Registers the sink in the `MetricsRegistry` under the given `name`.
+```go
+reg := ulog.NewMetricsRegistry()
+sinkFile := ulog.NewSinkFile("http://localhost:8080/logs",
+    ulog.WithHttpMetricsName(reg, "logs-sink"),
+)
+defer sinkFile.Close()
+```

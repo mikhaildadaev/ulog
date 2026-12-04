@@ -34,9 +34,11 @@ telemetry.Error(ulog.DataLog,
 )
 ```
 
-| Name                                                                           | Description                                | Default | 
-|--------------------------------------------------------------------------------|--------------------------------------------|---------|
-| [`WithFileFlushInterval(interval)`](/en/sinkfile_params#withfileflushinterval) | Interval for periodic buffer flush to disk |      1s |
-| [`WithFileMaxAge(dayCount)`](/ru/sinkfile_params#withfilemaxage)               | Maximum days to keep old log files         |      30 |
-| [`WithFileMaxBackups(fileCount)`](/ru/sinkfile_params#withfilemaxbackups)      | Maximum number of old log files to keep    |      10 |
-| [`WithFileMaxSize(fileSize)`](/ru/sinkfile_params#withfilemaxsize)             | Maximum file size (MB) before rotation     |     100 |
+| Name                                                                                    | Description                                                      | Default | 
+|-----------------------------------------------------------------------------------------|------------------------------------------------------------------|---------|
+| [`WithFileFlushInterval(interval)`](/en/sinkfile_params#withfileflushinterval)          | Interval for periodic buffer flush to disk                       | 1s      |
+| [`WithFileMaxAge(dayCount)`](/en/sinkfile_params#withfilemaxage)                        | Maximum days to keep old log files                               | 30      |
+| [`WithFileMaxBackups(fileCount)`](/en/sinkfile_params#withfilemaxbackups)               | Maximum number of old log files to keep                          | 10      |
+| [`WithFileMaxSize(fileSize)`](/en/sinkfile_params#withfilemaxsize)                      | Maximum file size (MB) before rotation                           | 100     |
+| [`WithFileMetrics(metrics)`](/en/sinkfile_params#withfilemetrics)                       | Attaches custom metrics to the file sink                         | nil     |
+| [`WithFileMetricsName(metricsRegistry, name)`](/en/sinkfile_params#withfilemetricsname) | Register the file sink under a named entry in a metrics registry | —       |
