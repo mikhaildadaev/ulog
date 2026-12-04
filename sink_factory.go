@@ -33,6 +33,9 @@ type DiscordData struct {
 	UserName  string `json:"username,omitempty"`
 }
 type SinkDiscord = SinkHttp
+type KafkaBatch struct {
+	Records []KafkaData `json:"records"`
+}
 type KafkaData struct {
 	Headers   map[string]string `json:"headers,omitempty"`
 	Key       string            `json:"key,omitempty"`
@@ -224,16 +227,12 @@ func NewSinkKafka(endPoint string, params ...httpParams) *SinkKafka {
 			if err != nil {
 				return nil, fmt.Errorf("invalid kafka data: %w", err)
 			}
-			records := struct {
-				Records []KafkaData `json:"records"`
-			}{
-				Records: []KafkaData{
-					{
-						Key:       data.key,
-						Timestamp: data.timestamp,
-						Value:     data.value,
-					},
-				},
+			records := KafkaBatch{
+				Records: []KafkaData{{
+					Key:       data.key,
+					Timestamp: data.timestamp,
+					Value:     data.value,
+				}},
 			}
 			return json.Marshal(records)
 		}),
@@ -245,7 +244,6 @@ func NewSinkKafka(endPoint string, params ...httpParams) *SinkKafka {
 func NewSinkLoki(endPoint string, params ...httpParams) *SinkLoki {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
-		WithHttpBatchBytes(1 * 1024 * 1024),
 		WithHttpBatchMerger(mergeLokiBatch),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelInfo),
@@ -294,7 +292,6 @@ func NewSinkLoki(endPoint string, params ...httpParams) *SinkLoki {
 func NewSinkPrometheus(endPoint string, params ...httpParams) *SinkPrometheus {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
-		WithHttpBatchBytes(512 * 1024),
 		WithHttpBatchMerger(mergePrometheusBatch),
 		WithHttpFilterData(DataMetric),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -417,7 +414,6 @@ func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) *SinkTeleg
 func NewSinkTempo(endPoint string, params ...httpParams) *SinkTempo {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
-		WithHttpBatchBytes(1 * 1024 * 1024),
 		WithHttpBatchMerger(mergeTempoBatch),
 		WithHttpFilterData(DataTrace),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -787,7 +783,6 @@ func getKafkaData(attributes writeAttributes, fields []Field) (kafkaData, error)
 				normalized, normErr := normalize(field.nameKey, field.valueString)
 				if normErr != nil {
 					MetricsGet().incFormatterRejected()
-					keyPriority = p
 				} else {
 					key = normalized
 					keyPriority = p
@@ -999,7 +994,7 @@ func getTempoData(fields []Field) (tempoData, error) {
 			}
 		case "parent_span_id":
 			if f.typeValue == FieldString {
-				parentSpanID, err := normalizeSpanID(f.valueString)
+				parentSpanID, err := normalize("span_id", f.valueString)
 				if err != nil {
 					return tempoData{}, fmt.Errorf("ulog: invalid parent_span_id: %w", err)
 				}
@@ -1137,13 +1132,9 @@ func mergeKafkaBatch(parts [][]byte) ([]byte, error) {
 	if len(parts) == 0 {
 		return nil, nil
 	}
-	out := struct {
-		Records []json.RawMessage `json:"records"`
-	}{}
+	out := KafkaBatch{}
 	for _, part := range parts {
-		var rec struct {
-			Records []json.RawMessage `json:"records"`
-		}
+		var rec KafkaBatch
 		if err := json.Unmarshal(part, &rec); err != nil {
 			return nil, fmt.Errorf("invalid kafka batch part: %w", err)
 		}
