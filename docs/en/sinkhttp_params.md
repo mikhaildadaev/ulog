@@ -17,6 +17,16 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
+## WithHttpBatchBytes
+Limit batch size: send when the batch reaches `maxBytes` (in addition to `WithHttpBatch` limits).
+```go
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpBatch(100, 5*time.Second),
+    ulog.WithHttpBatchBytes(1024 * 1024),
+)
+defer sinkHttp.Close()
+```
+
 ## WithHttpBatchMerger
 Merges a batch into a single request body using custom logic.
 ```go
