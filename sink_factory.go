@@ -994,7 +994,7 @@ func getTempoData(fields []Field) (tempoData, error) {
 				result.traceState = f.valueString
 			}
 		case "parent_span_id":
-			if f.typeValue == FieldString {
+			if f.typeValue == FieldString && f.valueString != "" {
 				parentSpanID, err := normalize("span_id", f.valueString)
 				if err != nil {
 					return tempoData{}, fmt.Errorf("ulog: invalid parent_span_id: %w", err)
