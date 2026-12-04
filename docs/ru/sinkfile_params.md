@@ -60,9 +60,12 @@ defer sinkFile.Close()
 Подключение собственного экземпляра `Metrics` к sink'у.
 ```go
 custom := ulog.NewMetrics()
-sinkFile := ulog.NewSinkFile("http://localhost:8080/logs",
+sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
     ulog.WithHttpMetrics(custom),
 )
+if err != nil {
+    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
+}
 defer sinkFile.Close()
 ```
 
@@ -70,8 +73,11 @@ defer sinkFile.Close()
 Регистрация sink'а в `MetricsRegistry` под именем `name`.
 ```go
 reg := ulog.NewMetricsRegistry()
-sinkFile := ulog.NewSinkFile("http://localhost:8080/logs",
+sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
     ulog.WithHttpMetricsName(reg, "logs-sink"),
 )
+if err != nil {
+    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
+}
 defer sinkFile.Close()
 ```
