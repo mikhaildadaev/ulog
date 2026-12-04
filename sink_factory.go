@@ -215,6 +215,7 @@ func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...
 func NewSinkKafka(endPoint string, params ...httpParams) *SinkKafka {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
+		WithHttpBatchBytes(800 * 1024),
 		WithHttpBatchMerger(mergeKafkaBatch),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelInfo),
@@ -244,6 +245,7 @@ func NewSinkKafka(endPoint string, params ...httpParams) *SinkKafka {
 func NewSinkLoki(endPoint string, params ...httpParams) *SinkLoki {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
+		WithHttpBatchBytes(1 * 1024 * 1024),
 		WithHttpBatchMerger(mergeLokiBatch),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelInfo),
@@ -292,6 +294,7 @@ func NewSinkLoki(endPoint string, params ...httpParams) *SinkLoki {
 func NewSinkPrometheus(endPoint string, params ...httpParams) *SinkPrometheus {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
+		WithHttpBatchBytes(512 * 1024),
 		WithHttpBatchMerger(mergePrometheusBatch),
 		WithHttpFilterData(DataMetric),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -414,6 +417,7 @@ func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) *SinkTeleg
 func NewSinkTempo(endPoint string, params ...httpParams) *SinkTempo {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
+		WithHttpBatchBytes(1 * 1024 * 1024),
 		WithHttpBatchMerger(mergeTempoBatch),
 		WithHttpFilterData(DataTrace),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
