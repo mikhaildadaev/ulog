@@ -18,6 +18,7 @@ package ulog
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"io"
@@ -430,6 +431,10 @@ const (
 )
 
 // Private variables
+var (
+	errSinkHttpCircuitBreakerOpen = errors.New("ulog: SinkHttp circuit breaker is open")
+	errSinkHttpClosed             = errors.New("ulog: SinkHttp is closed")
+)
 var fieldExtractor = map[TypeField]func(Field) any{
 	FieldString:   func(field Field) any { return field.valueString },
 	FieldInt:      func(field Field) any { return field.valueInt },
@@ -740,7 +745,7 @@ func (sinkHttp *SinkHttp) flush() error {
 		merged, err := sinkHttp.batchMerger(batch)
 		if err != nil {
 			sinkHttp.metrics.incBatchMergeFailed()
-			return err
+			return fmt.Errorf("batch merge failed: %w", err)
 		}
 		body = merged
 	} else if len(batch) == 1 {
@@ -899,28 +904,28 @@ func (sinkHttp *SinkHttp) send(body []byte) error {
 		return &rateLimitError{retryAfter: retryAfter}
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("HTTP %s", resp.Status)
+		return fmt.Errorf("ulog: SinkHttp HTTP error: %s", resp.Status)
 	}
 	return nil
 }
 func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 	if sinkHttp.isClosed() {
-		return 0, fmt.Errorf("ulog: SinkHttp is closed")
+		return 0, errSinkHttpClosed
 	}
 	var lastErr error
 	for i := 0; i <= sinkHttp.retryMax; i++ {
 		if sinkHttp.isClosed() {
-			return 0, fmt.Errorf("ulog: SinkHttp is closed")
+			return 0, errSinkHttpClosed
 		}
 		if !sinkHttp.circuitAllow() {
 			sinkHttp.metrics.incCircuitBlocked()
-			return 0, fmt.Errorf("ulog: SinkHttp circuit breaker is open")
+			return 0, errSinkHttpCircuitBreakerOpen
 		}
 		var sendErr error
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
-					sendErr = fmt.Errorf("panic in send: %v", r)
+					sendErr = fmt.Errorf("ulog: SinkHttp panic in send: %v", r)
 				}
 			}()
 			sendErr = sinkHttp.send(body)

@@ -18,6 +18,7 @@ package ulog
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"sync"
@@ -54,32 +55,32 @@ func (teeSink *TeeSink) Add(sink Sink) {
 func (teeSink *TeeSink) Close() error {
 	teeSink.closeOnce.Do(func() {
 		writers := teeSink.snapshot()
-		var errors []error
+		var errs []error
 		for i, w := range writers {
 			if closer, ok := w.(io.Closer); ok {
 				if err := closer.Close(); err != nil {
-					errors = append(errors, fmt.Errorf("tee[%d]: %w", i, err))
+					errs = append(errs, fmt.Errorf("tee[%d]: %w", i, err))
 				}
 			}
 		}
-		if len(errors) > 0 {
-			teeSink.closeErr = fmt.Errorf("ulog: TeeSink close errors: %v", errors)
+		if len(errs) > 0 {
+			teeSink.closeErr = fmt.Errorf("%w: %v", errTeeSinkClose, errs)
 		}
 	})
 	return teeSink.closeErr
 }
 func (teeSink *TeeSink) Flush() error {
 	writers := teeSink.snapshot()
-	var errors []error
+	var errs []error
 	for i, w := range writers {
 		if flusher, ok := w.(interface{ Flush() error }); ok {
 			if err := flusher.Flush(); err != nil {
-				errors = append(errors, fmt.Errorf("tee[%d]: %w", i, err))
+				errs = append(errs, fmt.Errorf("tee[%d]: %w", i, err))
 			}
 		}
 	}
-	if len(errors) > 0 {
-		return fmt.Errorf("ulog: TeeSink flush errors: %v", errors)
+	if len(errs) > 0 {
+		return fmt.Errorf("%w: %v", errTeeSinkFlush, errs)
 	}
 	return nil
 }
@@ -91,7 +92,7 @@ func (teeSink *TeeSink) Remove(index int) error {
 	defer teeSink.mutex.Unlock()
 	current := teeSink.snapshot()
 	if index < 0 || index >= len(current) {
-		return fmt.Errorf("ulog: TeeSink index out of range: %d", index)
+		return fmt.Errorf("%w: %d", errTeeSinkIndex, index)
 	}
 	next := make([]Sink, len(current)-1)
 	copy(next, current[:index])
@@ -104,7 +105,7 @@ func (teeSink *TeeSink) Replace(index int, sink Sink) error {
 	defer teeSink.mutex.Unlock()
 	current := teeSink.snapshot()
 	if index < 0 || index >= len(current) {
-		return fmt.Errorf("ulog: TeeSink index out of range: %d", index)
+		return fmt.Errorf("%w: %d", errTeeSinkIndex, index)
 	}
 	next := make([]Sink, len(current))
 	copy(next, current)
@@ -117,14 +118,14 @@ func (teeSink *TeeSink) Write(p []byte) (n int, err error) {
 	if len(writers) == 0 {
 		return 0, nil
 	}
-	var errors []error
+	var errs []error
 	for i, w := range writers {
 		if _, err := w.Write(p); err != nil {
-			errors = append(errors, fmt.Errorf("tee[%d]: %w", i, err))
+			errs = append(errs, fmt.Errorf("tee[%d]: %w", i, err))
 		}
 	}
-	if len(errors) > 0 {
-		return len(p), fmt.Errorf("ulog: TeeSink write errors: %v", errors)
+	if len(errs) > 0 {
+		return len(p), fmt.Errorf("%w: %v", errTeeSinkWrite, errs)
 	}
 	return len(p), nil
 }
@@ -154,14 +155,14 @@ func (teeSink *TeeSink) WriteWithAttributes(attributes writeAttributes, fields [
 			dataPool.Put(buf)
 		}
 	}()
-	var errors []error
+	var errs []error
 	total := 0
 	for i, writer := range writers {
 		if sink, ok := writer.(SinkWriter); ok {
 			w, err := sink.WriteWithAttributes(attributes, fields)
 			total += w
 			if err != nil {
-				errors = append(errors, fmt.Errorf("tee[%d]: %w", i, err))
+				errs = append(errs, fmt.Errorf("tee[%d]: %w", i, err))
 			}
 			continue
 		}
@@ -171,14 +172,22 @@ func (teeSink *TeeSink) WriteWithAttributes(attributes writeAttributes, fields [
 		w, err := writer.Write(formatted)
 		total += w
 		if err != nil {
-			errors = append(errors, fmt.Errorf("tee[%d]: %w", i, err))
+			errs = append(errs, fmt.Errorf("tee[%d]: %w", i, err))
 		}
 	}
-	if len(errors) > 0 {
-		return total, fmt.Errorf("ulog: TeeSink write errors: %v", errors)
+	if len(errs) > 0 {
+		return total, fmt.Errorf("%w: %v", errTeeSinkWrite, errs)
 	}
 	return total, nil
 }
+
+// Private variables
+var (
+	errTeeSinkClose = errors.New("ulog: TeeSink close errors")
+	errTeeSinkFlush = errors.New("ulog: TeeSink flush errors")
+	errTeeSinkIndex = errors.New("ulog: TeeSink index out of range")
+	errTeeSinkWrite = errors.New("ulog: TeeSink write errors")
+)
 
 // Private methods
 func (teeSink *TeeSink) snapshot() []Sink {

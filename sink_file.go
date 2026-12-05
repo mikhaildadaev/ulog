@@ -20,6 +20,7 @@ import (
 	"bufio"
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -206,6 +207,11 @@ func (sinkFile *SinkFile) WriteWithAttributes(attributes writeAttributes, fields
 	}
 	return sinkFile.writeData(bufData.Bytes())
 }
+
+// Private variables
+var (
+	errSinkFileClosed = errors.New("ulog: SinkFile is closed")
+)
 
 // Private structures
 type fileParams func(*SinkFile)
@@ -404,7 +410,7 @@ func (sinkFile *SinkFile) writeData(data []byte) (int, error) {
 	sinkFile.mutex.Lock()
 	if sinkFile.file == nil || sinkFile.bufWriter == nil {
 		sinkFile.mutex.Unlock()
-		return 0, fmt.Errorf("ulog: SinkFile is closed")
+		return 0, errSinkFileClosed
 	}
 	n, err := sinkFile.bufWriter.Write(data)
 	if err == nil {
