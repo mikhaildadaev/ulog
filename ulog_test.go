@@ -37,7 +37,6 @@ import (
 	"time"
 )
 
-// Публичные функции
 func TestMain(m *testing.M) {
 	loadEnv(".env")
 	os.Exit(m.Run())
@@ -3460,7 +3459,7 @@ func (f *fakeCloser) Close() error {
 	return nil
 }
 
-// Приватные функции
+// Helper functions
 func loadEnv(path string) {
 	file, err := os.Open(path)
 	if err != nil {
