@@ -24,7 +24,7 @@ import (
 	"sync/atomic"
 )
 
-// Публичные структуры
+// Public structures
 type TeeSink struct {
 	closeErr  error
 	closeOnce sync.Once
@@ -34,14 +34,14 @@ type TeeSink struct {
 }
 type Sink = io.Writer
 
-// Публичные конструкторы
+// Public constructors
 func NewTeeSink(writers ...Sink) *TeeSink {
 	teeSink := &TeeSink{}
 	teeSink.pointer.Store(&writers)
 	return teeSink
 }
 
-// Публичные методы
+// Public methods
 func (teeSink *TeeSink) Add(sink Sink) {
 	teeSink.mutex.Lock()
 	defer teeSink.mutex.Unlock()
@@ -63,7 +63,7 @@ func (teeSink *TeeSink) Close() error {
 			}
 		}
 		if len(errors) > 0 {
-			teeSink.closeErr = fmt.Errorf("close errors: %v", errors)
+			teeSink.closeErr = fmt.Errorf("ulog: TeeSink close errors: %v", errors)
 		}
 	})
 	return teeSink.closeErr
@@ -79,7 +79,7 @@ func (teeSink *TeeSink) Flush() error {
 		}
 	}
 	if len(errors) > 0 {
-		return fmt.Errorf("flush errors: %v", errors)
+		return fmt.Errorf("ulog: TeeSink flush errors: %v", errors)
 	}
 	return nil
 }
@@ -91,7 +91,7 @@ func (teeSink *TeeSink) Remove(index int) error {
 	defer teeSink.mutex.Unlock()
 	current := teeSink.snapshot()
 	if index < 0 || index >= len(current) {
-		return fmt.Errorf("index out of range: %d", index)
+		return fmt.Errorf("ulog: TeeSink index out of range: %d", index)
 	}
 	next := make([]Sink, len(current)-1)
 	copy(next, current[:index])
@@ -104,7 +104,7 @@ func (teeSink *TeeSink) Replace(index int, sink Sink) error {
 	defer teeSink.mutex.Unlock()
 	current := teeSink.snapshot()
 	if index < 0 || index >= len(current) {
-		return fmt.Errorf("index out of range: %d", index)
+		return fmt.Errorf("ulog: TeeSink index out of range: %d", index)
 	}
 	next := make([]Sink, len(current))
 	copy(next, current)
@@ -124,7 +124,7 @@ func (teeSink *TeeSink) Write(p []byte) (n int, err error) {
 		}
 	}
 	if len(errors) > 0 {
-		return len(p), fmt.Errorf("write errors: %v", errors)
+		return len(p), fmt.Errorf("ulog: TeeSink write errors: %v", errors)
 	}
 	return len(p), nil
 }
@@ -175,12 +175,12 @@ func (teeSink *TeeSink) WriteWithAttributes(attributes writeAttributes, fields [
 		}
 	}
 	if len(errors) > 0 {
-		return total, fmt.Errorf("write errors: %v", errors)
+		return total, fmt.Errorf("ulog: TeeSink write errors: %v", errors)
 	}
 	return total, nil
 }
 
-// Приватные методы
+// Private methods
 func (teeSink *TeeSink) snapshot() []Sink {
 	if snap := teeSink.pointer.Load(); snap != nil {
 		return *snap

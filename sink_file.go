@@ -31,7 +31,7 @@ import (
 	"time"
 )
 
-// Публичные структуры
+// Public structures
 type SinkFile struct {
 	bufWriter       *bufio.Writer
 	closing         atomic.Bool
@@ -54,19 +54,19 @@ type SinkFile struct {
 	wg              sync.WaitGroup
 }
 
-// Публичные конструкторы
+// Public constructors
 func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 	dir := filepath.Dir(filename)
 	if err := os.MkdirAll(dir, 0755); err != nil {
-		return nil, fmt.Errorf("failed to create log directory: %w", err)
+		return nil, fmt.Errorf("ulog: SinkFile failed to create log directory: %w", err)
 	}
 	file, err := os.OpenFile(filename, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
 	if err != nil {
-		return nil, fmt.Errorf("failed to open log file: %w", err)
+		return nil, fmt.Errorf("ulog: SinkFile failed to open log file: %w", err)
 	}
 	info, err := file.Stat()
 	if err != nil {
-		return nil, fmt.Errorf("failed to get file info: %w", err)
+		return nil, fmt.Errorf("ulog: SinkFile failed to get file info: %w", err)
 	}
 	sinkFile := &SinkFile{
 		bufWriter:     bufio.NewWriterSize(file, 64*1024),
@@ -97,7 +97,7 @@ func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 	return sinkFile, nil
 }
 
-// Публичные функции
+// Public functions
 func WithFileFlushInterval(interval time.Duration) fileParams {
 	return func(sinkFile *SinkFile) {
 		sinkFile.flushInterval = interval
@@ -138,7 +138,7 @@ func WithFileMetricsName(metricsRegistry *MetricsRegistry, name string) filePara
 	}
 }
 
-// Публичные методы
+// Public methods
 func (sinkFile *SinkFile) Close() error {
 	var err error
 	sinkFile.once.Do(func() {
@@ -159,7 +159,7 @@ func (sinkFile *SinkFile) Close() error {
 		select {
 		case <-done:
 		case <-time.After(maxWaitFile):
-			fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile.Close() timeout waiting for background tasks\n")
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile.Close() timeout waiting for background tasks \n")
 		}
 		sinkFile.mutex.Lock()
 		defer sinkFile.mutex.Unlock()
@@ -202,15 +202,15 @@ func (sinkFile *SinkFile) WriteWithAttributes(attributes writeAttributes, fields
 	case FormatText:
 		formatText(bufData, attributes, fields)
 	default:
-		return 0, fmt.Errorf("unsupported format: %v", attributes.typeFormat)
+		return 0, fmt.Errorf("ulog: SinkFile unsupported format: %v", attributes.typeFormat)
 	}
 	return sinkFile.writeData(bufData.Bytes())
 }
 
-// Приватные структуры
+// Private structures
 type fileParams func(*SinkFile)
 
-// Приватные методы
+// Private methods
 func (sinkFile *SinkFile) cleanup() error {
 	files, err := filepath.Glob(sinkFile.getBackupPattern())
 	if err != nil {
@@ -237,7 +237,7 @@ func (sinkFile *SinkFile) cleanup() error {
 	if sinkFile.maxBackups > 0 && len(files) > sinkFile.maxBackups {
 		for _, file := range files[sinkFile.maxBackups:] {
 			if err := os.Remove(file); err != nil {
-				fmt.Fprintf(DefaultWriterErr, "failed to remove old backup %s: %v\n", file, err)
+				fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile failed to remove old backup %s: %v \n", file, err)
 			}
 		}
 		files = files[:sinkFile.maxBackups]
@@ -251,7 +251,7 @@ func (sinkFile *SinkFile) cleanup() error {
 			}
 			if info.ModTime().Before(cutoff) {
 				if err := os.Remove(file); err != nil {
-					fmt.Fprintf(DefaultWriterErr, "failed to remove old backup %s: %v\n", file, err)
+					fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile failed to remove old backup %s: %v \n", file, err)
 				}
 			}
 		}
@@ -342,12 +342,12 @@ func (sinkFile *SinkFile) rotate() error {
 	defer sinkFile.mutex.Unlock()
 	if sinkFile.bufWriter != nil {
 		if err := sinkFile.bufWriter.Flush(); err != nil {
-			fmt.Fprintf(DefaultWriterErr, "ulog: failed to flush before rotation: %v\n", err)
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile failed to flush before rotation: %v \n", err)
 		}
 	}
 	if sinkFile.file != nil {
 		if closeErr := sinkFile.file.Close(); closeErr != nil {
-			fmt.Fprintf(DefaultWriterErr, "ulog: failed to close file before rotation: %v\n", closeErr)
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile failed to close file before rotation: %v \n", closeErr)
 		}
 		sinkFile.file = nil
 	}
@@ -356,10 +356,10 @@ func (sinkFile *SinkFile) rotate() error {
 		time.Now().Format("20060102-150405.000000"),
 	))
 	if err := os.Rename(sinkFile.filename, backupName); err != nil {
-		fmt.Fprintf(DefaultWriterErr, "ulog: rotate failed (%v), continuing in current file\n", err)
+		fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile rotate failed (%v), continuing in current file \n", err)
 		newFile, openErr := os.OpenFile(sinkFile.filename, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
 		if openErr != nil {
-			return fmt.Errorf("rotate failed and reopen failed: %w (original: %v)", openErr, err)
+			return fmt.Errorf("ulog: SinkFile rotate failed and reopen failed: %w (original: %v)", openErr, err)
 		}
 		sinkFile.file = newFile
 		sinkFile.bufWriter = bufio.NewWriterSize(newFile, 64*1024)
@@ -382,10 +382,10 @@ func (sinkFile *SinkFile) rotate() error {
 	go func() {
 		defer sinkFile.wg.Done()
 		if err := sinkFile.compress(backupName); err != nil {
-			fmt.Fprintf(DefaultWriterErr, "failed to compress %s: %v\n", backupName, err)
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile failed to compress %s: %v \n", backupName, err)
 		}
 		if err := sinkFile.cleanup(); err != nil {
-			fmt.Fprintf(DefaultWriterErr, "ulog: failed to cleanup backups: %v\n", err)
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile failed to cleanup backups: %v \n", err)
 		}
 
 	}()
@@ -404,7 +404,7 @@ func (sinkFile *SinkFile) writeData(data []byte) (int, error) {
 	sinkFile.mutex.Lock()
 	if sinkFile.file == nil || sinkFile.bufWriter == nil {
 		sinkFile.mutex.Unlock()
-		return 0, fmt.Errorf("sink is closed")
+		return 0, fmt.Errorf("ulog: SinkFile is closed")
 	}
 	n, err := sinkFile.bufWriter.Write(data)
 	if err == nil {

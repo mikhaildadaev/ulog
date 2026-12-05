@@ -25,7 +25,7 @@ import (
 	"time"
 )
 
-// Публичные структуры
+// Public structures
 type DiscordData struct {
 	AvatarURL string `json:"avatar_url,omitempty"`
 	Content   string `json:"content,omitempty"`
@@ -193,7 +193,7 @@ type SinksOTLP struct {
 	Traces  *SinkTempo
 }
 
-// Публичные конструкторы
+// Public constructors
 func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...httpParams) *SinkDiscord {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpFilterData(DataLog),
@@ -500,7 +500,7 @@ func NewSinksOTLP(endPoint string, params ...httpParams) SinksOTLP {
 	}
 }
 
-// Публичные методы
+// Public methods
 func (sinksOTLP SinksOTLP) Close() {
 	if sinksOTLP.Logs != nil {
 		sinksOTLP.Logs.Close()
@@ -513,13 +513,30 @@ func (sinksOTLP SinksOTLP) Close() {
 	}
 }
 
-// Приватные константы
+// Private constants
 const (
 	noKeyPriority            = 4
 	traceFlagsSampled uint32 = 1 << 0 // W3C: sampled
 )
 
-// Приватные структуры
+// Private variables
+var (
+	idNormalizers = []idNormalizer{
+		{key: "trace_id", normalize: normalizeTraceID, priority: 0},
+		{key: "span_id", normalize: normalizeSpanID, priority: 3},
+	}
+	skipKeysLoki = []string{
+		"message", "trace_id", "span_id", "flags",
+	}
+	skipKeysPrometheus = []string{
+		"name", "value", "type", "count", "sum", "bucket_counts", "explicit_bounds",
+	}
+	skipKeysTempo = []string{
+		"name", "kind", "links", "trace_id", "span_id", "parent_span_id", "duration", "start_time", "status", "status_message", "trace_state", "flags",
+	}
+)
+
+// Private structures
 type idNormalizer struct {
 	key       string
 	normalize func(string) (string, error)
@@ -564,24 +581,7 @@ type tempoData struct {
 	traceState    string
 }
 
-// Приватные переменные
-var (
-	idNormalizers = []idNormalizer{
-		{key: "trace_id", normalize: normalizeTraceID, priority: 0},
-		{key: "span_id", normalize: normalizeSpanID, priority: 3},
-	}
-	skipKeysLoki = []string{
-		"message", "trace_id", "span_id", "flags",
-	}
-	skipKeysPrometheus = []string{
-		"name", "value", "type", "count", "sum", "bucket_counts", "explicit_bounds",
-	}
-	skipKeysTempo = []string{
-		"name", "kind", "links", "trace_id", "span_id", "parent_span_id", "duration", "start_time", "status", "status_message", "trace_state", "flags",
-	}
-)
-
-// Приватные функции
+// Private functions
 func appendOpenTelemetryAttributeRecord(attrs *[]OTLPAttribute, f Field) {
 	switch f.typeValue {
 	case FieldString:
@@ -825,44 +825,44 @@ func getLokiData(fields []Field) (lokiData, error) {
 			case FieldInt64:
 				result.flags = uint32(f.valueInt64)
 			default:
-				return lokiData{}, fmt.Errorf("ulog: loki flags must be int or int64, got type: %d", f.typeValue)
+				return lokiData{}, fmt.Errorf("loki flags must be int or int64, got type: %d", f.typeValue)
 			}
 		case "message":
 			if f.typeValue == FieldString {
 				result.message = f.valueString
 			} else {
-				return lokiData{}, fmt.Errorf("ulog: loki message must be string, got type: %d", f.typeValue)
+				return lokiData{}, fmt.Errorf("loki message must be string, got type: %d", f.typeValue)
 			}
 		case "trace_id":
 			if f.typeValue == FieldString {
 				normalized, normErr := normalize("trace_id", f.valueString)
 				if normErr != nil {
-					return lokiData{}, fmt.Errorf("ulog: invalid trace_id: %w", normErr)
+					return lokiData{}, fmt.Errorf("invalid trace_id: %w", normErr)
 				}
 				result.traceID = normalized
 				if result.flags == 0 {
 					result.flags = traceFlagsSampled
 				}
 			} else {
-				return lokiData{}, fmt.Errorf("ulog: loki trace_id must be string, got type: %d", f.typeValue)
+				return lokiData{}, fmt.Errorf("loki trace_id must be string, got type: %d", f.typeValue)
 			}
 		case "span_id":
 			if f.typeValue == FieldString {
 				normalized, normErr := normalize("span_id", f.valueString)
 				if normErr != nil {
-					return lokiData{}, fmt.Errorf("ulog: invalid span_id: %w", normErr)
+					return lokiData{}, fmt.Errorf("invalid span_id: %w", normErr)
 				}
 				result.spanID = normalized
 				if result.flags == 0 {
 					result.flags = traceFlagsSampled
 				}
 			} else {
-				return lokiData{}, fmt.Errorf("ulog: loki span_id must be string, got type: %d", f.typeValue)
+				return lokiData{}, fmt.Errorf("loki span_id must be string, got type: %d", f.typeValue)
 			}
 		}
 	}
 	if result.message == "" {
-		return lokiData{}, fmt.Errorf("ulog: loki message is required (use String(\"message\", ...))")
+		return lokiData{}, fmt.Errorf("loki message is required (use String(\"message\", ...))")
 	}
 	return result, nil
 }
@@ -874,7 +874,7 @@ func getPrometheusData(fields []Field) (prometheusData, error) {
 			if field.typeValue == FieldString {
 				result.name = field.valueString
 			} else {
-				return prometheusData{}, fmt.Errorf("ulog: metric name must be string, got type: %d\n", field.typeValue)
+				return prometheusData{}, fmt.Errorf("metric name must be string, got type: %d", field.typeValue)
 			}
 		case "value":
 			switch field.typeValue {
@@ -887,7 +887,7 @@ func getPrometheusData(fields []Field) (prometheusData, error) {
 			case FieldDuration:
 				result.value = float64(field.valueDuration.Milliseconds())
 			default:
-				return prometheusData{}, fmt.Errorf("ulog: metric value must be float64, int, int64 or duration, got type: %d\n", field.typeValue)
+				return prometheusData{}, fmt.Errorf("metric value must be float64, int, int64 or duration, got type: %d", field.typeValue)
 			}
 		case "type":
 			if field.typeValue == FieldString {
@@ -895,10 +895,10 @@ func getPrometheusData(fields []Field) (prometheusData, error) {
 				case "counter", "gauge", "histogram":
 					result.format = field.valueString
 				default:
-					return prometheusData{}, fmt.Errorf("ulog: metric type must be \"counter\"|\"gauge\"|\"histogram\", got %q\n", field.valueString)
+					return prometheusData{}, fmt.Errorf("metric type must be \"counter\"|\"gauge\"|\"histogram\", got %q", field.valueString)
 				}
 			} else {
-				return prometheusData{}, fmt.Errorf("ulog: metric type must be string, got type: %d\n", field.typeValue)
+				return prometheusData{}, fmt.Errorf("metric type must be string, got type: %d", field.typeValue)
 			}
 		case "count":
 			switch field.typeValue {
@@ -907,13 +907,13 @@ func getPrometheusData(fields []Field) (prometheusData, error) {
 			case FieldInt:
 				result.count = uint64(field.valueInt)
 			default:
-				return prometheusData{}, fmt.Errorf("ulog: metric count must be int or int64, got type: %d\n", field.typeValue)
+				return prometheusData{}, fmt.Errorf("metric count must be int or int64, got type: %d", field.typeValue)
 			}
 		case "sum":
 			if field.typeValue == FieldFloat64 {
 				result.sum = field.valueFloat64
 			} else {
-				return prometheusData{}, fmt.Errorf("ulog: metric sum must be float64, got type: %d\n", field.typeValue)
+				return prometheusData{}, fmt.Errorf("metric sum must be float64, got type: %d", field.typeValue)
 			}
 		case "bucket_counts":
 			switch field.typeValue {
@@ -928,24 +928,24 @@ func getPrometheusData(fields []Field) (prometheusData, error) {
 					result.buckets[i] = uint64(v)
 				}
 			default:
-				return prometheusData{}, fmt.Errorf("ulog: metric bucket_counts must be int, int64, got type: %d\n", field.typeValue)
+				return prometheusData{}, fmt.Errorf("metric bucket_counts must be int or int64, got type: %d", field.typeValue)
 			}
 		case "explicit_bounds":
 			if field.typeValue == FieldFloats64 {
 				result.bounds = field.valueFloats64
 			} else {
-				return prometheusData{}, fmt.Errorf("ulog: metric explicit_bounds must be float64, got type: %d\n", field.typeValue)
+				return prometheusData{}, fmt.Errorf("metric explicit_bounds must be float64, got type: %d", field.typeValue)
 			}
 		}
 	}
 	if result.name == "" {
-		return prometheusData{}, fmt.Errorf("ulog: metric name is required (use String(\"name\", ...))")
+		return prometheusData{}, fmt.Errorf("metric name is required (use String(\"name\", ...))")
 	}
 	if result.format == "" {
-		return prometheusData{}, fmt.Errorf("ulog: metric type is required (use String(\"type\", \"counter\"|\"gauge\"|\"histogram\"))")
+		return prometheusData{}, fmt.Errorf("metric type is required (use String(\"type\", \"counter\"|\"gauge\"|\"histogram\"))")
 	}
 	if result.format == "histogram" && len(result.buckets) == 0 {
-		return prometheusData{}, fmt.Errorf("ulog: histogram metric requires non-empty bucket_counts")
+		return prometheusData{}, fmt.Errorf("histogram metric requires non-empty bucket_counts")
 	}
 	return result, nil
 }
@@ -967,25 +967,25 @@ func getTempoData(fields []Field) (tempoData, error) {
 			case FieldInt64:
 				result.flags = uint32(f.valueInt64)
 			default:
-				return tempoData{}, fmt.Errorf("ulog: tempo flags must be int or int64, got type: %d", f.typeValue)
+				return tempoData{}, fmt.Errorf("tempo flags must be int or int64, got type: %d", f.typeValue)
 			}
 		case "trace_id":
 			if f.typeValue != FieldString {
-				return tempoData{}, fmt.Errorf("ulog: tempo trace_id must be string, got type: %d", f.typeValue)
+				return tempoData{}, fmt.Errorf("tempo trace_id must be string, got type: %d", f.typeValue)
 			}
 			traceID, err := normalize("trace_id", f.valueString)
 			if err != nil {
-				return tempoData{}, fmt.Errorf("ulog: invalid trace_id: %w", err)
+				return tempoData{}, fmt.Errorf("invalid trace_id: %w", err)
 			}
 			result.traceID = traceID
 			hasTrace = true
 		case "span_id":
 			if f.typeValue != FieldString {
-				return tempoData{}, fmt.Errorf("ulog: tempo span_id must be string, got type: %d", f.typeValue)
+				return tempoData{}, fmt.Errorf("tempo span_id must be string, got type: %d", f.typeValue)
 			}
 			spanID, err := normalize("span_id", f.valueString)
 			if err != nil {
-				return tempoData{}, fmt.Errorf("ulog: invalid span_id: %w", err)
+				return tempoData{}, fmt.Errorf("invalid span_id: %w", err)
 			}
 			result.spanID = spanID
 			hasSpan = true
@@ -997,7 +997,7 @@ func getTempoData(fields []Field) (tempoData, error) {
 			if f.typeValue == FieldString && f.valueString != "" {
 				parentSpanID, err := normalize("span_id", f.valueString)
 				if err != nil {
-					return tempoData{}, fmt.Errorf("ulog: invalid parent_span_id: %w", err)
+					return tempoData{}, fmt.Errorf("invalid parent_span_id: %w", err)
 				}
 				result.parentSpanID = parentSpanID
 			}
@@ -1023,7 +1023,7 @@ func getTempoData(fields []Field) (tempoData, error) {
 				for _, raw := range f.valueStrings {
 					link, parseErr := getTempoDataLink(raw)
 					if parseErr != nil {
-						return tempoData{}, fmt.Errorf("ulog: invalid tempo link: %w", parseErr)
+						return tempoData{}, fmt.Errorf("invalid tempo link: %w", parseErr)
 					}
 					result.links = append(result.links, link)
 				}
@@ -1037,16 +1037,16 @@ func getTempoData(fields []Field) (tempoData, error) {
 				result.duration = f.valueInt64
 				hasDuration = true
 			case FieldInt:
-				return tempoData{}, fmt.Errorf("ulog: tempo duration must be duration or int64 (nanoseconds), got int — units ambiguous")
+				return tempoData{}, fmt.Errorf("tempo duration must be duration or int64 (nanoseconds), got int — units ambiguous")
 			case FieldString:
 				d, parseErr := time.ParseDuration(f.valueString)
 				if parseErr != nil {
-					return tempoData{}, fmt.Errorf("ulog: invalid tempo duration: %w", parseErr)
+					return tempoData{}, fmt.Errorf("invalid tempo duration: %w", parseErr)
 				}
 				result.duration = d.Nanoseconds()
 				hasDuration = true
 			default:
-				return tempoData{}, fmt.Errorf("ulog: tempo duration must be duration, int64 or string, got type: %d", f.typeValue)
+				return tempoData{}, fmt.Errorf("tempo duration must be duration, int64 or string, got type: %d", f.typeValue)
 			}
 		case "start_time":
 			switch f.typeValue {
@@ -1066,16 +1066,16 @@ func getTempoData(fields []Field) (tempoData, error) {
 		}
 	}
 	if !hasTrace {
-		return tempoData{}, fmt.Errorf("ulog: tempo trace_id is required")
+		return tempoData{}, fmt.Errorf("tempo trace_id is required")
 	}
 	if !hasSpan {
-		return tempoData{}, fmt.Errorf("ulog: tempo span_id is required")
+		return tempoData{}, fmt.Errorf("tempo span_id is required")
 	}
 	if !hasName {
-		return tempoData{}, fmt.Errorf("ulog: tempo name is required (use String(\"name\", ...))")
+		return tempoData{}, fmt.Errorf("tempo name is required (use String(\"name\", ...))")
 	}
 	if hasDuration && result.duration <= 0 {
-		return tempoData{}, fmt.Errorf("ulog: tempo duration must be positive, got %d", result.duration)
+		return tempoData{}, fmt.Errorf("tempo duration must be positive, got %d", result.duration)
 	}
 	if result.flags == 0 {
 		result.flags = traceFlagsSampled
@@ -1116,12 +1116,12 @@ func getUniversalAlertData(fields []Field) (string, error) {
 	for _, f := range fields {
 		if f.nameKey == "message" && f.typeValue == FieldString {
 			if f.valueString == "" {
-				return "", fmt.Errorf("ulog: alert message is empty (use String(\"message\", ...))")
+				return "", fmt.Errorf("alert message is empty (use String(\"message\", ...))")
 			}
 			return f.valueString, nil
 		}
 	}
-	return "", fmt.Errorf("ulog: alert message is required (use String(\"message\", ...))")
+	return "", fmt.Errorf("alert message is required (use String(\"message\", ...))")
 }
 func getUniversalFieldValue(field Field) any {
 	if extractor, ok := fieldExtractor[field.typeValue]; ok {
@@ -1191,7 +1191,7 @@ func normalize(idType, v string) (string, error) {
 			return n.normalize(v)
 		}
 	}
-	return "", fmt.Errorf("ulog: unsupported ID type %q", idType)
+	return "", fmt.Errorf("unsupported ID type %q", idType)
 }
 func normalizeTraceID(value string) (string, error) {
 	v := strings.ToLower(strings.ReplaceAll(value, "-", ""))

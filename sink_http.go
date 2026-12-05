@@ -29,7 +29,7 @@ import (
 	"time"
 )
 
-// Публичные структуры
+// Public structures
 type SinkHttp struct {
 	batchBuffer                  [][]byte
 	batchBytes                   int
@@ -78,7 +78,7 @@ type SinkHttp struct {
 	wg                           sync.WaitGroup
 }
 
-// Публичные конструкторы
+// Public constructors
 func NewSinkHttp(endPoint string, params ...httpParams) *SinkHttp {
 	sinkHttp := &SinkHttp{
 		batchChan:          make(chan struct{}),
@@ -143,7 +143,7 @@ func NewSinkHttp(endPoint string, params ...httpParams) *SinkHttp {
 	return sinkHttp
 }
 
-// Публичные функции
+// Public functions
 func WithHttpBatch(size int, flushInterval time.Duration) httpParams {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.batchMutex.Lock()
@@ -315,7 +315,7 @@ func WithHttpTimeout(timeout time.Duration) httpParams {
 	}
 }
 
-// Публичные методы
+// Public methods
 func (sinkHttp *SinkHttp) Close() error {
 	var err error
 	sinkHttp.once.Do(func() {
@@ -347,7 +347,7 @@ func (sinkHttp *SinkHttp) Close() error {
 		select {
 		case <-done:
 		case <-time.After(maxWaitHttp):
-			fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp.Close() timeout waiting for wg\n")
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp.Close() timeout waiting for wg \n")
 		}
 		sinkHttp.client.CloseIdleConnections()
 		if sinkHttp.metricsRegistry != nil && sinkHttp.metricsName != "" {
@@ -381,12 +381,12 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes writeAttributes, fields
 	}
 	body, err := sinkHttp.formatter(attributes, fields)
 	if err != nil {
-		return 0, fmt.Errorf("formatter error: %w", err)
+		return 0, fmt.Errorf("ulog: SinkHttp formatter error: %w", err)
 	}
 	if sinkHttp.batchSize > 0 {
 		sinkHttp.batchMutex.Lock()
 		if len(sinkHttp.batchBuffer) >= maxBatchBufferSize {
-			fmt.Fprintf(DefaultWriterErr, "ulog: batch buffer full, dropping oldest entry\n")
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp batch buffer full, dropping oldest entry \n")
 			sinkHttp.batchBuffer = sinkHttp.batchBuffer[1:]
 		}
 		sinkHttp.batchBuffer = append(sinkHttp.batchBuffer, body)
@@ -418,7 +418,7 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes writeAttributes, fields
 
 }
 
-// Приватные константы
+// Private constants
 const (
 	circuitStateClosed = iota
 	circuitStateOpen
@@ -429,7 +429,7 @@ const (
 	maxBatchBufferSize = 10000
 )
 
-// Приватные переменные
+// Private variables
 var fieldExtractor = map[TypeField]func(Field) any{
 	FieldString:   func(field Field) any { return field.valueString },
 	FieldInt:      func(field Field) any { return field.valueInt },
@@ -459,20 +459,20 @@ var fieldExtractor = map[TypeField]func(Field) any{
 	},
 }
 
-// Приватные структуры
+// Private structures
 type rateLimitError struct {
 	retryAfter time.Duration
 }
 type httpParams func(*SinkHttp)
 
-// Приватные функции
+// Private functions
 func defaultFormatter(attributes writeAttributes, fields []Field) ([]byte, error) {
 	buf := &bytes.Buffer{}
 	formatJson(buf, attributes, fields)
 	return buf.Bytes(), nil
 }
 
-// Приватные методы
+// Private methods
 func (sinkHttp *SinkHttp) batchBufferSize() int {
 	n := 0
 	for _, b := range sinkHttp.batchBuffer {
@@ -541,7 +541,7 @@ func (sinkHttp *SinkHttp) circuitAllow() bool {
 			probeStart := sinkHttp.circuitHalfOpenProbeStart.Load()
 			if probeStart > 0 && time.Now().UnixNano()-probeStart > sinkHttp.circuitTimeout.Nanoseconds() {
 				sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
-				fmt.Fprintf(DefaultWriterErr, "ulog: circuit half-open probe timed out, resetting\n")
+				fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp circuit half-open probe timed out, resetting \n")
 			} else {
 				return false
 			}
@@ -580,7 +580,7 @@ func (sinkHttp *SinkHttp) circuitProbeWatchdog() {
 			sinkHttp.circuitMutex.Lock()
 			if sinkHttp.circuitState.Load() == circuitStateHalfOpen {
 				sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
-				fmt.Fprintf(DefaultWriterErr, "ulog: circuit half-open probe timed out, resetting\n")
+				fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp circuit half-open probe timed out, resetting \n")
 			}
 			sinkHttp.circuitMutex.Unlock()
 		case <-sinkHttp.batchChan:
@@ -728,8 +728,7 @@ func (sinkHttp *SinkHttp) flush() error {
 		}
 		if size > sinkHttp.batchBytes {
 			sinkHttp.metrics.incBatchMergeFailed()
-			fmt.Fprintf(DefaultWriterErr, "ulog: batch exceeds byte limit (%d > %d), dropping batch\n", size, sinkHttp.batchBytes)
-			return fmt.Errorf("ulog: batch size %d exceeds limit %d", size, sinkHttp.batchBytes)
+			return fmt.Errorf("batch size %d exceeds limit %d", size, sinkHttp.batchBytes)
 		}
 	}
 	sinkHttp.metrics.incBatchFlushes()
@@ -765,7 +764,7 @@ func (sinkHttp *SinkHttp) flushLogged() {
 		if sinkHttp.isClosed() {
 			return
 		}
-		fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp flush failed: %v\n", err)
+		fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp flush failed, %v \n", err)
 	}
 }
 func (sinkHttp *SinkHttp) isDuplicate(typeData TypeData, typeLevel TypeLevel, fields []Field) bool {
@@ -906,16 +905,16 @@ func (sinkHttp *SinkHttp) send(body []byte) error {
 }
 func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 	if sinkHttp.isClosed() {
-		return 0, fmt.Errorf("ulog: sink is closed")
+		return 0, fmt.Errorf("ulog: SinkHttp is closed")
 	}
 	var lastErr error
 	for i := 0; i <= sinkHttp.retryMax; i++ {
 		if sinkHttp.isClosed() {
-			return 0, fmt.Errorf("ulog: sink is closed")
+			return 0, fmt.Errorf("ulog: SinkHttp is closed")
 		}
 		if !sinkHttp.circuitAllow() {
 			sinkHttp.metrics.incCircuitBlocked()
-			return 0, fmt.Errorf("circuit breaker is open")
+			return 0, fmt.Errorf("ulog: SinkHttp circuit breaker is open")
 		}
 		var sendErr error
 		func() {
@@ -954,7 +953,10 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 		}
 		time.Sleep(sleepDuration)
 	}
-	return 0, fmt.Errorf("failed after %d retries: %w", sinkHttp.retryMax, lastErr)
+	if sinkHttp.retryMax == 0 {
+		return 0, fmt.Errorf("ulog: SinkHttp send failed: %w", lastErr)
+	}
+	return 0, fmt.Errorf("ulog: SinkHttp send failed after %d retries: %w", sinkHttp.retryMax, lastErr)
 }
 func (sinkHttp *SinkHttp) shouldSample() bool {
 	rate := sinkHttp.sampleRate.Load()
