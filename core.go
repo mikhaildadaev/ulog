@@ -25,17 +25,7 @@ import (
 	"time"
 )
 
-// Публичные типы
-type TypeData int
-type TypeField int
-type TypeFormat int
-type TypeKind int
-type TypeLevel int
-type TypeMode int
-type TypeStatus int
-type TypeTheme int
-
-// Публичные константы
+// Public constants
 const (
 	Author  = "Mikhail Dadaev"
 	Version = "1.26.12"
@@ -94,14 +84,24 @@ const (
 	ThemeLight
 )
 
-// Публичные переменные
+// Public types
+type TypeData int
+type TypeField int
+type TypeFormat int
+type TypeKind int
+type TypeLevel int
+type TypeMode int
+type TypeStatus int
+type TypeTheme int
+
+// Public variables
 var (
 	DefaultWriterErr  = os.Stderr
 	DefaultWriterNull = io.Discard
 	DefaultWriterOut  = os.Stdout
 )
 
-// Публичные интерфейсы
+// Public interfaces
 type Telemetry interface {
 	Close() error
 	SetExtractor(keys ...string)
@@ -125,7 +125,7 @@ type SinkWriter interface {
 	WriteWithAttributes(attributes writeAttributes, fields []Field) (n int, err error)
 }
 
-// Публичные структуры
+// Public structures
 type Field struct {
 	nameKey        string
 	typeValue      TypeField
@@ -146,18 +146,7 @@ type Field struct {
 }
 type ContextExtractor func(context context.Context) []Field
 
-// Публичные функции
-func GetAuthor() string {
-	return Author
-}
-func GetCopyright() string {
-	return fmt.Sprintf("Copyright © 2022-%d %s. Licensed under AGPL-3.0-or-later.", time.Now().Year(), Author)
-}
-func GetVersion() string {
-	return Version
-}
-
-// Публичные конструкторы
+// Public constructors
 func NewTelemetry(options ...universalTelemetryOptions) Telemetry {
 	universalTelemetry := &universalTelemetry{
 		metrics: defaultMetrics,
@@ -313,7 +302,16 @@ func Times(nameKey string, valueTimes []time.Time) Field {
 	}
 }
 
-// Публичные функции
+// Public functions
+func GetAuthor() string {
+	return Author
+}
+func GetCopyright() string {
+	return fmt.Sprintf("Copyright © 2022-%d %s. Licensed under AGPL-3.0-or-later.", time.Now().Year(), Author)
+}
+func GetVersion() string {
+	return Version
+}
 func WithIgnoredErrors(patterns ...string) standardTelemetryOptions {
 	return func(standardTelemetry *standardTelemetry) {
 		standardTelemetry.ignored = make([][]byte, len(patterns))
@@ -383,7 +381,7 @@ func WithTheme(theme TypeTheme) universalTelemetryOptions {
 	}
 }
 
-// Публичные методы
+// Public methods
 func (asyncWriter *asyncWriter) Close() error {
 	var err error
 	asyncWriter.once.Do(func() {
