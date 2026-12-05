@@ -30,10 +30,10 @@ import (
 	"time"
 )
 
-// Приватные константы
+// Private constants
 const (
 	colorReset = "\033[0m"
-	// Темная тема (ANSI коды 90-97)
+	// Dark theme (ANSI code 90-97)
 	colorDarkRed    = "\033[91m"
 	colorDarkGreen  = "\033[92m"
 	colorDarkYellow = "\033[93m"
@@ -41,7 +41,7 @@ const (
 	colorDarkPurple = "\033[95m"
 	colorDarkCyan   = "\033[96m"
 	colorDarkWhite  = "\033[97m"
-	// Светлая тема (ANSI коды 30-37)
+	// Light theme (ANSI code 30-37)
 	colorLightBlack  = "\033[30m"
 	colorLightRed    = "\033[31m"
 	colorLightGreen  = "\033[32m"
@@ -49,12 +49,12 @@ const (
 	colorLightBlue   = "\033[34m"
 	colorLightPurple = "\033[35m"
 	colorLightCyan   = "\033[36m"
-	// Ограничения
+	// Limitations
 	maxWaitFile = 30 * time.Second
 	maxWaitHttp = 5 * time.Second
 )
 
-// Приватные переменные
+// Private variables
 var (
 	defaultBufferSize = 10000
 	defaultFormat     = FormatJson
@@ -71,8 +71,47 @@ var defaultIgnoredErrors = [][]byte{
 	[]byte("i/o timeout"),
 	[]byte("no such host"),
 }
+var (
+	dataPool = sync.Pool{
+		New: func() any {
+			return new(bytes.Buffer)
+		},
+	}
+	osExit      = os.Exit
+	packagePath = generatePackagePath()
+	pcsPool     = sync.Pool{
+		New: func() any {
+			pcs := make([]uintptr, 32)
+			return &pcs
+		},
+	}
+	timeCacheMu     sync.RWMutex
+	timeCacheSec    int64
+	timeCachePrefix string
+	timeCacheTZ     string
+	themeDark       = colorTheme{
+		caller:      colorDarkBlue,
+		data:        colorDarkWhite,
+		prefixDebug: colorDarkCyan + "[DEBUG]",
+		prefixError: colorDarkRed + "[ERROR]",
+		prefixFatal: colorDarkPurple + "[FATAL]",
+		prefixInfo:  colorDarkGreen + "[INFO]",
+		prefixWarn:  colorDarkYellow + "[WARN]",
+		reset:       colorReset,
+	}
+	themeLight = colorTheme{
+		caller:      colorLightBlue,
+		data:        colorLightBlack,
+		prefixDebug: colorLightCyan + "[DEBUG]",
+		prefixError: colorLightRed + "[ERROR]",
+		prefixFatal: colorLightPurple + "[FATAL]",
+		prefixInfo:  colorLightGreen + "[INFO]",
+		prefixWarn:  colorLightYellow + "[WARN]",
+		reset:       colorReset,
+	}
+)
 
-// Приватные структуры
+// Private structures
 type asyncWriter struct {
 	closed  bool
 	ch      chan []byte
@@ -119,48 +158,7 @@ type writeAttributes struct {
 type standardTelemetryOptions func(*standardTelemetry)
 type universalTelemetryOptions func(*universalTelemetry)
 
-// Приватные переменные
-var (
-	dataPool = sync.Pool{
-		New: func() any {
-			return new(bytes.Buffer)
-		},
-	}
-	osExit      = os.Exit
-	packagePath = generatePackagePath()
-	pcsPool     = sync.Pool{
-		New: func() any {
-			pcs := make([]uintptr, 32)
-			return &pcs
-		},
-	}
-	timeCacheMu     sync.RWMutex
-	timeCacheSec    int64
-	timeCachePrefix string
-	timeCacheTZ     string
-	themeDark       = colorTheme{
-		caller:      colorDarkBlue,
-		data:        colorDarkWhite,
-		prefixDebug: colorDarkCyan + "[DEBUG]",
-		prefixError: colorDarkRed + "[ERROR]",
-		prefixFatal: colorDarkPurple + "[FATAL]",
-		prefixInfo:  colorDarkGreen + "[INFO]",
-		prefixWarn:  colorDarkYellow + "[WARN]",
-		reset:       colorReset,
-	}
-	themeLight = colorTheme{
-		caller:      colorLightBlue,
-		data:        colorLightBlack,
-		prefixDebug: colorLightCyan + "[DEBUG]",
-		prefixError: colorLightRed + "[ERROR]",
-		prefixFatal: colorLightPurple + "[FATAL]",
-		prefixInfo:  colorLightGreen + "[INFO]",
-		prefixWarn:  colorLightYellow + "[WARN]",
-		reset:       colorReset,
-	}
-)
-
-// Приватные конструкторы
+// Private constructors
 func newAsyncWriter(writer io.Writer, bufferSize int, metrics *Metrics) *asyncWriter {
 	if metrics == nil {
 		metrics = defaultMetrics
@@ -174,7 +172,7 @@ func newAsyncWriter(writer io.Writer, bufferSize int, metrics *Metrics) *asyncWr
 	return asyncWriter
 }
 
-// Приватные функции
+// Private functions
 func getLevelNumber(level TypeLevel) int {
 	switch level {
 	case LevelDebug:
@@ -301,9 +299,9 @@ func escapeJson(buf *bytes.Buffer, s string) {
 	}
 }
 func formatJson(dataBuf *bytes.Buffer, attributes writeAttributes, fields []Field) {
-	time := time.Now()
+	timeNow := time.Now()
 	dataBuf.WriteByte('{')
-	formatJsonTime(dataBuf, time)
+	formatJsonTime(dataBuf, timeNow)
 	dataBuf.WriteByte(',')
 	formatJsonPrefix(dataBuf, attributes.typeLevel, attributes.caller)
 	dataBuf.WriteByte(',')
@@ -355,8 +353,8 @@ func formatJsonTime(dataBuf *bytes.Buffer, timestamp time.Time) {
 	dataBuf.WriteByte('"')
 }
 func formatText(dataBuf *bytes.Buffer, attributes writeAttributes, fields []Field) {
-	time := time.Now()
-	formatTextTime(dataBuf, time)
+	timeNow := time.Now()
+	formatTextTime(dataBuf, timeNow)
 	dataBuf.WriteByte(' ')
 	formatTextPrefix(dataBuf, attributes.typeLevel, attributes.caller, attributes.theme)
 	dataBuf.WriteByte(' ')
@@ -639,7 +637,7 @@ func newExtractor(keys ...string) ContextExtractor {
 	}
 }
 
-// Приватные методы
+// Private methods
 func (asyncWriter *asyncWriter) fallbackWrite(buf []byte) (int, error) {
 	if asyncWriter.writer == nil {
 		fmt.Fprintf(DefaultWriterErr, "ulog: asyncWriter.writer is nil, dropping log message\n")
