@@ -30,7 +30,7 @@ import (
 	"time"
 )
 
-// Публичные структуры
+// Public structures
 type Metrics struct {
 	noCopy
 	asyncDroppedTotal atomic.Int64
@@ -109,7 +109,7 @@ type MetricsSnapshot struct {
 	SampledTotal    int64
 }
 
-// Публичные конструкторы
+// Public constructors
 func NewMetrics() *Metrics {
 	metrics := &Metrics{}
 	metrics.resetStartTime()
@@ -122,7 +122,7 @@ func NewMetricsRegistry() *MetricsRegistry {
 	}
 }
 
-// Публичные функции
+// Public functions
 func GlobalRegistry() *MetricsRegistry {
 	return globalRegistry
 }
@@ -148,7 +148,7 @@ func MetricsRegistryHandler(metricsRegistry *MetricsRegistry) http.Handler {
 	})
 }
 
-// Публичные методы
+// Public methods
 func (metrics *Metrics) AsyncDroppedTotal() int64      { return metrics.asyncDroppedTotal.Load() }
 func (metrics *Metrics) FailedTotal() int64            { return metrics.failedTotal.Load() }
 func (metrics *Metrics) RateLimitedTotal() int64       { return metrics.rateLimitedTotal.Load() }
@@ -290,10 +290,10 @@ func (metricsRegistry *MetricsRegistry) Write(w io.Writer) {
 	}
 }
 
-// Приватные константы
+// Private constants
 const batchSizeMinInit int64 = math.MaxInt64
 
-// Приватные переменные
+// Private variables
 var defaultMetrics = NewMetrics()
 var globalRegistry = NewMetricsRegistry()
 var metricDescriptions = []metricDescription{
@@ -332,10 +332,10 @@ var metricDescriptions = []metricDescription{
 	{"ulog_sampled_total", "Total entries sampled.", "counter", func(metrics *Metrics) int64 { return metrics.sampledTotal.Load() }},
 }
 
-// Приватные структуры
+// Private structures
 type noCopy struct{}
 
-// Приватные функции
+// Private functions
 func atomicMaxInt64(target *atomic.Int64, value int64) int64 {
 	for {
 		cur := target.Load()
@@ -362,7 +362,7 @@ func escapeLabelValue(v string) string {
 	return strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`).Replace(v)
 }
 
-// Приватные методы
+// Private methods
 func (*noCopy) Lock()                               {}
 func (*noCopy) Unlock()                             {}
 func (metrics *Metrics) incAsyncDropped()           { metrics.asyncDroppedTotal.Add(1) }

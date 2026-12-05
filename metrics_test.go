@@ -29,7 +29,6 @@ import (
 	"time"
 )
 
-// Публичные функции
 func Test_Metrics(t *testing.T) {
 	t.Parallel()
 	m := NewMetrics()
