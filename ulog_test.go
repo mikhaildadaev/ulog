@@ -2698,7 +2698,7 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			t.Error("should be Open")
 		}
 		_, err := sinkHttp.WriteWithAttributes(attrs, fields)
-		if err == nil || err.Error() != "circuit breaker is open" {
+		if !errors.Is(err, errSinkHttpCircuitBreakerOpen) {
 			t.Error("should be blocked")
 		}
 		if cnt.Load() != 2 {
@@ -2843,7 +2843,7 @@ func Test_SinkHttp_CloseDuringWrite(t *testing.T) {
 				switch {
 				case err == nil:
 					successWrites.Add(1)
-				case strings.Contains(err.Error(), "sink is closed"):
+				case errors.Is(err, errSinkHttpClosed):
 					closedErrors.Add(1)
 				default:
 					otherErrors.Add(1)
