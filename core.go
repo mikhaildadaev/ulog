@@ -25,6 +25,16 @@ import (
 	"time"
 )
 
+// Public types
+type TypeData int
+type TypeField int
+type TypeFormat int
+type TypeKind int
+type TypeLevel int
+type TypeMode int
+type TypeStatus int
+type TypeTheme int
+
 // Public constants
 const (
 	Author  = "Mikhail Dadaev"
@@ -83,16 +93,6 @@ const (
 	ThemeDark TypeTheme = iota
 	ThemeLight
 )
-
-// Public types
-type TypeData int
-type TypeField int
-type TypeFormat int
-type TypeKind int
-type TypeLevel int
-type TypeMode int
-type TypeStatus int
-type TypeTheme int
 
 // Public variables
 var (
