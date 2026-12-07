@@ -120,10 +120,9 @@ type SlackData struct {
 }
 type SinkSlack = SinkHttp
 type TelegramData struct {
-	ChatID              string `json:"chat_id"`
-	DisableNotification bool   `json:"disable_notification,omitempty"`
-	Text                string `json:"text"`
-	ParseMode           string `json:"parse_mode,omitempty"`
+	ChatID    string `json:"chat_id"`
+	Text      string `json:"text"`
+	ParseMode string `json:"parse_mode,omitempty"`
 }
 type SinkTelegram = SinkHttp
 type TempoData struct {
@@ -163,10 +162,8 @@ type TempoStatus struct {
 }
 type SinkTempo = SinkHttp
 type WechatData struct {
-	Content             string   `json:"content"`
-	MsgType             string   `json:"msgtype"`
-	MentionedList       []string `json:"mentioned_list,omitempty"`
-	MentionedMobileList []string `json:"mentioned_mobile_list,omitempty"`
+	Content string `json:"content"`
+	MsgType string `json:"msgtype"`
 }
 type SinkWechat = SinkHttp
 type OTLPAnyValue struct {
@@ -196,6 +193,7 @@ type SinksOTLP struct {
 // Public constructors
 func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...httpParams) *SinkDiscord {
 	return NewSinkHttp(webhookURL, append([]httpParams{
+		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -371,6 +369,7 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) *SinkPrometheus {
 }
 func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) *SinkSlack {
 	return NewSinkHttp(webhookURL, append([]httpParams{
+		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -393,6 +392,7 @@ func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, para
 }
 func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) *SinkTelegram {
 	return NewSinkHttp(webhookURL, append([]httpParams{
+		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
@@ -474,6 +474,7 @@ func NewSinkTempo(endPoint string, params ...httpParams) *SinkTempo {
 }
 func NewSinkWechat(webhookURL string, params ...httpParams) *SinkWechat {
 	return NewSinkHttp(webhookURL, append([]httpParams{
+		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
