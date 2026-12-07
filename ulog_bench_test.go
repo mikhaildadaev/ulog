@@ -26,7 +26,6 @@ import (
 	"testing"
 )
 
-// Бенчмарки компонентов
 func Benchmark_Telemetry_Debug_Multi(b *testing.B) {
 	ctx := context.Background()
 	ctx = context.WithValue(ctx, "node_id", "123-abc")
