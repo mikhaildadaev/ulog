@@ -27,7 +27,6 @@ import (
 	"github.com/mikhaildadaev/ulog"
 )
 
-// Примеры использования публичных конструкторов
 func ExampleNewTelemetry() {
 	buf := &bytes.Buffer{}
 	ctx := context.Background()
@@ -238,7 +237,7 @@ func ExampleTelemetry_mode() {
 	// {"level":"info","type":"log","message":"info text","node_id":"123-abc","trace_id":"abc-123"}
 }
 
-// Вспомогательные функции
+// Private functions
 func formatOutput(str string) string {
 	lines := strings.Split(str, "\n")
 	var result []string
