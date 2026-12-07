@@ -3449,17 +3449,12 @@ func Test_Stress_TeeSink_ReplaceDoesNotClose(t *testing.T) {
 	}
 }
 
+// Private structures
 type fakeCloser struct {
 	closeCount *atomic.Int32
 }
 
-func (f *fakeCloser) Write(p []byte) (int, error) { return len(p), nil }
-func (f *fakeCloser) Close() error {
-	f.closeCount.Add(1)
-	return nil
-}
-
-// Helper functions
+// Private functions
 func loadEnv(path string) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -3791,3 +3786,10 @@ func writeBody(t *testing.T, rawBody []byte) {
 		t.Logf("Body (pretty):\n%s", prettyJSON.String())
 	}
 }
+
+// Private methods
+func (fakeCloser *fakeCloser) Close() error {
+	fakeCloser.closeCount.Add(1)
+	return nil
+}
+func (*fakeCloser) Write(p []byte) (int, error) { return len(p), nil }
