@@ -63,9 +63,8 @@ tmp/
 *.orig
 *.rej
 
-# Safety and security
-.safety/
-.secure/
+# Security and safety
+.security/
 *.crt
 *.key
 *.keyring
