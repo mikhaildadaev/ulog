@@ -11,7 +11,7 @@ go get github.com/mikhaildadaev/ulog/v2
 Последняя стабильная версия `ulog` — **v2.26.12**.
 :::
 
-## Run Test 
+## Run Tests
 ```bash
 go test ./...
 go test -bench=. ./...
