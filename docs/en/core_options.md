@@ -142,6 +142,35 @@ telemetry.Warn(ulog.DataLog,
 {"level":"warn","type":"log","message":"warn message"}
 ```
 
+## WithMetrics/SetMetrics
+Attach a `Metrics` instance that collects ulog's own operational counters: sent and dropped entries, batch statistics, circuit breaker state, dedup hits and sampling. The instance is also wired into the async writer, so the counters work in both sync and async modes. By default every `Telemetry` uses the global instance available via `ulog.MetricsGet()`. `SetMetrics(nil)` is a no-op. Expose the counters in Prometheus format with `ulog.MetricsHandler(metrics)` — this is the intended way to read them.
+```go
+metric1 := ulog.NewMetrics()
+metric2 := ulog.NewMetrics()
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithMetrics(metric1),
+)
+defer telemetry.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetMetrics(metric2)
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(metric1.SentTotal()) // 1 — received the first record only
+fmt.Println(metric2.SentTotal()) // 1 — received the second record only
+// Alternative: expose both instances as Prometheus endpoints
+// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
+// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
+```
+**Result:**
+```text
+1
+1
+```
+
 ## WithMode/SetMode
 Switch between synchronous and asynchronous writing on the fly
 ```go

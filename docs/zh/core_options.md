@@ -142,6 +142,35 @@ telemetry.Warn(ulog.DataLog,
 {"level":"warn","type":"log","message":"warn message"}
 ```
 
+## WithMetrics/SetMetrics
+附加一个 `Metrics` 实例，用于收集 ulog 自身的运行计数器：已发送与被丢弃的条目、批处理统计、熔断器状态、去重命中以及采样。该实例同时会接入异步写入器，因此计数器在同步与异步模式下均可正常工作。默认情况下，每个 `Telemetry` 都使用通过 `ulog.MetricsGet()` 获取的全局实例。`SetMetrics(nil)` 不执行任何操作（no-op）。可通过 `ulog.MetricsHandler(metrics)` 以 Prometheus 格式导出计数器——这是读取它们的推荐方式。
+```go
+metric1 := ulog.NewMetrics()
+metric2 := ulog.NewMetrics()
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithMetrics(metric1),
+)
+defer telemetry.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetMetrics(metric2)
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(metric1.SentTotal()) // 1 — received the first record only
+fmt.Println(metric2.SentTotal()) // 1 — received the second record only
+// Alternative: expose both instances as Prometheus endpoints
+// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
+// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
+```
+**Result:**
+```text
+1
+1
+```
+
 ## WithMode/SetMode
 动态切换同步和异步写入模式
 ```go

@@ -142,6 +142,35 @@ telemetry.Warn(ulog.DataLog,
 {"level":"warn","type":"log","message":"warn message"}
 ```
 
+## WithMetrics/SetMetrics
+Подключает экземпляр `Metrics`, который собирает собственные операционные счётчики ulog: отправленные и отброшенные записи, статистику батчей, состояние circuit breaker, попадания дедупликации и сэмплинг. Экземпляр также протягивается в async-райтер, поэтому счётчики работают и в синхронном, и в асинхронном режимах. По умолчанию каждый `Telemetry` использует глобальный экземпляр, доступный через `ulog.MetricsGet()`. `SetMetrics(nil)` — no-op. Экспортируйте счётчики в формате Prometheus через `ulog.MetricsHandler(metrics)` — это основной способ их читать.
+```go
+metric1 := ulog.NewMetrics()
+metric2 := ulog.NewMetrics()
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithMetrics(metric1),
+)
+defer telemetry.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetMetrics(metric2)
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(metric1.SentTotal()) // 1 — received the first record only
+fmt.Println(metric2.SentTotal()) // 1 — received the second record only
+// Alternative: expose both instances as Prometheus endpoints
+// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
+// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
+```
+**Result:**
+```text
+1
+1
+```
+
 ## WithMode/SetMode
 Переключение между синхронной и асинхронной записью на лету
 ```go
