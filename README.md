@@ -44,7 +44,7 @@ go test -race ./...
 - **File rotation**: checks size on each write; rotation triggered by first write exceeding limit
 - **HTTP batching**: messages may be lost if application crashes before flush
 - **Kafka sink**: uses REST Proxy API (not native Kafka protocol) — requires Confluent REST Proxy
-- **Loki sink**: uses HTTP API (`/loki/api/v1/push`) — labels must be pre-configured
+- **Labels & cardinality**: across all sinks, indexable keys (Loki labels, Prometheus series labels, Tempo tags) are fixed at configuration time. Record fields are never promoted to indexable labels — query them via field filters (logQL), or send pre-aggregated values through the Prometheus sink instead. This keeps cardinality bounded.
 - **Context extraction**: only works with values stored via `context.WithValue()`
 - **Zero dependencies**: by design; no external libraries for features like Kafka native protocol
 
