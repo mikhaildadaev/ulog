@@ -10,7 +10,7 @@ A high-performance, zero-dependency platform for logs, metrics, and traces.
 
 ## Go
 ```bash
-go get github.com/mikhaildadaev/ulog
+go get github.com/mikhaildadaev/ulog/v2
 ```
 
 > **Info**
