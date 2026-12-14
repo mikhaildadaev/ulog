@@ -4,7 +4,7 @@ outline: deep
 
 # Go
 ```bash
-go get github.com/mikhaildadaev/ulog
+go get github.com/mikhaildadaev/ulog/v2
 ```
 
 ::: info **Информация**
