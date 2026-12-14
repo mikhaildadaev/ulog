@@ -31,7 +31,6 @@ type TeeSink struct {
 	closeOnce sync.Once
 	mutex     sync.Mutex
 	pointer   atomic.Pointer[[]Sink]
-	writers   []io.Writer
 }
 type Sink = io.Writer
 
