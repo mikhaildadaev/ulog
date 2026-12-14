@@ -15,7 +15,7 @@ go get github.com/mikhaildadaev/ulog/v2
 
 > **Info**
 >
-> The latest stable version of ulog is v2.26.12.
+> The latest stable version of ulog is v2.1.1.
 
 ### Run Tests 
 ```bash
