@@ -58,35 +58,50 @@ go test -race ./...
 ### Core Performance
 These benchmarks measure the cost of formatting and extracting context by writing to `io.Discard`.
 
-#### MultiThread
+#### Telemetry MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **DebugWithContext** | 5.8M       | 180.7        |  536          | 3      |
-| Async | **ErrorWithContext** | 2.0M       | 578.3        | 1922          | 6      |
-| Async | **InfoWithContext**  | 2.3M       | 555.9        | 1922          | 6      |
-| Async | **WarnWithContext**  | 2.4M       | 470.7        | 1922          | 6      |
-| Sync  | **DebugWithContext** | 6.3M       | 203.3        |  536          | 3      |
-| Sync  | **ErrorWithContext** | 3.2M       | 372.1        | 1794          | 5      |
-| Sync  | **InfoWithContext**  | 3.7M       | 326.7        | 1794          | 5      |
-| Sync  | **WarnWithContext**  | 4.0M       | 299.9        | 1794          | 5      |
+| Async | **DebugWithContext** | 951.6K     | 1,272        | 2,236         | 7      |
+| Sync  | **DebugWithContext** | 1.3M       | 969.3        | 2,042         | 6      |
+| Async | **ErrorWithContext** | 1.3M       | 910.4        | 1,957         | 6      |
+| Sync  | **ErrorWithContext** | 1.7M       | 721.2        | 1,796         | 5      |
+| Async | **InfoWithContext**  | 1.0M       | 1,087        | 1,957         | 6      |
+| Sync  | **InfoWithContext**  | 1.5M       | 734.4        | 1,796         | 5      |
+| Async | **WarnWithContext**  | 1.0M       | 1,016        | 1,957         | 6      |
+| Sync  | **WarnWithContext**  | 1.6M       | 715.8        | 1,796         | 5      |
 
-#### SingleThread
+#### Telemetry SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **DebugWithContext** | 2.1M       |  567.1       |  536          | 3      |
-| Async | **ErrorWithContext** | 1.0M       | 1045.0       | 1922          | 6      |
-| Async | **InfoWithContext**  | 1.0M       | 1006.0       | 1922          | 6      |
-| Async | **WarnWithContext**  | 1.2M       |  953.6       | 1922          | 6      |
-| Sync  | **DebugWithContext** | 2.1M       |  562.6       |  536          | 3      |
-| Sync  | **ErrorWithContext** | 1.4M       |  875.1       | 1794          | 5      |
-| Sync  | **InfoWithContext**  | 1.5M       |  810.0       | 1794          | 5      |
-| Sync  | **WarnWithContext**  | 1.5M       |  790.5       | 1794          | 5      |
+| Async | **DebugWithContext** | 317.9K     | 3,407        | 2,228         | 7      |
+| Sync  | **DebugWithContext** | 410.8K     | 2,923        | 2,035         | 6      |
+| Async | **ErrorWithContext** | 1.0M       | 1,351        | 1,953         | 6      |
+| Sync  | **ErrorWithContext** | 1.0M       | 1,129        | 1,793         | 5      |
+| Async | **InfoWithContext**  | 1.0M       | 1,380        | 1,953         | 6      |
+| Sync  | **InfoWithContext**  | 1.0M       | 1,190        | 1,793         | 5      |
+| Async | **WarnWithContext**  | 1.0M       | 1,377        | 1,953         | 6      |
+| Sync  | **WarnWithContext**  | 1.0M       | 1,204        | 1,793         | 5      |
+
+#### TelemetryLog MultiThread (Error)
+| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-----------|------------|--------------|---------------|--------|
+| Async     | 1.0M       | 1,066        | 417           | 3      |
+| Sync      | 1.5M       | 782.7        | 304           | 2      |
+
+#### TelemetryLog SingleThread (Error)
+| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-----------|------------|--------------|---------------|--------|
+| Async     | 1.2M       | 931.4        | 417           | 3      |
+| Sync      | 1.7M       | 668.6        | 304           | 2      |
 
 > **Note**
+> All benchmarks write to `io.Discard` (equivalent to `/dev/null` on Unix or `NUL` on Windows). This measures only the logging overhead (field formatting, JSON encoding) without disk or network I/O. Real-world performance will depend on your output destination.
 >
-> Uses `WithExtractor("node_id", "trace_id")` to automatically extract from context. All tests write to `io.Discard` (equivalent to `/dev/null` on Unix or `NUL` on Windows). This measures only the logging overhead (field formatting, JSON encoding, context extraction) without disk or network I/O. Real-world performance will depend on your output destination (file, network, etc.).
+> Debug calls always include caller information (see Limits), so they are noticeably slower than Info/Warn/Error.
 >
->*Benchmarked on Intel Core i9-9880H (2.30 GHz).*
+> Async mode adds queue overhead per call; its benefit is not lower per-call latency, but that a slow consumer (disk, network) never blocks the caller.
+>
+> *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 
 ### SinkFile Performance
 Benchmark data writes structured JSON logs to a **real file** with **atomic rotation** enabled.
@@ -94,48 +109,50 @@ Benchmark data writes structured JSON logs to a **real file** with **atomic rota
 #### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** |     212.2K |        7,784 |          1963 |      6 |
-| Sync  | **AllSupportLevels** |     140.6K |        8,360 |          1800 |      5 |
+| Async | **AllSupportLevels** | 1.4M       | 838.5        | 1,963         | 6      |
+| Sync  | **AllSupportLevels** | 1.0M       | 1,073        | 1,805         | 5      |
 
 #### SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** |     244.5K |        6,471 |          1965 |      6 |
-| Sync  | **AllSupportLevels** |     200.8K |        6,390 |          1802 |      5 |
+| Async | **AllSupportLevels** | 919.8K     | 1,324        | 1,963         | 6      |
+| Sync  | **AllSupportLevels** | 1.0M       | 1,192        | 1,802         | 5      |
 
 > **Note**
+> Writes structured JSON logs to a **real file**. Includes full overhead: field formatting, JSON encoding, file I/O, and rotation checks.
 >
->Uses `WithExtractor("node_id", "trace_id")` to automatically extract from context. Writes structured JSON logs to a **real file** with **atomic rotation** enabled (`WithFileMaxSize(15)`). Includes full overhead: JSON formatting, context extraction, file I/O, and non-blocking rotation checks.
->
->*Benchmarked on Intel Core i9-9880H (2.30 GHz).*
+> *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 
 ### SinkHttp Performance
 Benchmark data that measures the internal costs of the `ulog` HTTP receiver using `httptest.Server` without network latency.
 
-#### MultiThread
+##### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** |      18.1K |       55,427 |         8,828 |     82 |
-| Sync  | **AllSupportLevels** |      19.5K |       64,989 |        31,419 |     91 |
+| Async | **AllSupportLevels** | 14.5K      | 70,053       | 8,956         | 82     |
+| Sync  | **AllSupportLevels** | 19.3K      | 65,842       | 31,332        | 91     |
 
 #### SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** |      13.1K |       76,392 |         9,179 |     82 |
-| Sync  | **AllSupportLevels** |      14.4K |       81,589 |         8,940 |     85 |
+| Async | **AllSupportLevels** | 14.5K      | 70,363       | 9,125         | 82     |
+| Sync  | **AllSupportLevels** | 14.1K      | 83,339       | 9,009         | 85     |
 
 > **Note**
+> Uses `httptest.Server` to simulate the HTTP endpoint. Measures full overhead: field formatting, JSON encoding, HTTP request/response. In a real environment, latency is mainly determined by network I/O (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`. MultiThread benchmarks use `b.RunParallel` to simulate real-world concurrent load.
 >
-> Uses `httptest.Server` to simulate HTTP endpoint. Measures full overhead: JSON formatting, context extraction, HTTP request/response. In a real environment, the delay is mainly determined by network I/O (usually 10-100 times higher). These numbers only reflect the internal costs of `ulog`. *Multi* benchmarks use `b.RunParallel` to simulate real-world concurrent load.
->
->*Benchmarked on Intel Core i9-9880H (2.30 GHz).*
+> *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
+
 
 ## Usage
 ```go
 import (
+    "context"
     "fmt"
     "log"
-    "github.com/mikhaildadaev/ulog"
+    "os"
+    "time"
+    "github.com/mikhaildadaev/ulog/v2"
 )
 func main() {
     ctx := context.Background()
