@@ -8,7 +8,7 @@ go get github.com/mikhaildadaev/ulog/v2
 ```
 
 ::: info **关于**
-`ulog` 的最新稳定版本是 **2.26.12**.
+`ulog` 的最新稳定版本是 **v2.1.1**.
 :::
 
 ## Run Tests
