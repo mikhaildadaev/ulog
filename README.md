@@ -95,6 +95,7 @@ These benchmarks measure the cost of formatting and extracting context by writin
 | Sync      | 1.7M       | 668.6        | 304           | 2      |
 
 > **Note**
+>
 > All benchmarks write to `io.Discard` (equivalent to `/dev/null` on Unix or `NUL` on Windows). This measures only the logging overhead (field formatting, JSON encoding) without disk or network I/O. Real-world performance will depend on your output destination.
 >
 > Debug calls always include caller information (see Limits), so they are noticeably slower than Info/Warn/Error.
@@ -119,6 +120,7 @@ Benchmark data writes structured JSON logs to a **real file** with **atomic rota
 | Sync  | **AllSupportLevels** | 1.0M       | 1,192        | 1,802         | 5      |
 
 > **Note**
+>
 > Writes structured JSON logs to a **real file**. Includes full overhead: field formatting, JSON encoding, file I/O, and rotation checks.
 >
 > *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
@@ -139,6 +141,7 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 | Sync  | **AllSupportLevels** | 14.1K      | 83,339       | 9,009         | 85     |
 
 > **Note**
+>
 > Uses `httptest.Server` to simulate the HTTP endpoint. Measures full overhead: field formatting, JSON encoding, HTTP request/response. In a real environment, latency is mainly determined by network I/O (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`. MultiThread benchmarks use `b.RunParallel` to simulate real-world concurrent load.
 >
 > *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
