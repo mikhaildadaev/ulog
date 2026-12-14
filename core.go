@@ -107,6 +107,7 @@ type Telemetry interface {
 	SetExtractor(keys ...string)
 	SetFormat(format TypeFormat)
 	SetLevel(level TypeLevel)
+	SetMetrics(metrics *Metrics)
 	SetMode(mode TypeMode, writer io.Writer, bufferSize ...int)
 	SetTheme(theme TypeTheme)
 	Debug(typeData TypeData, fields ...Field)
@@ -579,6 +580,17 @@ func (universalTelemetry *universalTelemetry) SetFormat(format TypeFormat) {
 }
 func (universalTelemetry *universalTelemetry) SetLevel(level TypeLevel) {
 	universalTelemetry.level.Store(int32(level))
+}
+func (universalTelemetry *universalTelemetry) SetMetrics(metrics *Metrics) {
+	universalTelemetry.mutex.Lock()
+	defer universalTelemetry.mutex.Unlock()
+	if metrics == nil {
+		return
+	}
+	universalTelemetry.metrics = metrics
+	if asyncWriter, ok := universalTelemetry.writer.(*asyncWriter); ok {
+		asyncWriter.metrics = metrics
+	}
 }
 func (universalTelemetry *universalTelemetry) SetMode(mode TypeMode, writer io.Writer, bufferSize ...int) {
 	universalTelemetry.mutex.Lock()
