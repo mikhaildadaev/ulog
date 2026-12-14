@@ -13,32 +13,48 @@ outline: deep
 ## Core Performance
 Данные бенчмарки измеряют **затраты на форматирование и извлечение контекста** путем записи в `io.Discard`.
 
-### MultiThread
+#### Telemetry MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **DebugWithContext** |       5.8M |        180.7 |           536 |      3 |
-| Async | **ErrorWithContext** |       2.0M |        578.3 |          1922 |      6 |
-| Async | **InfoWithContext**  |       2.3M |        555.9 |          1922 |      6 |
-| Async | **WarnWithContext**  |       2.4M |        470.7 |          1922 |      6 |
-| Sync  | **DebugWithContext** |       6.3M |        203.3 |           536 |      3 |
-| Sync  | **ErrorWithContext** |       3.2M |        372.1 |          1794 |      5 |
-| Sync  | **InfoWithContext**  |       3.7M |        326.7 |          1794 |      5 |
-| Sync  | **WarnWithContext**  |       4.0M |        299.9 |          1794 |      5 |
+| Async | **DebugWithContext** | 951.6K     | 1,272        | 2,236         | 7      |
+| Sync  | **DebugWithContext** | 1.3M       | 969.3        | 2,042         | 6      |
+| Async | **ErrorWithContext** | 1.3M       | 910.4        | 1,957         | 6      |
+| Sync  | **ErrorWithContext** | 1.7M       | 721.2        | 1,796         | 5      |
+| Async | **InfoWithContext**  | 1.0M       | 1,087        | 1,957         | 6      |
+| Sync  | **InfoWithContext**  | 1.5M       | 734.4        | 1,796         | 5      |
+| Async | **WarnWithContext**  | 1.0M       | 1,016        | 1,957         | 6      |
+| Sync  | **WarnWithContext**  | 1.6M       | 715.8        | 1,796         | 5      |
 
-### SingleThread
+#### Telemetry SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **DebugWithContext** |       2.1M |        567.1 |           536 |      3 |
-| Async | **ErrorWithContext** |       1.0M |         1045 |          1922 |      6 |
-| Async | **InfoWithContext**  |       1.0M |         1006 |          1922 |      6 |
-| Async | **WarnWithContext**  |       1.2M |        953.6 |          1922 |      6 |
-| Sync  | **DebugWithContext** |       2.1M |        562.6 |           536 |      3 |
-| Sync  | **ErrorWithContext** |       1.4M |        875.1 |          1794 |      5 |
-| Sync  | **InfoWithContext**  |       1.5M |        810.0 |          1794 |      5 |
-| Sync  | **WarnWithContext**  |       1.5M |        790.5 |          1794 |      5 |
+| Async | **DebugWithContext** | 317.9K     | 3,407        | 2,228         | 7      |
+| Sync  | **DebugWithContext** | 410.8K     | 2,923        | 2,035         | 6      |
+| Async | **ErrorWithContext** | 1.0M       | 1,351        | 1,953         | 6      |
+| Sync  | **ErrorWithContext** | 1.0M       | 1,129        | 1,793         | 5      |
+| Async | **InfoWithContext**  | 1.0M       | 1,380        | 1,953         | 6      |
+| Sync  | **InfoWithContext**  | 1.0M       | 1,190        | 1,793         | 5      |
+| Async | **WarnWithContext**  | 1.0M       | 1,377        | 1,953         | 6      |
+| Sync  | **WarnWithContext**  | 1.0M       | 1,204        | 1,793         | 5      |
+
+#### TelemetryLog MultiThread (Error)
+| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-----------|------------|--------------|---------------|--------|
+| Async     | 1.0M       | 1,066        | 417           | 3      |
+| Sync      | 1.5M       | 782.7        | 304           | 2      |
+
+#### TelemetryLog SingleThread (Error)
+| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-----------|------------|--------------|---------------|--------|
+| Async     | 1.2M       | 931.4        | 417           | 3      |
+| Sync      | 1.7M       | 668.6        | 304           | 2      |
 
 ::: tip **Примечание**
-Используется `WithExtractor("node_id", "trace_id")` для автоматического извлечения из контекста. Все тесты пишут в `io.Discard` (аналог `/dev/null` в Unix или `NUL` в Windows). Измеряются только накладные расходы логирования (форматирование полей, кодирование JSON, извлечение контекста) без учёта дискового или сетевого ввода-вывода. Реальная производительность будет зависеть от назначения вывода (файл, сеть и т.д.).
+Все бенчмарки пишут в `io.Discard` (эквивалент `/dev/null` в Unix или `NUL` в Windows). Измеряется только оверхед логирования (форматирование полей, JSON-кодирование) без дисковых и сетевых операций ввода-вывода. Реальная производительность зависит от того, куда вы пишете логи.
+
+Вызовы Debug всегда включают информацию о вызывающем коде (см. Limits), поэтому они заметно медленнее Info/Warn/Error.
+
+Асинхронный режим добавляет оверхед очереди на каждый вызов; его преимущество не в меньшей задержке на вызов, а в том, что медленный потребитель (диск, сеть) никогда не блокирует вызывающий код.
 
 *Протестировано на Intel Core i9-9880H (2.30 ГГц).*
 :::
@@ -46,17 +62,17 @@ outline: deep
 ## SinkFile Performance
 Данные бенчмарки, записывают структурированные журналы JSON в **реальный файл** с включенным **атомарным ротированием**.
 
-### MultiThread
+#### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** |     212.2K |        7,784 |          1963 |      6 |
-| Sync  | **AllSupportLevels** |     140.6K |        8,360 |          1800 |      5 |
+| Async | **AllSupportLevels** | 1.4M       | 838.5        | 1,963         | 6      |
+| Sync  | **AllSupportLevels** | 1.0M       | 1,073        | 1,805         | 5      |
 
-### SingleThread
+#### SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** |     244.5K |        6,471 |          1965 |      6 |
-| Sync  | **AllSupportLevels** |     200.8K |        6,390 |          1802 |      5 |
+| Async | **AllSupportLevels** | 919.8K     | 1,324        | 1,963         | 6      |
+| Sync  | **AllSupportLevels** | 1.0M       | 1,192        | 1,802         | 5      |
 
 ::: tip **Примечание**
 Используется `WithExtractor("node_id", "trace_id")` для автоматического извлечения из контекста. Пишет структурированные JSON-логи в **реальный файл** с включённой **атомарной ротацией** (`WithFileMaxSize(15)`). Включает полные накладные расходы: форматирование JSON, извлечение контекста, файловый ввод-вывод и неблокирующие проверки ротации.
@@ -67,17 +83,17 @@ outline: deep
 ## SinkHttp Performance
 Данные бенчмарка, измеряющие внутренние затраты HTTP-приёмника `ulog` с использованием `httptest.Server` без сетевой задержки.
 
-### MultiThread
+##### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** |      18.1K |       55,427 |         8,828 |     82 |
-| Sync  | **AllSupportLevels** |      19.5K |       64,989 |        31,419 |     91 |
+| Async | **AllSupportLevels** | 14.5K      | 70,053       | 8,956         | 82     |
+| Sync  | **AllSupportLevels** | 19.3K      | 65,842       | 31,332        | 91     |
 
-### SingleThread
+#### SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** |      13.1K |       76,392 |         9,179 |     82 |
-| Sync  | **AllSupportLevels** |      14.4K |       81,589 |         8,940 |     85 |
+| Async | **AllSupportLevels** | 14.5K      | 70,363       | 9,125         | 82     |
+| Sync  | **AllSupportLevels** | 14.1K      | 83,339       | 9,009         | 85     |
 
 ::: tip **Примечание**
 Используется `httptest.Server` для симуляции HTTP-эндпоинта. Измеряются полные накладные расходы: форматирование JSON, извлечение контекста, HTTP-запрос/ответ. В реальной среде задержка в основном определяется сетевым вводом-выводом (обычно в 10–100 раз выше). Эти цифры отражают только внутренние затраты `ulog`. *Multi*-бенчмарки используют `b.RunParallel` для имитации реальной конкурентной нагрузки.
