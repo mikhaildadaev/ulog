@@ -55,6 +55,7 @@ Dockerfile.dev
 *.swo
 
 # Temporary files
+tmp/
 *.bak
 *.cache
 *.temp
