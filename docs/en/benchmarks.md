@@ -105,7 +105,7 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 | Async | **AllSupportLevels** | 14.5K      | 70,363       | 9,125         | 82     |
 | Sync  | **AllSupportLevels** | 14.1K      | 83,339       | 9,009         | 85     |
 
-::: tip
+::: tip **Note**
 Uses `httptest.Server` to simulate HTTP endpoint. Measures full overhead: JSON formatting, context extraction, HTTP request/response. In a real environment, the delay is mainly determined by network I/O (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`. *Multi* benchmarks use `b.RunParallel` to simulate real-world concurrent load. 
 
 The gap in memory between Sync MultiThread (~31,000 B/op) and Sync SingleThread (~9,000 B/op) is driven by TCP connection churn in `http.Transport` and per-connection buffers on the server side, not by `ulog` itself.
