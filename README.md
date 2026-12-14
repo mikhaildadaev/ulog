@@ -17,7 +17,7 @@ go get github.com/mikhaildadaev/ulog/v2
 >
 > The latest stable version of ulog is v2.26.12.
 
-### Run Test 
+### Run Tests 
 ```bash
 go test ./...
 go test -bench=. ./...
@@ -58,7 +58,7 @@ go test -race ./...
 ### Core Performance
 These benchmarks measure the cost of formatting and extracting context by writing to `io.Discard`.
 
-#### Telemetry MultiThread
+#### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **DebugWithContext** | 951.6K     | 1,272        | 2,236         | 7      |
@@ -70,7 +70,7 @@ These benchmarks measure the cost of formatting and extracting context by writin
 | Async | **WarnWithContext**  | 1.0M       | 1,016        | 1,957         | 6      |
 | Sync  | **WarnWithContext**  | 1.6M       | 715.8        | 1,796         | 5      |
 
-#### Telemetry SingleThread
+#### SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **DebugWithContext** | 317.9K     | 3,407        | 2,228         | 7      |
@@ -82,18 +82,6 @@ These benchmarks measure the cost of formatting and extracting context by writin
 | Async | **WarnWithContext**  | 1.0M       | 1,377        | 1,953         | 6      |
 | Sync  | **WarnWithContext**  | 1.0M       | 1,204        | 1,793         | 5      |
 
-#### TelemetryLog MultiThread (Error)
-| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-----------|------------|--------------|---------------|--------|
-| Async     | 1.0M       | 1,066        | 417           | 3      |
-| Sync      | 1.5M       | 782.7        | 304           | 2      |
-
-#### TelemetryLog SingleThread (Error)
-| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-----------|------------|--------------|---------------|--------|
-| Async     | 1.2M       | 931.4        | 417           | 3      |
-| Sync      | 1.7M       | 668.6        | 304           | 2      |
-
 > **Note**
 >
 > All benchmarks write to `io.Discard` (equivalent to `/dev/null` on Unix or `NUL` on Windows). This measures only the logging overhead (field formatting, JSON encoding) without disk or network I/O. Real-world performance will depend on your output destination.
@@ -101,6 +89,29 @@ These benchmarks measure the cost of formatting and extracting context by writin
 > Debug calls always include caller information (see Limits), so they are noticeably slower than Info/Warn/Error.
 >
 > Async mode adds queue overhead per call; its benefit is not lower per-call latency, but that a slow consumer (disk, network) never blocks the caller.
+>
+> *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
+
+## TelemetryLog(Error) Performance
+These benchmarks measure the `TelemetryLog` adapter — the bridge from the standard `log` package to `ulog`. Each call goes through `log.Print`-compatible entry, is filtered by the configured level (`LevelError`), and is written to `io.Discard`.
+
+#### MultiThread
+| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-----------|------------|--------------|---------------|--------|
+| Async     | 1.0M       | 1,066        | 417           | 3      |
+| Sync      | 1.5M       | 782.7        | 304           | 2      |
+
+#### SingleThread
+| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-----------|------------|--------------|---------------|--------|
+| Async     | 1.2M       | 931.4        | 417           | 3      |
+| Sync      | 1.7M       | 668.6        | 304           | 2      |
+
+> **Note**
+>
+> This is the lightest path in `ulog`: no context extraction and no field formatting — the message is a plain string. Compared to `Telemetry` (~1,800–2,200 B/op), `TelemetryLog` allocates 4–6 times less per call.
+>
+> Drop-in compatibility with the standard `log` package is the point of this adapter: it is meant for gradual migration of existing codebases, where switching a logger must not change call sites.
 >
 > *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 
@@ -128,7 +139,7 @@ Benchmark data writes structured JSON logs to a **real file** with **atomic rota
 ### SinkHttp Performance
 Benchmark data that measures the internal costs of the `ulog` HTTP receiver using `httptest.Server` without network latency.
 
-##### MultiThread
+#### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **AllSupportLevels** | 14.5K      | 70,053       | 8,956         | 82     |
@@ -142,7 +153,11 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 
 > **Note**
 >
-> Uses `httptest.Server` to simulate the HTTP endpoint. Measures full overhead: field formatting, JSON encoding, HTTP request/response. In a real environment, latency is mainly determined by network I/O (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`. MultiThread benchmarks use `b.RunParallel` to simulate real-world concurrent load.
+> Uses `httptest.Server` to simulate HTTP endpoint. Measures full overhead: JSON formatting, context extraction, HTTP request/response. In a real environment, the delay is mainly determined by network I/O (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`. *Multi* benchmarks use `b.RunParallel` to simulate real-world concurrent load. 
+>
+> The gap in memory between Sync MultiThread (~31,000 B/op) and Sync SingleThread (~9,000 B/op) is driven by TCP connection churn in `http.Transport` and per-connection buffers on the server side, not by `ulog` itself.
+>
+> Do not compare these numbers with the Core or SinkFile tables: those measure the cost of logging, this one measures the cost of the HTTP stack around it.
 >
 > *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 
@@ -151,8 +166,6 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 ```go
 import (
     "context"
-    "fmt"
-    "log"
     "os"
     "time"
     "github.com/mikhaildadaev/ulog/v2"
