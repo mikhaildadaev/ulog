@@ -43,6 +43,7 @@ func Benchmark_Telemetry_Debug_Multi(b *testing.B) {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
+				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
@@ -73,7 +74,10 @@ func Benchmark_Telemetry_Debug_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
-			telemetry := NewTelemetry()
+			telemetry := NewTelemetry(
+				WithExtractor("node_id", "trace_id"),
+				WithLevel(LevelDebug),
+			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
