@@ -90,6 +90,7 @@ stdLogger.Print("this will be logged as ERROR")
 stdLogger.Printf("user %s failed to login", "john")
 stdLogger.Println("another error message")
 ```
+**Result:**
 ```text
 [ERROR] type="log" message="this will be logged as ERROR"
 [ERROR] type="log" message="user john failed to login"

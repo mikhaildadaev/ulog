@@ -179,6 +179,7 @@ telemetry.Info(ulog.DataLog,
     ulog.String("message", "light message"),
 )
 ```
+**Result:**
 ```text
 [INFO] type="log" message="dark message"
 [INFO] type="log" message="light message"
