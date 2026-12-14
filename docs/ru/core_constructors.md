@@ -64,15 +64,16 @@ telemetry.Info(ulog.DataTrace,
 [INFO] type="trace" name="payment_processing" duration=150 span_id="span-456"
 ```
 
-| Name                                                            | Description                                                                     | Values                                                             | Default      |
-|-----------------------------------------------------------------|---------------------------------------------------------------------------------|--------------------------------------------------------------------|--------------|
-| [`WithExtractor()`](/ru/core_options#withextractor-setextractor)| Auto-extract fields from `context.Context` by key names                         | `keys ...string`                                                   |              |
-| [`WithFormat()`](/ru/core_options#withformat-setformat)         | Output format: structured JSON or human-readable TEXT with optional ANSI colors | `FormatJson`, `FormatText`                                         | `FormatJson` |
-| [`WithLevel()`](/ru/core_options#withlevel-setlevel)            | Minimum log severity. Only messages at or above this level are written          | `LevelDebug`, `LevelError`, `LevelFatal`, `LevelInfo`, `LevelWarn` | `LevelInfo`  |
-| [`WithMode()`](/ru/core_options#withmode-setmode)               | Write mode: non-blocking `ModeAsync` with buffer or blocking `ModeSync`         | `ModeAsync`, `ModeSync`                                            | `ModeSync`   |
-| [`WithTheme()`](/ru/core_options#withtheme-settheme)            | ANSI color theme for TEXT output: optimized for dark or light terminals         | `ThemeDark`, `ThemeLight`                                          | `ThemeDark`  |
+| Name                                                            | Description                                                                     | Values                                                             | Default             |
+|-----------------------------------------------------------------|---------------------------------------------------------------------------------|--------------------------------------------------------------------|---------------------|
+| [`WithExtractor()`](/ru/core_options#withextractor-setextractor)| Auto-extract fields from `context.Context` by key names                         | `keys ...string`                                                   |                     |
+| [`WithFormat()`](/ru/core_options#withformat-setformat)         | Output format: structured JSON or human-readable TEXT with optional ANSI colors | `FormatJson`, `FormatText`                                         | `FormatJson`        |
+| [`WithLevel()`](/ru/core_options#withlevel-setlevel)            | Minimum log severity. Only messages at or above this level are written          | `LevelDebug`, `LevelError`, `LevelFatal`, `LevelInfo`, `LevelWarn` | `LevelInfo`         |
+| [`WithMetrics()`](/ru/core_options#withmetrics-setmetrics)      | Collects ulog's own operational counters                                        | `*Metrics`                                                         | `ulog.MetricsGet()` |
+| [`WithMode()`](/ru/core_options#withmode-setmode)               | Write mode: non-blocking `ModeAsync` with buffer or blocking `ModeSync`         | `ModeAsync`, `ModeSync`                                            | `ModeSync`          |
+| [`WithTheme()`](/ru/core_options#withtheme-settheme)            | ANSI color theme for TEXT output: optimized for dark or light terminals         | `ThemeDark`, `ThemeLight`                                          | `ThemeDark`         |
 
-| Name                                | Description                                    | Values                                                                                                                                                   |
+| Name                                | Description                                    | Values                                                                                                                                                     |
 |-------------------------------------|------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`TypeData`](/ru/core_types#data)   | Log messages, Prometheus metrics, Tempo traces | `DataLog`, `DataMetric`, `DataTrace`                                                                                                                       |
 | [`TypeField`](/ru/core_types#field) | 16 type-safe field constructors                | `Bool`, `Bools`, `Duration`, `Durations`, `Error`, `Errors`, `Float64`, `Floats64`, `Int`, `Ints`, `Int64`, `Ints64`, `String`, `Strings`, `Time`, `Times` |

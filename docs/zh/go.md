@@ -38,6 +38,6 @@ go test -race ./...
 - **文件轮转**：每次写入时检查大小；首次超过限制时触发轮转
 - **HTTP 批处理**：应用在刷新前崩溃可能导致消息丢失
 - **Kafka 接收器**：使用 REST Proxy API（非原生 Kafka 协议）—— 需要 Confluent REST Proxy
-- **Loki 接收器**：使用 HTTP API (`/loki/api/v1/push`) —— 标签需预先配置
+- **标签与基数**：在所有 sink 中，可索引的键（Loki 标签、Prometheus 序列标签、Tempo 标签）均在配置阶段固定。记录字段永远不会提升为可索引标签——请通过字段过滤器（logQL）查询，或通过 Prometheus sink 发送预聚合后的值。这将基数控制在合理范围内。
 - **上下文提取**：仅适用于通过 `context.WithValue()` 存储的值
 - **零依赖**：有意为之；像原生 Kafka 协议等功能不使用外部库
