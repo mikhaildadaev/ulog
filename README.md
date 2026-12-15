@@ -177,8 +177,10 @@ By default all layers share one internal `Metrics` object — the aggregate view
 ```go
 import (
     "context"
+    "log"
     "net/http"
     "os"
+    "os/signal"
     "time"
     "github.com/mikhaildadaev/ulog/v2"
 )
@@ -196,7 +198,7 @@ func main() {
         ulog.WithFileMetricsName(appReg, "file"),
     )
     if err != nil {
-        panic(err)
+        log.Fatalf("ulog: cannot open log file: %v", err)
     }
     defer sinkFile.Close()
     sinkHttp := ulog.NewSinkHttp("https://collector.example.com/logs",
@@ -267,6 +269,15 @@ func main() {
     defer telemetry.Close()
     telemetryLog := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
     telemetryLog.Print("error from standard logger")
+    go func() {
+        log.Println("listening on :8080 (appMetrics, /metrics)")
+        if err := http.ListenAndServe(":8080", nil); err != nil {
+            log.Printf("http server: %v", err)
+        }
+    }()
+    c := make(chan os.Signal, 1)
+    signal.Notify(c, os.Interrupt)
+    <-c
 }
 ```
 
