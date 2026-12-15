@@ -161,11 +161,23 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 >
 > *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 
+## Metrics
+> **Info**
+>
+> Ulog instruments itself: delivery, batching, circuit breaker, deduplication, sampling and async drops are counted internally and exposed in Prometheus text format via `MetricsHandler` / `MetricsRegistryHandler`.
+
+### Self-monitoring model
+- **Core** (`Telemetry`, `asyncWriter`) — counts async buffer drops (`ulog_async_dropped_total`).
+- **SinkHttp** — delivery: sent/failed/retried, batching, circuit breaker, dedup, filtering, sampling.
+- **SinkFile** — file writes: sent/failed, bytes written.
+
+By default all layers share one internal `Metrics` object — the aggregate view. For per-layer statistics, create separate `Metrics` explicitly.
 
 ## Usage
 ```go
 import (
     "context"
+    "net/http"
     "os"
     "time"
     "github.com/mikhaildadaev/ulog/v2"
@@ -174,33 +186,80 @@ func main() {
     ctx := context.Background()
     ctx = context.WithValue(ctx, "node_id", "123-abc")
     ctx = context.WithValue(ctx, "trace_id", "abc-123")
+    coreMetrics := ulog.NewMetrics()
+    fileMetrics := ulog.NewMetrics()
+    httpMetrics := ulog.NewMetrics()
+    appReg := ulog.NewMetricsRegistry()
+    http.Handle("/appMetrics", ulog.MetricsRegistryHandler(appReg))
+    sinkFile, err := ulog.NewSinkFile("logs/app.log",
+        ulog.WithFileMetrics(fileMetrics),
+        ulog.WithFileMetricsName(appReg, "file"),
+    )
+    if err != nil {
+        panic(err)
+    }
+    defer sinkFile.Close()
+    sinkHttp := ulog.NewSinkHttp("https://collector.example.com/logs",
+        ulog.WithHttpMetrics(httpMetrics),
+        ulog.WithHttpMetricsName(appReg, "http"),
+        ulog.WithHttpBatch(100, 5*time.Second),
+        ulog.WithHttpFilterData(ulog.DataLog),
+    )
+    defer sinkHttp.Close()
     telemetryAsync := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatJson),
+        ulog.WithMetrics(coreMetrics),
+        ulog.WithMetricsName(appReg, "core"),
         ulog.WithMode(ulog.ModeAsync, os.Stdout, 10000),
     )
     defer telemetryAsync.Close()
-    telemetryAsync.Debug(DataLog, "debugging request", ulog.String("path", "/api/user"))
-    telemetryAsync.DebugWithContext(ctx, DataLog, "debugging request", ulog.String("path", "/api/user"))
-    telemetryAsync.Info(DataLog, "server started", ulog.Int("port", 8080))
-    telemetryAsync.InfoWithContext(ctx, DataLog, "server started", ulog.Int("port", 8080))
-    telemetryAsync.Warn(DataLog, "high latency", ulog.Duration("latency", 150*time.Millisecond))
-    telemetryAsync.WarnWithContext(ctx, DataLog, "high latency", ulog.Duration("latency", 150*time.Millisecond))
-    telemetryAsync.Error(DataLog, "database error", ulog.Error(nil))
-    telemetryAsync.ErrorWithContext(ctx, DataLog, "database error", ulog.Error(nil))
+    telemetryAsync.Debug(ulog.DataLog, 
+        ulog.String("message", "debugging request"), 
+        ulog.String("path", "/api/user"),
+    )
+    telemetryAsync.DebugWithContext(ctx, ulog.DataLog, 
+        ulog.String("message", "debugging request"), 
+        ulog.String("path", "/api/user"),
+    )
+    telemetryAsync.Info(ulog.DataLog, 
+        ulog.String("message", "server started"), 
+        ulog.Int("port", 8080),
+    )
+    telemetryAsync.InfoWithContext(ctx, ulog.DataLog, 
+        ulog.String("message", "server started"), 
+        ulog.Int("port", 8080),
+    )
+    telemetryAsync.Warn(ulog.DataLog, 
+        ulog.String("message", "high latency"), 
+        ulog.Duration("latency", 150*time.Millisecond),
+    )
+    telemetryAsync.WarnWithContext(ctx, ulog.DataLog, 
+        ulog.String("message", "high latency"), 
+        ulog.Duration("latency", 150*time.Millisecond),
+    )
+    telemetryAsync.Error(ulog.DataLog, 
+        ulog.String("message", "database error"), 
+        ulog.Error(nil),
+    )
+    telemetryAsync.ErrorWithContext(ctx, ulog.DataLog, 
+        ulog.String("message", "database error"), 
+        ulog.Error(nil),
+    )
+    // Metrics record: goes to stdout and file; the HTTP sink is DataLog-filtered
+    telemetryAsync.Info(ulog.DataMetric, 
+        ulog.String("name", "payments"), 
+        ulog.Float64("value", 99.99),
+    )
     telemetrySync := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatText),
         ulog.WithMode(ulog.ModeSync, os.Stdout),
         ulog.WithTheme(ulog.ThemeDark),
     )
     defer telemetrySync.Close()
-    telemetrySync.Debug(DataLog, "debugging request", ulog.String("path", "/api/user"))
-    telemetrySync.DebugWithContext(ctx, DataLog, "debugging request", ulog.String("path", "/api/user"))
-    telemetrySync.Info(DataLog, "server started", ulog.Int("port", 8080))
-    telemetrySync.InfoWithContext(ctx, DataLog, "server started", ulog.Int("port", 8080))
-    telemetrySync.Warn(DataLog, "high latency", ulog.Duration("latency", 150*time.Millisecond))
-    telemetrySync.WarnWithContext(ctx, DataLog, "high latency", ulog.Duration("latency", 150*time.Millisecond))
-    telemetrySync.Error(DataLog, "database error", ulog.Error(nil))
-    telemetrySync.ErrorWithContext(ctx, DataLog, "database error", ulog.Error(nil))
+    telemetrySync.Info(ulog.DataLog, 
+        ulog.String("message", "server started"), 
+        ulog.Int("port", 8080),
+    )
     telemetry := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatJson),
         ulog.WithMode(ulog.ModeSync, os.Stdout),
