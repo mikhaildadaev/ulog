@@ -47,15 +47,369 @@ func Test_Metrics(t *testing.T) {
 		t.Errorf("BatchSizeMin = %d, want %d (sentinel)", got, batchSizeMinInit)
 	}
 }
-func Test_Metrics_GetMetrics(t *testing.T) {
+func Test_Metrics_AtomicMaxInt64(t *testing.T) {
 	t.Parallel()
-	m := MetricsGet()
+	var target atomic.Int64
+	target.Store(10)
+	if got := atomicMaxInt64(&target, 5); got != 10 {
+		t.Errorf("atomicMaxInt64(5) = %d, want 10", got)
+	}
+	if got := atomicMaxInt64(&target, 20); got != 20 {
+		t.Errorf("atomicMaxInt64(20) = %d, want 20", got)
+	}
+	if target.Load() != 20 {
+		t.Errorf("target = %d, want 20", target.Load())
+	}
+}
+func Test_Metrics_AtomicMaxInt64_MaxValue(t *testing.T) {
+	t.Parallel()
+	var target atomic.Int64
+	target.Store(math.MaxInt64)
+	if got := atomicMaxInt64(&target, math.MaxInt64); got != math.MaxInt64 {
+		t.Errorf("got %d, want MaxInt64", got)
+	}
+}
+func Test_Metrics_AtomicMinInt64(t *testing.T) {
+	t.Parallel()
+	var target atomic.Int64
+	target.Store(batchSizeMinInit)
+	if got := atomicMinInt64(&target, 100); got != 100 {
+		t.Errorf("atomicMinInt64(100) = %d, want 100", got)
+	}
+	if got := atomicMinInt64(&target, 50); got != 50 {
+		t.Errorf("atomicMinInt64(50) = %d, want 50", got)
+	}
+	if got := atomicMinInt64(&target, 200); got != 50 {
+		t.Errorf("atomicMinInt64(200) = %d, want 50", got)
+	}
+	if target.Load() != 50 {
+		t.Errorf("target = %d, want 50", target.Load())
+	}
+}
+func Test_Metrics_Concurrent(t *testing.T) {
+	t.Parallel()
+	m := NewMetrics()
+	var wg sync.WaitGroup
+	const workers = 32
+	const iterations = 1000
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < iterations; j++ {
+				m.sentTotal.Add(1)
+				m.failedTotal.Add(1)
+				m.asyncDroppedTotal.Add(1)
+				_ = m.Snapshot()
+			}
+		}()
+	}
+	wg.Wait()
+	snap := m.Snapshot()
+	want := int64(workers * iterations)
+	if snap.SentTotal != want {
+		t.Errorf("SentTotal = %d, want %d", snap.SentTotal, want)
+	}
+	if snap.FailedTotal != want {
+		t.Errorf("FailedTotal = %d, want %d", snap.FailedTotal, want)
+	}
+	if snap.AsyncDroppedTotal != want {
+		t.Errorf("AsyncDroppedTotal = %d, want %d", snap.AsyncDroppedTotal, want)
+	}
+}
+func Test_Metrics_Default(t *testing.T) {
+	t.Parallel()
+	m := DefaultMetrics()
 	if m == nil {
-		t.Fatal("MetricsGet() returned nil")
+		t.Fatal("DefaultMetrics() returned nil")
 	}
 	if m != defaultMetrics {
-		t.Error("MetricsGet() should return defaultMetrics")
+		t.Error("DefaultMetrics() should return defaultMetrics")
 	}
+}
+func Test_Metrics_Handler(t *testing.T) {
+	t.Parallel()
+	m := NewMetrics()
+	m.sentTotal.Store(999)
+	m.circuitState.Store(1)
+	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	rec := httptest.NewRecorder()
+	MetricsHandler(m).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	ct := rec.Header().Get("Content-Type")
+	if !strings.HasPrefix(ct, "text/plain") {
+		t.Errorf("Content-Type = %q, want prefix text/plain", ct)
+	}
+	if !strings.Contains(ct, "version=0.0.4") {
+		t.Errorf("Content-Type = %q, want version=0.0.4", ct)
+	}
+	out := rec.Body.String()
+	if !strings.Contains(out, "ulog_sent_total 999\n") {
+		t.Errorf("body did not reflect injected metrics: %s", out)
+	}
+	if !strings.Contains(out, "ulog_circuit_state 1\n") {
+		t.Errorf("body missing injected circuit_state: %s", out)
+	}
+}
+func Test_Metrics_Handler_Concurrent(t *testing.T) {
+	t.Parallel()
+	m := NewMetrics()
+	m.sentTotal.Store(42)
+	var wg sync.WaitGroup
+	var failures atomic.Int32
+	const workers = 16
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 50; j++ {
+				req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+				rec := httptest.NewRecorder()
+				MetricsHandler(m).ServeHTTP(rec, req)
+				if !strings.Contains(rec.Body.String(), "ulog_sent_total") {
+					failures.Add(1)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	if n := failures.Load(); n != 0 {
+		t.Errorf("%d goroutines failed to find ulog_sent_total", n)
+	}
+}
+func Test_Metrics_Handler_Custom(t *testing.T) {
+	t.Parallel()
+	m := NewMetrics()
+	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	rec := httptest.NewRecorder()
+	MetricsHandler(m).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if !strings.Contains(rec.Body.String(), "ulog_sent_total") {
+		t.Errorf("body missing ulog_sent_total, got %q", rec.Body.String())
+	}
+}
+func Test_Metrics_Handler_Default(t *testing.T) {
+	t.Parallel()
+	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	rec := httptest.NewRecorder()
+	MetricsHandler(nil).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/plain; version=0.0.4; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want Prometheus text format", ct)
+	}
+	if rec.Body.Len() == 0 {
+		t.Error("body is empty")
+	}
+}
+func Test_Metrics_Handler_Isolation(t *testing.T) {
+	t.Parallel()
+	m1 := NewMetrics()
+	m2 := NewMetrics()
+	m1.sentTotal.Store(111)
+	m2.sentTotal.Store(222)
+	req1 := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	rec1 := httptest.NewRecorder()
+	MetricsHandler(m1).ServeHTTP(rec1, req1)
+	req2 := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	rec2 := httptest.NewRecorder()
+	MetricsHandler(m2).ServeHTTP(rec2, req2)
+	if !strings.Contains(rec1.Body.String(), "ulog_sent_total 111\n") {
+		t.Errorf("m1 output wrong: %s", rec1.Body.String())
+	}
+	if !strings.Contains(rec2.Body.String(), "ulog_sent_total 222\n") {
+		t.Errorf("m2 output wrong: %s", rec2.Body.String())
+	}
+}
+func Test_Metrics_Isolation(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	requests1 := 0
+	requests2 := 0
+	server1 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests1++
+		mu.Unlock()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server1.Close()
+	server2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests2++
+		mu.Unlock()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server2.Close()
+	m1 := NewMetrics()
+	m2 := NewMetrics()
+	sink1 := NewSinkHttp(server1.URL,
+		WithHttpMetrics(m1),
+		WithHttpDisabledBatch(),
+		WithHttpDisabledCircuit(),
+		WithHttpFilterLevel(LevelDebug),
+	)
+	defer sink1.Close()
+	sink2 := NewSinkHttp(server2.URL,
+		WithHttpMetrics(m2),
+		WithHttpDisabledBatch(),
+		WithHttpDisabledCircuit(),
+		WithHttpFilterLevel(LevelDebug),
+	)
+	defer sink2.Close()
+	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+	fields := []Field{String("message", "test")}
+	for i := 0; i < 3; i++ {
+		sink1.WriteWithAttributes(attrs, fields)
+	}
+	sink2.WriteWithAttributes(attrs, fields)
+	if got := m1.sentTotal.Load(); got != 3 {
+		t.Errorf("m1.SentTotal = %d, want 3", got)
+	}
+	if got := m2.sentTotal.Load(); got != 1 {
+		t.Errorf("m2.SentTotal = %d, want 1", got)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if requests1 != 3 {
+		t.Errorf("server1 got %d requests, want 3", requests1)
+	}
+	if requests2 != 1 {
+		t.Errorf("server2 got %d requests, want 1", requests2)
+	}
+}
+func Test_Metrics_OTLP_GrafanaCloud(t *testing.T) {
+	endPoint := strings.TrimRight(os.Getenv("GRAFANA_ENDPOINT"), "/")
+	token := os.Getenv("GRAFANA_TOKEN")
+	apiEndPoint := strings.TrimRight(os.Getenv("GRAFANA_API_ENDPOINT"), "/")
+	apiToken := os.Getenv("GRAFANA_API_TOKEN")
+	if endPoint == "" || token == "" {
+		t.Skip("GRAFANA_ENDPOINT or GRAFANA_TOKEN not set — skipping integration test")
+	}
+	if apiEndPoint == "" || apiToken == "" {
+		t.Skip("GRAFANA_API_ENDPOINT or GRAFANA_API_TOKEN not set — read-back skipped")
+	}
+	probeClient := &http.Client{Timeout: 2 * time.Second}
+	probe, err := probeClient.Get(endPoint + "/")
+	if err != nil {
+		t.Skipf("gateway unreachable: %v", err)
+	}
+	io.Copy(io.Discard, probe.Body)
+	probe.Body.Close()
+	if probe.StatusCode == http.StatusForbidden {
+		t.Skip("gateway geo-restricted — skipping whole test")
+	}
+	m := NewMetrics()
+	sinksOTLP := NewSinksOTLP(
+		endPoint,
+		WithHttpHeader("Authorization", "Basic "+token),
+		WithHttpMetrics(m),
+		WithHttpDisabledBatch(),
+	)
+	defer sinksOTLP.Close()
+	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
+	telemetry := NewTelemetry(
+		WithMode(ModeSync, teeSink),
+		WithFormat(FormatJson),
+	)
+	defer telemetry.Close()
+	name := "ulog_it_metric_" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	value := 42.5
+	telemetry.Error(DataMetric,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("name", name),
+		String("type", "gauge"),
+		Float64("value", value),
+		String("method", "GET"),
+		String("path", "/api/users"),
+	)
+	snap := m.Snapshot()
+	if snap.FailedTotal != 0 {
+		t.Errorf("FailedTotal = %d, want 0 — gateway rejected the record", snap.FailedTotal)
+	}
+	if snap.SentTotal != 1 {
+		t.Errorf("SentTotal = %d, want 1", snap.SentTotal)
+	}
+	if snap.RateLimitedTotal != 0 {
+		t.Errorf("RateLimitedTotal = %d, want 0", snap.RateLimitedTotal)
+	}
+	uid := func() string {
+		req, err := http.NewRequest(http.MethodGet, apiEndPoint+"/api/datasources", nil)
+		if err != nil {
+			t.Fatalf("datasource request: %v", err)
+		}
+		req.Header.Set("Authorization", "Bearer "+apiToken)
+		client := &http.Client{Timeout: 3 * time.Second}
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatalf("datasource list failed: %v", err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			if resp.StatusCode == http.StatusForbidden {
+				t.Skip("datasource list forbidden (likely geo-restriction) — read-back skipped")
+			}
+			t.Fatalf("datasource list status = %d", resp.StatusCode)
+		}
+		var list []struct {
+			UID  string `json:"uid"`
+			Type string `json:"type"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
+			t.Fatalf("datasource decode failed: %v", err)
+		}
+		for _, ds := range list {
+			if ds.Type == "prometheus" && ds.UID == "grafanacloud-prom" {
+				return ds.UID
+			}
+		}
+		for _, ds := range list {
+			if ds.Type == "prometheus" &&
+				!strings.Contains(ds.UID, "ml") && !strings.Contains(ds.UID, "use") {
+				return ds.UID
+			}
+		}
+		t.Skip("no usable prometheus datasource in stack — read-back skipped")
+		return ""
+	}()
+	expr := fmt.Sprintf(`{__name__=%q, job=~".+"}`, name)
+	waitFor := func(timeout time.Duration, what string, check func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(timeout); time.Now().Before(deadline); time.Sleep(250 * time.Millisecond) {
+			if check() {
+				return
+			}
+		}
+		t.Fatalf("%s not found within %v", what, timeout)
+	}
+	waitFor(5*time.Second, "metric "+name+" in Prometheus", func() bool {
+		u := fmt.Sprintf("%s/api/datasources/proxy/uid/%s/api/v1/query?query=%s",
+			apiEndPoint, uid, url.QueryEscape(expr))
+		req, err := http.NewRequest(http.MethodGet, u, nil)
+		if err != nil {
+			return false
+		}
+		req.Header.Set("Authorization", "Bearer "+apiToken)
+		client := &http.Client{Timeout: 2 * time.Second}
+		resp, err := client.Do(req)
+		if err != nil {
+			return false
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(resp.Body)
+		out := string(raw)
+		if resp.StatusCode != http.StatusOK {
+			return false
+		}
+		return strings.Contains(out, name) && strings.Contains(out, "42.5")
+	})
 }
 func Test_Metrics_Reset(t *testing.T) {
 	t.Parallel()
@@ -299,361 +653,6 @@ func Test_Metrics_Write_BatchSizeMinRealValue(t *testing.T) {
 		t.Errorf("expected ulog_batch_size_min 42; output:\n%s", sb.String())
 	}
 }
-func Test_Metrics_Handler(t *testing.T) {
-	t.Parallel()
-	m := NewMetrics()
-	m.sentTotal.Store(999)
-	m.circuitState.Store(1)
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	rec := httptest.NewRecorder()
-	MetricsHandler(m).ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
-	}
-	ct := rec.Header().Get("Content-Type")
-	if !strings.HasPrefix(ct, "text/plain") {
-		t.Errorf("Content-Type = %q, want prefix text/plain", ct)
-	}
-	if !strings.Contains(ct, "version=0.0.4") {
-		t.Errorf("Content-Type = %q, want version=0.0.4", ct)
-	}
-	out := rec.Body.String()
-	if !strings.Contains(out, "ulog_sent_total 999\n") {
-		t.Errorf("body did not reflect injected metrics: %s", out)
-	}
-	if !strings.Contains(out, "ulog_circuit_state 1\n") {
-		t.Errorf("body missing injected circuit_state: %s", out)
-	}
-}
-func Test_Metrics_Handler_WithGlobal(t *testing.T) {
-	t.Parallel()
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	rec := httptest.NewRecorder()
-	MetricsHandler(MetricsGet()).ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
-	}
-	if !strings.Contains(rec.Body.String(), "ulog_sent_total") {
-		t.Error("body missing ulog_sent_total")
-	}
-}
-
-func Test_Metrics_Handler_Nil(t *testing.T) {
-	t.Parallel()
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	rec := httptest.NewRecorder()
-	MetricsHandler(nil).ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
-	}
-	ct := rec.Header().Get("Content-Type")
-	if !strings.HasPrefix(ct, "text/plain") {
-		t.Errorf("Content-Type = %q, want prefix text/plain", ct)
-	}
-	if rec.Body.Len() == 0 {
-		t.Error("body is empty")
-	}
-}
-func Test_Metrics_Handler_Isolation(t *testing.T) {
-	t.Parallel()
-	m1 := NewMetrics()
-	m2 := NewMetrics()
-	m1.sentTotal.Store(111)
-	m2.sentTotal.Store(222)
-	req1 := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	rec1 := httptest.NewRecorder()
-	MetricsHandler(m1).ServeHTTP(rec1, req1)
-	req2 := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-	rec2 := httptest.NewRecorder()
-	MetricsHandler(m2).ServeHTTP(rec2, req2)
-	if !strings.Contains(rec1.Body.String(), "ulog_sent_total 111\n") {
-		t.Errorf("m1 output wrong: %s", rec1.Body.String())
-	}
-	if !strings.Contains(rec2.Body.String(), "ulog_sent_total 222\n") {
-		t.Errorf("m2 output wrong: %s", rec2.Body.String())
-	}
-}
-func Test_Metrics_Handler_Concurrent(t *testing.T) {
-	t.Parallel()
-	m := NewMetrics()
-	m.sentTotal.Store(42)
-	var wg sync.WaitGroup
-	var failures atomic.Int32
-	const workers = 16
-	for i := 0; i < workers; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for j := 0; j < 50; j++ {
-				req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
-				rec := httptest.NewRecorder()
-				MetricsHandler(m).ServeHTTP(rec, req)
-				if !strings.Contains(rec.Body.String(), "ulog_sent_total") {
-					failures.Add(1)
-					return
-				}
-			}
-		}()
-	}
-	wg.Wait()
-	if n := failures.Load(); n != 0 {
-		t.Errorf("%d goroutines failed to find ulog_sent_total", n)
-	}
-}
-func Test_Metrics_Concurrent(t *testing.T) {
-	t.Parallel()
-	m := NewMetrics()
-	var wg sync.WaitGroup
-	const workers = 32
-	const iterations = 1000
-	for i := 0; i < workers; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for j := 0; j < iterations; j++ {
-				m.sentTotal.Add(1)
-				m.failedTotal.Add(1)
-				m.asyncDroppedTotal.Add(1)
-				_ = m.Snapshot()
-			}
-		}()
-	}
-	wg.Wait()
-	snap := m.Snapshot()
-	want := int64(workers * iterations)
-	if snap.SentTotal != want {
-		t.Errorf("SentTotal = %d, want %d", snap.SentTotal, want)
-	}
-	if snap.FailedTotal != want {
-		t.Errorf("FailedTotal = %d, want %d", snap.FailedTotal, want)
-	}
-	if snap.AsyncDroppedTotal != want {
-		t.Errorf("AsyncDroppedTotal = %d, want %d", snap.AsyncDroppedTotal, want)
-	}
-}
-func Test_Metrics_AtomicMaxInt64(t *testing.T) {
-	t.Parallel()
-	var target atomic.Int64
-	target.Store(10)
-	if got := atomicMaxInt64(&target, 5); got != 10 {
-		t.Errorf("atomicMaxInt64(5) = %d, want 10", got)
-	}
-	if got := atomicMaxInt64(&target, 20); got != 20 {
-		t.Errorf("atomicMaxInt64(20) = %d, want 20", got)
-	}
-	if target.Load() != 20 {
-		t.Errorf("target = %d, want 20", target.Load())
-	}
-}
-func Test_Metrics_AtomicMinInt64(t *testing.T) {
-	t.Parallel()
-	var target atomic.Int64
-	target.Store(batchSizeMinInit)
-	if got := atomicMinInt64(&target, 100); got != 100 {
-		t.Errorf("atomicMinInt64(100) = %d, want 100", got)
-	}
-	if got := atomicMinInt64(&target, 50); got != 50 {
-		t.Errorf("atomicMinInt64(50) = %d, want 50", got)
-	}
-	if got := atomicMinInt64(&target, 200); got != 50 {
-		t.Errorf("atomicMinInt64(200) = %d, want 50", got)
-	}
-	if target.Load() != 50 {
-		t.Errorf("target = %d, want 50", target.Load())
-	}
-}
-func Test_Metrics_AtomicMaxInt64_MaxValue(t *testing.T) {
-	t.Parallel()
-	var target atomic.Int64
-	target.Store(math.MaxInt64)
-	if got := atomicMaxInt64(&target, math.MaxInt64); got != math.MaxInt64 {
-		t.Errorf("got %d, want MaxInt64", got)
-	}
-}
-func Test_Metrics_Isolation(t *testing.T) {
-	t.Parallel()
-	var mu sync.Mutex
-	requests1 := 0
-	requests2 := 0
-	server1 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		requests1++
-		mu.Unlock()
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server1.Close()
-	server2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		requests2++
-		mu.Unlock()
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server2.Close()
-	m1 := NewMetrics()
-	m2 := NewMetrics()
-	sink1 := NewSinkHttp(server1.URL,
-		WithHttpMetrics(m1),
-		WithHttpDisabledBatch(),
-		WithHttpDisabledCircuit(),
-		WithHttpFilterLevel(LevelDebug),
-	)
-	defer sink1.Close()
-	sink2 := NewSinkHttp(server2.URL,
-		WithHttpMetrics(m2),
-		WithHttpDisabledBatch(),
-		WithHttpDisabledCircuit(),
-		WithHttpFilterLevel(LevelDebug),
-	)
-	defer sink2.Close()
-	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
-	fields := []Field{String("message", "test")}
-	for i := 0; i < 3; i++ {
-		sink1.WriteWithAttributes(attrs, fields)
-	}
-	sink2.WriteWithAttributes(attrs, fields)
-	if got := m1.sentTotal.Load(); got != 3 {
-		t.Errorf("m1.SentTotal = %d, want 3", got)
-	}
-	if got := m2.sentTotal.Load(); got != 1 {
-		t.Errorf("m2.SentTotal = %d, want 1", got)
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if requests1 != 3 {
-		t.Errorf("server1 got %d requests, want 3", requests1)
-	}
-	if requests2 != 1 {
-		t.Errorf("server2 got %d requests, want 1", requests2)
-	}
-}
-func Test_Metrics_OTLP_GrafanaCloud(t *testing.T) {
-	endPoint := strings.TrimRight(os.Getenv("GRAFANA_ENDPOINT"), "/")
-	token := os.Getenv("GRAFANA_TOKEN")
-	apiEndPoint := strings.TrimRight(os.Getenv("GRAFANA_API_ENDPOINT"), "/")
-	apiToken := os.Getenv("GRAFANA_API_TOKEN")
-	if endPoint == "" || token == "" {
-		t.Skip("GRAFANA_ENDPOINT or GRAFANA_TOKEN not set — skipping integration test")
-	}
-	if apiEndPoint == "" || apiToken == "" {
-		t.Skip("GRAFANA_API_ENDPOINT or GRAFANA_API_TOKEN not set — read-back skipped")
-	}
-	probeClient := &http.Client{Timeout: 2 * time.Second}
-	probe, err := probeClient.Get(endPoint + "/")
-	if err != nil {
-		t.Skipf("gateway unreachable: %v", err)
-	}
-	io.Copy(io.Discard, probe.Body)
-	probe.Body.Close()
-	if probe.StatusCode == http.StatusForbidden {
-		t.Skip("gateway geo-restricted — skipping whole test")
-	}
-	m := NewMetrics()
-	sinksOTLP := NewSinksOTLP(
-		endPoint,
-		WithHttpHeader("Authorization", "Basic "+token),
-		WithHttpMetrics(m),
-		WithHttpDisabledBatch(),
-	)
-	defer sinksOTLP.Close()
-	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, teeSink),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	name := "ulog_it_metric_" + strconv.FormatInt(time.Now().UnixNano(), 10)
-	value := 42.5
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", name),
-		String("type", "gauge"),
-		Float64("value", value),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	snap := m.Snapshot()
-	if snap.FailedTotal != 0 {
-		t.Errorf("FailedTotal = %d, want 0 — gateway rejected the record", snap.FailedTotal)
-	}
-	if snap.SentTotal != 1 {
-		t.Errorf("SentTotal = %d, want 1", snap.SentTotal)
-	}
-	if snap.RateLimitedTotal != 0 {
-		t.Errorf("RateLimitedTotal = %d, want 0", snap.RateLimitedTotal)
-	}
-	uid := func() string {
-		req, err := http.NewRequest(http.MethodGet, apiEndPoint+"/api/datasources", nil)
-		if err != nil {
-			t.Fatalf("datasource request: %v", err)
-		}
-		req.Header.Set("Authorization", "Bearer "+apiToken)
-		client := &http.Client{Timeout: 3 * time.Second}
-		resp, err := client.Do(req)
-		if err != nil {
-			t.Fatalf("datasource list failed: %v", err)
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			if resp.StatusCode == http.StatusForbidden {
-				t.Skip("datasource list forbidden (likely geo-restriction) — read-back skipped")
-			}
-			t.Fatalf("datasource list status = %d", resp.StatusCode)
-		}
-		var list []struct {
-			UID  string `json:"uid"`
-			Type string `json:"type"`
-		}
-		if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
-			t.Fatalf("datasource decode failed: %v", err)
-		}
-		for _, ds := range list {
-			if ds.Type == "prometheus" && ds.UID == "grafanacloud-prom" {
-				return ds.UID
-			}
-		}
-		for _, ds := range list {
-			if ds.Type == "prometheus" &&
-				!strings.Contains(ds.UID, "ml") && !strings.Contains(ds.UID, "use") {
-				return ds.UID
-			}
-		}
-		t.Skip("no usable prometheus datasource in stack — read-back skipped")
-		return ""
-	}()
-	expr := fmt.Sprintf(`{__name__=%q, job=~".+"}`, name)
-	waitFor := func(timeout time.Duration, what string, check func() bool) {
-		t.Helper()
-		for deadline := time.Now().Add(timeout); time.Now().Before(deadline); time.Sleep(250 * time.Millisecond) {
-			if check() {
-				return
-			}
-		}
-		t.Fatalf("%s not found within %v", what, timeout)
-	}
-	waitFor(5*time.Second, "metric "+name+" in Prometheus", func() bool {
-		u := fmt.Sprintf("%s/api/datasources/proxy/uid/%s/api/v1/query?query=%s",
-			apiEndPoint, uid, url.QueryEscape(expr))
-		req, err := http.NewRequest(http.MethodGet, u, nil)
-		if err != nil {
-			return false
-		}
-		req.Header.Set("Authorization", "Bearer "+apiToken)
-		client := &http.Client{Timeout: 2 * time.Second}
-		resp, err := client.Do(req)
-		if err != nil {
-			return false
-		}
-		defer resp.Body.Close()
-		raw, _ := io.ReadAll(resp.Body)
-		out := string(raw)
-		if resp.StatusCode != http.StatusOK {
-			return false
-		}
-		return strings.Contains(out, name) && strings.Contains(out, "42.5")
-	})
-}
 func Test_MetricsRegistry_Concurrent(t *testing.T) {
 	t.Parallel()
 	r := NewMetricsRegistry()
@@ -679,6 +678,16 @@ func Test_MetricsRegistry_Concurrent(t *testing.T) {
 		t.Errorf("Len = %d, want 0 after all unregister", r.Len())
 	}
 }
+func Test_MetricsRegistry_Default(t *testing.T) {
+	t.Parallel()
+	r := DefaultMetricsRegistry()
+	if r == nil {
+		t.Fatal("DefaultMetricsRegistry() returned nil")
+	}
+	if r != defaultMetricsRegistry {
+		t.Error("DefaultMetricsRegistry() should return defaultMetricsRegistry")
+	}
+}
 func Test_MetricsRegistry_Handler(t *testing.T) {
 	t.Parallel()
 	r := NewMetricsRegistry()
@@ -701,13 +710,80 @@ func Test_MetricsRegistry_Handler(t *testing.T) {
 		t.Error("missing TYPE header")
 	}
 }
-func Test_MetricsRegistry_HandlerNil(t *testing.T) {
+func Test_MetricsRegistry_Handler_Concurrent(t *testing.T) {
+	t.Parallel()
+	r := NewMetricsRegistry()
+	m := NewMetrics()
+	m.sentTotal.Store(42)
+	r.Register("base", m)
+	var wg sync.WaitGroup
+	var failures atomic.Int32
+	const workers = 16
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 50; j++ {
+				req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+				rec := httptest.NewRecorder()
+				MetricsRegistryHandler(r).ServeHTTP(rec, req)
+				if !strings.Contains(rec.Body.String(), `ulog_sent_total{sink="base"}`) {
+					failures.Add(1)
+					return
+				}
+			}
+		}()
+	}
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			name := "churn" + strconv.Itoa(id)
+			for j := 0; j < 50; j++ {
+				nm := NewMetrics()
+				nm.sentTotal.Store(int64(j))
+				r.Register(name, nm)
+				r.Unregister(name)
+			}
+		}(i)
+	}
+	wg.Wait()
+	if n := failures.Load(); n != 0 {
+		t.Errorf("%d goroutines failed to find base series", n)
+	}
+	if got := r.Get("base"); got != m {
+		t.Error("base series was corrupted by concurrent churn")
+	}
+	if r.Len() != 1 {
+		t.Errorf("Len = %d, want 1 after churn", r.Len())
+	}
+}
+func Test_MetricsRegistry_Handler_Custom(t *testing.T) {
+	t.Parallel()
+	r := NewMetricsRegistry()
+	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	rec := httptest.NewRecorder()
+	MetricsRegistryHandler(r).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/plain; version=0.0.4; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want Prometheus text format", ct)
+	}
+	if rec.Body.Len() != 0 {
+		t.Errorf("body should be empty for empty registry, got %q", rec.Body.String())
+	}
+}
+func Test_MetricsRegistry_HandlerDefault(t *testing.T) {
 	t.Parallel()
 	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
 	rec := httptest.NewRecorder()
 	MetricsRegistryHandler(nil).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/plain; version=0.0.4; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want Prometheus text format", ct)
 	}
 }
 func Test_MetricsRegistry_Register(t *testing.T) {

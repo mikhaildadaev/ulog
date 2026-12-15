@@ -435,7 +435,7 @@ func Test_Telemetry_Method(t *testing.T) {
 	}
 }
 func Test_Telemetry_Metrics(t *testing.T) {
-	array := []struct {
+	cases := []struct {
 		name    string
 		prepare func(t *testing.T) (telemetry Telemetry, action func(Telemetry), verify func(*testing.T, Telemetry), cleanup func())
 	}{
@@ -476,7 +476,7 @@ func Test_Telemetry_Metrics(t *testing.T) {
 			},
 		},
 		{
-			name: "WithMetricsName/without WithMetrics registers defaultMetrics",
+			name: "WithMetricsName/without WithMetrics registers default metrics",
 			prepare: func(t *testing.T) (Telemetry, func(Telemetry), func(*testing.T, Telemetry), func()) {
 				reg := NewMetricsRegistry()
 				telemetry := NewTelemetry(
@@ -484,8 +484,8 @@ func Test_Telemetry_Metrics(t *testing.T) {
 					WithMode(ModeSync, DefaultWriterNull),
 				)
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := reg.Get("core"); got != defaultMetrics {
-						t.Errorf("registry.Get(core) = %p, want defaultMetrics %p", got, defaultMetrics)
+					if got := reg.Get("core"); got != DefaultMetrics() {
+						t.Errorf("registry.Get(core) = %p, want DefaultMetrics() %p", got, DefaultMetrics())
 					}
 				}
 				return telemetry, nil, verify, nil
@@ -508,7 +508,7 @@ func Test_Telemetry_Metrics(t *testing.T) {
 			},
 		},
 		{
-			name: "WithMetricsName/nil registry falls back to global",
+			name: "WithMetricsName/nil registry falls back to default registry",
 			prepare: func(t *testing.T) (Telemetry, func(Telemetry), func(*testing.T, Telemetry), func()) {
 				m := NewMetrics()
 				name := "ulog_test_global_" + strconv.FormatInt(time.Now().UnixNano(), 10)
@@ -518,12 +518,31 @@ func Test_Telemetry_Metrics(t *testing.T) {
 					WithMode(ModeSync, DefaultWriterNull),
 				)
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := globalRegistry.Get(name); got != m {
-						t.Errorf("globalRegistry.Get(%s) = %p, want %p", name, got, m)
+					if got := DefaultMetricsRegistry().Get(name); got != m {
+						t.Errorf("DefaultMetricsRegistry().Get(%s) = %p, want %p", name, got, m)
 					}
 				}
 				cleanup := func() {
-					globalRegistry.Unregister(name)
+					DefaultMetricsRegistry().Unregister(name)
+				}
+				return telemetry, nil, verify, cleanup
+			},
+		},
+		{
+			name: "WithMetricsName/nil registry and no WithMetrics registers default pair",
+			prepare: func(t *testing.T) (Telemetry, func(Telemetry), func(*testing.T, Telemetry), func()) {
+				name := "ulog_test_pair_" + strconv.FormatInt(time.Now().UnixNano(), 10)
+				telemetry := NewTelemetry(
+					WithMetricsName(nil, name),
+					WithMode(ModeSync, DefaultWriterNull),
+				)
+				verify := func(t *testing.T, telemetry Telemetry) {
+					if got := DefaultMetricsRegistry().Get(name); got != DefaultMetrics() {
+						t.Errorf("DefaultMetricsRegistry().Get(%s) = %p, want DefaultMetrics() %p", name, got, DefaultMetrics())
+					}
+				}
+				cleanup := func() {
+					DefaultMetricsRegistry().Unregister(name)
 				}
 				return telemetry, nil, verify, cleanup
 			},
@@ -596,7 +615,7 @@ func Test_Telemetry_Metrics(t *testing.T) {
 			},
 		},
 		{
-			name: "SetMetrics/reregisters under current name",
+			name: "SetMetrics/replaces under current name, nil is no-op",
 			prepare: func(t *testing.T) (Telemetry, func(Telemetry), func(*testing.T, Telemetry), func()) {
 				reg := NewMetricsRegistry()
 				m1 := NewMetrics()
@@ -608,11 +627,31 @@ func Test_Telemetry_Metrics(t *testing.T) {
 				)
 				action := func(telemetry Telemetry) {
 					telemetry.SetMetrics(m2)
-					telemetry.SetMetrics(nil)
 				}
 				verify := func(t *testing.T, telemetry Telemetry) {
 					if got := reg.Get("core"); got != m2 {
 						t.Errorf("registry.Get(core) = %p, want new metrics %p", got, m2)
+					}
+				}
+				return telemetry, action, verify, nil
+			},
+		},
+		{
+			name: "SetMetrics/nil is no-op",
+			prepare: func(t *testing.T) (Telemetry, func(Telemetry), func(*testing.T, Telemetry), func()) {
+				reg := NewMetricsRegistry()
+				m := NewMetrics()
+				telemetry := NewTelemetry(
+					WithMetricsName(reg, "core"),
+					WithMetrics(m),
+					WithMode(ModeSync, DefaultWriterNull),
+				)
+				action := func(telemetry Telemetry) {
+					telemetry.SetMetrics(nil)
+				}
+				verify := func(t *testing.T, telemetry Telemetry) {
+					if got := reg.Get("core"); got != m {
+						t.Errorf("registry.Get(core) = %p, want original metrics %p after nil no-op", got, m)
 					}
 				}
 				return telemetry, action, verify, nil
@@ -654,21 +693,21 @@ func Test_Telemetry_Metrics(t *testing.T) {
 					if !ok {
 						t.Fatal("NewTelemetry must return *universalTelemetry")
 					}
-					if universal.metrics != defaultMetrics {
-						t.Errorf("metrics = %p, want defaultMetrics %p", universal.metrics, defaultMetrics)
+					if universal.metrics != DefaultMetrics() {
+						t.Errorf("metrics = %p, want DefaultMetrics() %p", universal.metrics, DefaultMetrics())
 					}
 				}
 				return telemetry, nil, verify, nil
 			},
 		},
 	}
-	for _, elem := range array {
+	for _, elem := range cases {
 		t.Run(elem.name, func(t *testing.T) {
 			telemetry, action, verify, cleanup := elem.prepare(t)
+			defer telemetry.Close()
 			if cleanup != nil {
 				defer cleanup()
 			}
-			defer telemetry.Close()
 			if action != nil {
 				action(telemetry)
 			}
