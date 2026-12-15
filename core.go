@@ -108,6 +108,7 @@ type Telemetry interface {
 	SetFormat(format TypeFormat)
 	SetLevel(level TypeLevel)
 	SetMetrics(metrics *Metrics)
+	SetMetricsName(metricsRegistry *MetricsRegistry, name string)
 	SetMode(mode TypeMode, writer io.Writer, bufferSize ...int)
 	SetTheme(theme TypeTheme)
 	Debug(typeData TypeData, fields ...Field)
@@ -159,6 +160,9 @@ func NewTelemetry(options ...universalTelemetryOptions) Telemetry {
 	universalTelemetry.level.Store(int32(getDefaultLevel()))
 	for _, option := range options {
 		option(universalTelemetry)
+	}
+	if universalTelemetry.metricsRegistry != nil && universalTelemetry.metricsName != "" {
+		universalTelemetry.metricsRegistry.Register(universalTelemetry.metricsName, universalTelemetry.metrics)
 	}
 	return universalTelemetry
 }
@@ -352,6 +356,18 @@ func WithMetrics(metrics *Metrics) universalTelemetryOptions {
 		}
 	}
 }
+func WithMetricsName(metricsRegistry *MetricsRegistry, name string) universalTelemetryOptions {
+	return func(universalTelemetry *universalTelemetry) {
+		if name == "" {
+			return
+		}
+		if metricsRegistry == nil {
+			metricsRegistry = globalRegistry
+		}
+		universalTelemetry.metricsName = name
+		universalTelemetry.metricsRegistry = metricsRegistry
+	}
+}
 func WithMode(mode TypeMode, writer io.Writer, bufferSize ...int) universalTelemetryOptions {
 	return func(universalTelemetry *universalTelemetry) {
 		if writer == nil {
@@ -464,9 +480,14 @@ func (standardTelemetry *standardTelemetry) Write(p []byte) (n int, err error) {
 }
 func (universalTelemetry *universalTelemetry) Close() error {
 	universalTelemetry.mutex.RLock()
+	metricsRegistry := universalTelemetry.metricsRegistry
+	metricsName := universalTelemetry.metricsName
 	mode := universalTelemetry.mode
 	writer := universalTelemetry.writer
 	universalTelemetry.mutex.RUnlock()
+	if metricsRegistry != nil && metricsName != "" {
+		metricsRegistry.Unregister(metricsName)
+	}
 	if mode == ModeAsync {
 		if asyncWriter, ok := writer.(*asyncWriter); ok {
 			return asyncWriter.Close()
@@ -591,6 +612,27 @@ func (universalTelemetry *universalTelemetry) SetMetrics(metrics *Metrics) {
 	if asyncWriter, ok := universalTelemetry.writer.(*asyncWriter); ok {
 		asyncWriter.metrics = metrics
 	}
+	if universalTelemetry.metricsRegistry != nil && universalTelemetry.metricsName != "" {
+		universalTelemetry.metricsRegistry.Register(universalTelemetry.metricsName, metrics)
+	}
+}
+func (universalTelemetry *universalTelemetry) SetMetricsName(metricsRegistry *MetricsRegistry, name string) {
+	universalTelemetry.mutex.Lock()
+	defer universalTelemetry.mutex.Unlock()
+	if universalTelemetry.metricsRegistry != nil && universalTelemetry.metricsName != "" {
+		universalTelemetry.metricsRegistry.Unregister(universalTelemetry.metricsName)
+	}
+	if name == "" {
+		universalTelemetry.metricsName = ""
+		universalTelemetry.metricsRegistry = nil
+		return
+	}
+	if metricsRegistry == nil {
+		metricsRegistry = globalRegistry
+	}
+	universalTelemetry.metricsName = name
+	universalTelemetry.metricsRegistry = metricsRegistry
+	metricsRegistry.Register(name, universalTelemetry.metrics)
 }
 func (universalTelemetry *universalTelemetry) SetMode(mode TypeMode, writer io.Writer, bufferSize ...int) {
 	universalTelemetry.mutex.Lock()
