@@ -78,7 +78,7 @@ func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 		maxAge:        30,
 		maxBackups:    10,
 		maxSize:       100 * 1024 * 1024,
-		metrics:       defaultMetrics,
+		metrics:       DefaultMetrics(),
 	}
 	for _, param := range params {
 		param(sinkFile)
@@ -132,7 +132,7 @@ func WithFileMetricsName(metricsRegistry *MetricsRegistry, name string) filePara
 			return
 		}
 		if metricsRegistry == nil {
-			metricsRegistry = globalRegistry
+			metricsRegistry = DefaultMetricsRegistry()
 		}
 		sinkFile.metricsName = name
 		sinkFile.metricsRegistry = metricsRegistry

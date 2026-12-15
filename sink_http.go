@@ -107,7 +107,7 @@ func NewSinkHttp(endPoint string, params ...httpParams) *SinkHttp {
 		formatter:         defaultFormatter,
 		headers:           make(map[string]string),
 		method:            "POST",
-		metrics:           defaultMetrics,
+		metrics:           DefaultMetrics(),
 		retryBackoff:      time.Second,
 		retryMax:          0,
 	}
@@ -280,7 +280,7 @@ func WithHttpMetricsName(metricsRegistry *MetricsRegistry, name string) httpPara
 			return
 		}
 		if metricsRegistry == nil {
-			metricsRegistry = globalRegistry
+			metricsRegistry = DefaultMetricsRegistry()
 		}
 		sinkHttp.metricsName = name
 		sinkHttp.metricsRegistry = metricsRegistry

@@ -783,7 +783,7 @@ func getKafkaData(attributes writeAttributes, fields []Field) (kafkaData, error)
 			if p, ok := getKafkaDataKeyPriority(field.nameKey); ok && p < keyPriority {
 				normalized, normErr := normalize(field.nameKey, field.valueString)
 				if normErr != nil {
-					MetricsGet().incFormatterRejected()
+					DefaultMetrics().incFormatterRejected()
 					keyPriority = p
 				} else {
 					key = normalized
