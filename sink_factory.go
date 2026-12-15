@@ -69,7 +69,7 @@ type LokiScopeLogs struct {
 }
 type SinkLoki = SinkHttp
 type PrometheusData struct {
-	ResourceMetrics []PrometheusResourceMetrics `json:"resourceMetrics"`
+	ResourceStats []PrometheusResourceStats `json:"resourceStats"`
 }
 type PrometheusDataPoint struct {
 	AsDouble     float64         `json:"asDouble"`
@@ -97,13 +97,13 @@ type PrometheusMetric struct {
 	Name      string               `json:"name"`
 	Sum       *PrometheusSum       `json:"sum,omitempty"`
 }
-type PrometheusResourceMetrics struct {
-	Resource     OTLPResource             `json:"resource"`
-	ScopeMetrics []PrometheusScopeMetrics `json:"scopeMetrics"`
+type PrometheusResourceStats struct {
+	Resource   OTLPResource           `json:"resource"`
+	ScopeStats []PrometheusScopeStats `json:"scopeStats"`
 }
-type PrometheusScopeMetrics struct {
-	Metrics []PrometheusMetric `json:"metrics"`
-	Scope   OTLPScope          `json:"scope"`
+type PrometheusScopeStats struct {
+	Stats []PrometheusMetric `json:"metrics"`
+	Scope OTLPScope          `json:"scope"`
 }
 type PrometheusSum struct {
 	AggregationTemporality int                   `json:"aggregationTemporality"`
@@ -185,9 +185,9 @@ type OTLPScope struct {
 	Version string `json:"version,omitempty"`
 }
 type SinksOTLP struct {
-	Logs    *SinkLoki
-	Metrics *SinkPrometheus
-	Traces  *SinkTempo
+	Logs   *SinkLoki
+	Stats  *SinkPrometheus
+	Traces *SinkTempo
 }
 
 // Public constructors
@@ -345,14 +345,14 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) *SinkPrometheus {
 				}
 			}
 			prometheusData := PrometheusData{
-				ResourceMetrics: []PrometheusResourceMetrics{
+				ResourceStats: []PrometheusResourceStats{
 					{
 						Resource: OTLPResource{
 							Attributes: otlp.resource,
 						},
-						ScopeMetrics: []PrometheusScopeMetrics{
+						ScopeStats: []PrometheusScopeStats{
 							{
-								Metrics: []PrometheusMetric{metric},
+								Stats: []PrometheusMetric{metric},
 								Scope: OTLPScope{
 									Name:    "ulog",
 									Version: Version,
@@ -495,9 +495,9 @@ func NewSinkWechat(webhookURL string, params ...httpParams) *SinkWechat {
 func NewSinksOTLP(endPoint string, params ...httpParams) SinksOTLP {
 	baseEndPoint := strings.TrimRight(endPoint, "/")
 	return SinksOTLP{
-		Logs:    NewSinkLoki(baseEndPoint+"/logs", params...),
-		Metrics: NewSinkPrometheus(baseEndPoint+"/metrics", params...),
-		Traces:  NewSinkTempo(baseEndPoint+"/traces", params...),
+		Logs:   NewSinkLoki(baseEndPoint+"/logs", params...),
+		Stats:  NewSinkPrometheus(baseEndPoint+"/metrics", params...),
+		Traces: NewSinkTempo(baseEndPoint+"/traces", params...),
 	}
 }
 
@@ -506,8 +506,8 @@ func (sinksOTLP SinksOTLP) Close() {
 	if sinksOTLP.Logs != nil {
 		sinksOTLP.Logs.Close()
 	}
-	if sinksOTLP.Metrics != nil {
-		sinksOTLP.Metrics.Close()
+	if sinksOTLP.Stats != nil {
+		sinksOTLP.Stats.Close()
 	}
 	if sinksOTLP.Traces != nil {
 		sinksOTLP.Traces.Close()
@@ -783,7 +783,7 @@ func getKafkaData(attributes writeAttributes, fields []Field) (kafkaData, error)
 			if p, ok := getKafkaDataKeyPriority(field.nameKey); ok && p < keyPriority {
 				normalized, normErr := normalize(field.nameKey, field.valueString)
 				if normErr != nil {
-					DefaultMetrics().incFormatterRejected()
+					DefaultStats().incFormatterRejected()
 					keyPriority = p
 				} else {
 					key = normalized
@@ -1168,7 +1168,7 @@ func mergePrometheusBatch(parts [][]byte) ([]byte, error) {
 		if err := json.Unmarshal(part, &data); err != nil {
 			return nil, fmt.Errorf("invalid prometheus batch part: %w", err)
 		}
-		out.ResourceMetrics = append(out.ResourceMetrics, data.ResourceMetrics...)
+		out.ResourceStats = append(out.ResourceStats, data.ResourceStats...)
 	}
 	return json.Marshal(out)
 }

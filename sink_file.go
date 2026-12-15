@@ -34,25 +34,25 @@ import (
 
 // Public structures
 type SinkFile struct {
-	bufWriter       *bufio.Writer
-	closing         atomic.Bool
-	currentSize     int64
-	file            *os.File
-	filename        string
-	flushDone       chan struct{}
-	flushInterval   time.Duration
-	flushTicker     *time.Ticker
-	maxAge          int
-	maxBackups      int
-	maxSize         int64
-	metrics         *Metrics
-	metricsName     string
-	metricsRegistry *MetricsRegistry
-	mutex           sync.Mutex
-	once            sync.Once
-	rotating        atomic.Bool
-	rotateSeq       atomic.Int64
-	wg              sync.WaitGroup
+	bufWriter     *bufio.Writer
+	closing       atomic.Bool
+	currentSize   int64
+	file          *os.File
+	filename      string
+	flushDone     chan struct{}
+	flushInterval time.Duration
+	flushTicker   *time.Ticker
+	maxAge        int
+	maxBackups    int
+	maxSize       int64
+	mutex         sync.Mutex
+	once          sync.Once
+	rotating      atomic.Bool
+	rotateSeq     atomic.Int64
+	stats         *Stats
+	statsName     string
+	statsRegistry *StatsRegistry
+	wg            sync.WaitGroup
 }
 
 // Public constructors
@@ -78,13 +78,13 @@ func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 		maxAge:        30,
 		maxBackups:    10,
 		maxSize:       100 * 1024 * 1024,
-		metrics:       DefaultMetrics(),
+		stats:         DefaultStats(),
 	}
 	for _, param := range params {
 		param(sinkFile)
 	}
-	if sinkFile.metricsRegistry != nil && sinkFile.metricsName != "" {
-		sinkFile.metricsRegistry.Register(sinkFile.metricsName, sinkFile.metrics)
+	if sinkFile.statsRegistry != nil && sinkFile.statsName != "" {
+		sinkFile.statsRegistry.Register(sinkFile.statsName, sinkFile.stats)
 	}
 	if sinkFile.flushInterval > 0 {
 		sinkFile.flushDone = make(chan struct{})
@@ -119,23 +119,23 @@ func WithFileMaxSize(sizeMB int) fileParams {
 		sinkFile.maxSize = int64(sizeMB) * 1024 * 1024
 	}
 }
-func WithFileMetrics(metrics *Metrics) fileParams {
+func WithFileStats(stats *Stats) fileParams {
 	return func(sinkFile *SinkFile) {
-		if metrics != nil {
-			sinkFile.metrics = metrics
+		if stats != nil {
+			sinkFile.stats = stats
 		}
 	}
 }
-func WithFileMetricsName(metricsRegistry *MetricsRegistry, name string) fileParams {
+func WithFileStatsName(statsRegistry *StatsRegistry, statsName string) fileParams {
 	return func(sinkFile *SinkFile) {
-		if name == "" {
+		if statsName == "" {
 			return
 		}
-		if metricsRegistry == nil {
-			metricsRegistry = DefaultMetricsRegistry()
+		if statsRegistry == nil {
+			statsRegistry = DefaultStatsRegistry()
 		}
-		sinkFile.metricsName = name
-		sinkFile.metricsRegistry = metricsRegistry
+		sinkFile.statsName = statsName
+		sinkFile.statsRegistry = statsRegistry
 	}
 }
 
@@ -176,8 +176,8 @@ func (sinkFile *SinkFile) Close() error {
 			}
 			sinkFile.file = nil
 		}
-		if sinkFile.metricsRegistry != nil && sinkFile.metricsName != "" {
-			sinkFile.metricsRegistry.Unregister(sinkFile.metricsName)
+		if sinkFile.statsRegistry != nil && sinkFile.statsName != "" {
+			sinkFile.statsRegistry.Unregister(sinkFile.statsName)
 		}
 	})
 	return err
@@ -403,7 +403,7 @@ func (sinkFile *SinkFile) writeData(data []byte) (int, error) {
 	sinkFile.mutex.Unlock()
 	if needRotate {
 		if err := sinkFile.rotate(); err != nil {
-			sinkFile.metrics.incFailed()
+			sinkFile.stats.incFailed()
 			return 0, err
 		}
 	}
@@ -415,10 +415,10 @@ func (sinkFile *SinkFile) writeData(data []byte) (int, error) {
 	n, err := sinkFile.bufWriter.Write(data)
 	if err == nil {
 		sinkFile.currentSize += int64(n)
-		sinkFile.metrics.incSent()
-		sinkFile.metrics.addSentBytes(int64(n))
+		sinkFile.stats.incSent()
+		sinkFile.stats.addSentBytes(int64(n))
 	} else {
-		sinkFile.metrics.incFailed()
+		sinkFile.stats.incFailed()
 	}
 	sinkFile.mutex.Unlock()
 	return n, err

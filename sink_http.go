@@ -64,9 +64,6 @@ type SinkHttp struct {
 	formatter                    func(attributes writeAttributes, fields []Field) ([]byte, error)
 	headers                      map[string]string
 	method                       string
-	metrics                      *Metrics
-	metricsName                  string
-	metricsRegistry              *MetricsRegistry
 	mutex                        sync.Mutex
 	once                         sync.Once
 	retryBackoff                 time.Duration
@@ -76,6 +73,9 @@ type SinkHttp struct {
 	sampleWindow                 time.Duration
 	sampleWindowStart            atomic.Int64
 	started                      atomic.Bool
+	stats                        *Stats
+	statsName                    string
+	statsRegistry                *StatsRegistry
 	wg                           sync.WaitGroup
 }
 
@@ -107,9 +107,9 @@ func NewSinkHttp(endPoint string, params ...httpParams) *SinkHttp {
 		formatter:         defaultFormatter,
 		headers:           make(map[string]string),
 		method:            "POST",
-		metrics:           DefaultMetrics(),
 		retryBackoff:      time.Second,
 		retryMax:          0,
+		stats:             DefaultStats(),
 	}
 	sinkHttp.circuitState.Store(circuitStateClosed)
 	sinkHttp.circuitFailures.Store(0)
@@ -117,8 +117,8 @@ func NewSinkHttp(endPoint string, params ...httpParams) *SinkHttp {
 	for _, param := range params {
 		param(sinkHttp)
 	}
-	if sinkHttp.metricsRegistry != nil && sinkHttp.metricsName != "" {
-		sinkHttp.metricsRegistry.Register(sinkHttp.metricsName, sinkHttp.metrics)
+	if sinkHttp.statsRegistry != nil && sinkHttp.statsName != "" {
+		sinkHttp.statsRegistry.Register(sinkHttp.statsName, sinkHttp.stats)
 	}
 	if sinkHttp.dedupWindow > 0 {
 		sinkHttp.wg.Add(1)
@@ -188,7 +188,7 @@ func WithHttpCircuitBreaker(maxFailures int, timeout time.Duration) httpParams {
 		sinkHttp.circuitEnabled = true
 		sinkHttp.circuitMaxFailures = maxFailures
 		sinkHttp.circuitState.Store(circuitStateClosed)
-		sinkHttp.metrics.setCircuitState(circuitStateClosed)
+		sinkHttp.stats.setCircuitState(circuitStateClosed)
 		sinkHttp.circuitTimeout = timeout
 		sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 		sinkHttp.circuitHalfOpenProbeStart.Store(0)
@@ -229,7 +229,7 @@ func WithHttpDisabledCircuit() httpParams {
 		defer sinkHttp.circuitMutex.Unlock()
 		sinkHttp.circuitEnabled = false
 		sinkHttp.circuitState.Store(circuitStateClosed)
-		sinkHttp.metrics.setCircuitState(circuitStateClosed)
+		sinkHttp.stats.setCircuitState(circuitStateClosed)
 		sinkHttp.circuitFailures.Store(0)
 		sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 		sinkHttp.circuitHalfOpenProbeStart.Store(0)
@@ -267,23 +267,23 @@ func WithHttpMethod(method string) httpParams {
 		sinkHttp.method = method
 	}
 }
-func WithHttpMetrics(metrics *Metrics) httpParams {
+func WithHttpStats(stats *Stats) httpParams {
 	return func(sinkHttp *SinkHttp) {
-		if metrics != nil {
-			sinkHttp.metrics = metrics
+		if stats != nil {
+			sinkHttp.stats = stats
 		}
 	}
 }
-func WithHttpMetricsName(metricsRegistry *MetricsRegistry, name string) httpParams {
+func WithHttpStatsName(statsRegistry *StatsRegistry, statsName string) httpParams {
 	return func(sinkHttp *SinkHttp) {
-		if name == "" {
+		if statsName == "" {
 			return
 		}
-		if metricsRegistry == nil {
-			metricsRegistry = DefaultMetricsRegistry()
+		if statsRegistry == nil {
+			statsRegistry = DefaultStatsRegistry()
 		}
-		sinkHttp.metricsName = name
-		sinkHttp.metricsRegistry = metricsRegistry
+		sinkHttp.statsName = statsName
+		sinkHttp.statsRegistry = statsRegistry
 	}
 }
 func WithHttpRetry(maxRetries int, backoff time.Duration) httpParams {
@@ -351,8 +351,8 @@ func (sinkHttp *SinkHttp) Close() error {
 			fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp.Close() timeout waiting for wg \n")
 		}
 		sinkHttp.client.CloseIdleConnections()
-		if sinkHttp.metricsRegistry != nil && sinkHttp.metricsName != "" {
-			sinkHttp.metricsRegistry.Unregister(sinkHttp.metricsName)
+		if sinkHttp.statsRegistry != nil && sinkHttp.statsName != "" {
+			sinkHttp.statsRegistry.Unregister(sinkHttp.statsName)
 		}
 	})
 	return err
@@ -365,20 +365,20 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes writeAttributes, fields
 		return 0, nil
 	}
 	if attributes.typeData != sinkHttp.filterData {
-		sinkHttp.metrics.incFilteredData()
+		sinkHttp.stats.incFilteredData()
 		return 0, nil
 	}
 	if attributes.typeLevel != LevelError && attributes.typeLevel != LevelFatal {
 		if !sinkHttp.shouldSample() {
-			sinkHttp.metrics.incSampledOut()
+			sinkHttp.stats.incSampledOut()
 			return 0, nil
 		}
-		sinkHttp.metrics.incSampled()
+		sinkHttp.stats.incSampled()
 		if sinkHttp.isDuplicate(attributes.typeData, attributes.typeLevel, fields) {
-			sinkHttp.metrics.incDedupHits()
+			sinkHttp.stats.incDedupHits()
 			return 0, nil
 		}
-		sinkHttp.metrics.incDedupMisses()
+		sinkHttp.stats.incDedupMisses()
 	}
 	body, err := sinkHttp.formatter(attributes, fields)
 	if err != nil {
@@ -400,7 +400,7 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes writeAttributes, fields
 		if !needFlush && len(sinkHttp.batchBuffer) >= sinkHttp.batchSize {
 			needFlush = true
 		}
-		sinkHttp.metrics.setBatchBufferSize(int64(len(sinkHttp.batchBuffer)))
+		sinkHttp.stats.setBatchBufferSize(int64(len(sinkHttp.batchBuffer)))
 		sinkHttp.batchMutex.Unlock()
 		if needFlush {
 			select {
@@ -412,8 +412,8 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes writeAttributes, fields
 	}
 	n, err = sinkHttp.sendWithRetry(body)
 	if err == nil {
-		sinkHttp.metrics.incSent()
-		sinkHttp.metrics.addSentBytes(int64(len(body)))
+		sinkHttp.stats.incSent()
+		sinkHttp.stats.addSentBytes(int64(len(body)))
 	}
 	return n, err
 
@@ -532,7 +532,7 @@ func (sinkHttp *SinkHttp) circuitAllow() bool {
 			return false
 		}
 		sinkHttp.circuitState.Store(circuitStateHalfOpen)
-		sinkHttp.metrics.setCircuitState(circuitStateHalfOpen)
+		sinkHttp.stats.setCircuitState(circuitStateHalfOpen)
 		sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 		sinkHttp.circuitHalfOpenProbeStart.Store(0)
 		return sinkHttp.tryStartProbe()
@@ -608,8 +608,8 @@ func (sinkHttp *SinkHttp) circuitRecord(success bool) {
 				if sinkHttp.circuitState.Load() == circuitStateClosed {
 					sinkHttp.circuitState.Store(circuitStateOpen)
 					sinkHttp.circuitFailures.Store(0)
-					sinkHttp.metrics.incCircuitOpens()
-					sinkHttp.metrics.setCircuitState(circuitStateOpen)
+					sinkHttp.stats.incCircuitOpens()
+					sinkHttp.stats.setCircuitState(circuitStateOpen)
 				}
 				sinkHttp.circuitMutex.Unlock()
 			}
@@ -631,13 +631,13 @@ func (sinkHttp *SinkHttp) circuitRecord(success bool) {
 		if success {
 			sinkHttp.circuitState.Store(circuitStateClosed)
 			sinkHttp.circuitFailures.Store(0)
-			sinkHttp.metrics.incCircuitCloses()
-			sinkHttp.metrics.setCircuitState(circuitStateClosed)
+			sinkHttp.stats.incCircuitCloses()
+			sinkHttp.stats.setCircuitState(circuitStateClosed)
 		} else {
 			sinkHttp.circuitState.Store(circuitStateOpen)
 			sinkHttp.circuitLastFailure.Store(time.Now().UnixNano())
-			sinkHttp.metrics.incCircuitOpens()
-			sinkHttp.metrics.setCircuitState(circuitStateOpen)
+			sinkHttp.stats.incCircuitOpens()
+			sinkHttp.stats.setCircuitState(circuitStateOpen)
 		}
 	case circuitStateOpen:
 	}
@@ -674,8 +674,8 @@ func (sinkHttp *SinkHttp) evictDedupTTL() {
 		if now.Sub(value.(time.Time)) > sinkHttp.dedupWindow {
 			if _, loaded := sinkHttp.dedupCache.LoadAndDelete(key); loaded {
 				sinkHttp.dedupCacheCount.Add(-1)
-				sinkHttp.metrics.incDedupEvictions()
-				sinkHttp.metrics.setDedupCacheSize(sinkHttp.dedupCacheCount.Load())
+				sinkHttp.stats.incDedupEvictions()
+				sinkHttp.stats.setDedupCacheSize(sinkHttp.dedupCacheCount.Load())
 			}
 		}
 		return true
@@ -710,8 +710,8 @@ func (sinkHttp *SinkHttp) evictDedupSize() {
 	for i := int64(0); i < remove; i++ {
 		if _, loaded := sinkHttp.dedupCache.LoadAndDelete(entries[i].key); loaded {
 			sinkHttp.dedupCacheCount.Add(-1)
-			sinkHttp.metrics.incDedupEvictions()
-			sinkHttp.metrics.setDedupCacheSize(sinkHttp.dedupCacheCount.Load())
+			sinkHttp.stats.incDedupEvictions()
+			sinkHttp.stats.setDedupCacheSize(sinkHttp.dedupCacheCount.Load())
 		}
 	}
 }
@@ -724,7 +724,7 @@ func (sinkHttp *SinkHttp) flush() error {
 	batch := make([][]byte, len(sinkHttp.batchBuffer))
 	copy(batch, sinkHttp.batchBuffer)
 	sinkHttp.batchBuffer = sinkHttp.batchBuffer[:0]
-	sinkHttp.metrics.setBatchBufferSize(0)
+	sinkHttp.stats.setBatchBufferSize(0)
 	sinkHttp.batchMutex.Unlock()
 	if sinkHttp.batchBytes > 0 {
 		size := 0
@@ -732,19 +732,19 @@ func (sinkHttp *SinkHttp) flush() error {
 			size += len(part)
 		}
 		if size > sinkHttp.batchBytes {
-			sinkHttp.metrics.incBatchMergeFailed()
+			sinkHttp.stats.incBatchMergeFailed()
 			return fmt.Errorf("batch size %d exceeds limit %d", size, sinkHttp.batchBytes)
 		}
 	}
-	sinkHttp.metrics.incBatchFlushes()
-	sinkHttp.metrics.addBatchSizeTotal(int64(len(batch)))
-	atomicMaxInt64(&sinkHttp.metrics.batchSizeMax, int64(len(batch)))
-	atomicMinInt64(&sinkHttp.metrics.batchSizeMin, int64(len(batch)))
+	sinkHttp.stats.incBatchFlushes()
+	sinkHttp.stats.addBatchSizeTotal(int64(len(batch)))
+	atomicMaxInt64(&sinkHttp.stats.batchSizeMax, int64(len(batch)))
+	atomicMinInt64(&sinkHttp.stats.batchSizeMin, int64(len(batch)))
 	var body []byte
 	if sinkHttp.batchMerger != nil {
 		merged, err := sinkHttp.batchMerger(batch)
 		if err != nil {
-			sinkHttp.metrics.incBatchMergeFailed()
+			sinkHttp.stats.incBatchMergeFailed()
 			return fmt.Errorf("batch merge failed: %w", err)
 		}
 		body = merged
@@ -760,8 +760,8 @@ func (sinkHttp *SinkHttp) flush() error {
 	if _, err := sinkHttp.sendWithRetry(body); err != nil {
 		return err
 	}
-	sinkHttp.metrics.incSentN(int64(len(batch)))
-	sinkHttp.metrics.addSentBytes(int64(len(body)))
+	sinkHttp.stats.incSentN(int64(len(batch)))
+	sinkHttp.stats.addSentBytes(int64(len(body)))
 	return nil
 }
 func (sinkHttp *SinkHttp) flushLogged() {
@@ -786,7 +786,7 @@ func (sinkHttp *SinkHttp) isDuplicate(typeData TypeData, typeLevel TypeLevel, fi
 	}
 	if _, loaded := sinkHttp.dedupCache.LoadOrStore(hash, time.Now()); !loaded {
 		sinkHttp.dedupCacheCount.Add(1)
-		sinkHttp.metrics.setDedupCacheSize(sinkHttp.dedupCacheCount.Load())
+		sinkHttp.stats.setDedupCacheSize(sinkHttp.dedupCacheCount.Load())
 	}
 	return false
 }
@@ -918,7 +918,7 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 			return 0, errSinkHttpClosed
 		}
 		if !sinkHttp.circuitAllow() {
-			sinkHttp.metrics.incCircuitBlocked()
+			sinkHttp.stats.incCircuitBlocked()
 			return 0, errSinkHttpCircuitBreakerOpen
 		}
 		var sendErr error
@@ -935,14 +935,14 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 			return len(body), nil
 		}
 		lastErr = sendErr
-		sinkHttp.metrics.incFailed()
+		sinkHttp.stats.incFailed()
 		if _, ok := sendErr.(*rateLimitError); ok {
-			sinkHttp.metrics.incRateLimited()
+			sinkHttp.stats.incRateLimited()
 		}
 		if i == sinkHttp.retryMax {
 			break
 		}
-		sinkHttp.metrics.incRetried()
+		sinkHttp.stats.incRetried()
 		var sleepDuration time.Duration
 		if rateErr, ok := sendErr.(*rateLimitError); ok {
 			sleepDuration = rateErr.retryAfter
