@@ -1,11 +1,9 @@
 name: CI
-
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
-
 jobs:
   test:
     name: Test on Go ${{ matrix.go }} / ${{ matrix.os }}
@@ -17,14 +15,11 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
-
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
           go-version: ${{ matrix.go }}
-
       - name: Download dependencies
         run: go mod download
-
       - name: Run tests with race detector
         run: go test -race -v ./...
