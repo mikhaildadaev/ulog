@@ -113,13 +113,13 @@ var (
 
 // Private structures
 type asyncWriter struct {
-	closed  bool
-	ch      chan []byte
-	metrics *Metrics
-	mutex   sync.RWMutex
-	once    sync.Once
-	wg      sync.WaitGroup
-	writer  io.Writer
+	closed bool
+	ch     chan []byte
+	mutex  sync.RWMutex
+	once   sync.Once
+	stats  *Stats
+	wg     sync.WaitGroup
+	writer io.Writer
 }
 type colorTheme struct {
 	caller      string
@@ -138,17 +138,17 @@ type standardTelemetry struct {
 	telemetry Telemetry
 }
 type universalTelemetry struct {
-	cache           sync.Map
-	extractor       ContextExtractor
-	format          atomic.Int32
-	level           atomic.Int32
-	mode            TypeMode
-	metrics         *Metrics
-	metricsName     string
-	metricsRegistry *MetricsRegistry
-	mutex           sync.RWMutex
-	theme           colorTheme
-	writer          io.Writer
+	cache         sync.Map
+	extractor     ContextExtractor
+	format        atomic.Int32
+	level         atomic.Int32
+	mode          TypeMode
+	mutex         sync.RWMutex
+	stats         *Stats
+	statsName     string
+	statsRegistry *StatsRegistry
+	theme         colorTheme
+	writer        io.Writer
 }
 type writeAttributes struct {
 	caller     string
@@ -161,14 +161,14 @@ type standardTelemetryOptions func(*standardTelemetry)
 type universalTelemetryOptions func(*universalTelemetry)
 
 // Private constructors
-func newAsyncWriter(writer io.Writer, bufferSize int, metrics *Metrics) *asyncWriter {
-	if metrics == nil {
-		metrics = defaultMetrics
+func newAsyncWriter(writer io.Writer, bufferSize int, stats *Stats) *asyncWriter {
+	if stats == nil {
+		stats = defaultStats
 	}
 	asyncWriter := &asyncWriter{
-		ch:      make(chan []byte, bufferSize),
-		metrics: metrics,
-		writer:  writer,
+		ch:     make(chan []byte, bufferSize),
+		stats:  stats,
+		writer: writer,
 	}
 	go asyncWriter.run()
 	return asyncWriter
