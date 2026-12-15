@@ -17,7 +17,6 @@
 package ulog
 
 import (
-	"bufio"
 	"fmt"
 	"io"
 	"math"
@@ -123,15 +122,15 @@ func NewMetricsRegistry() *MetricsRegistry {
 }
 
 // Public functions
-func GlobalRegistry() *MetricsRegistry {
-	return globalRegistry
-}
-func MetricsGet() *Metrics {
+func DefaultMetrics() *Metrics {
 	return defaultMetrics
+}
+func DefaultMetricsRegistry() *MetricsRegistry {
+	return defaultMetricsRegistry
 }
 func MetricsHandler(metrics *Metrics) http.Handler {
 	if metrics == nil {
-		metrics = MetricsGet()
+		metrics = DefaultMetrics()
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
@@ -140,9 +139,9 @@ func MetricsHandler(metrics *Metrics) http.Handler {
 }
 func MetricsRegistryHandler(metricsRegistry *MetricsRegistry) http.Handler {
 	if metricsRegistry == nil {
-		metricsRegistry = globalRegistry
+		metricsRegistry = DefaultMetricsRegistry()
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 		metricsRegistry.Write(w)
 	})
@@ -263,30 +262,33 @@ func (metricsRegistry *MetricsRegistry) Write(w io.Writer) {
 		snapshot[name] = m
 	}
 	metricsRegistry.mu.RUnlock()
+	if len(snapshot) == 0 {
+		return
+	}
 	sort.Strings(names)
-
-	bw := bufio.NewWriter(w)
-	defer bw.Flush()
-
+	buf := make([]byte, 0, 8192)
 	for i := range metricDescriptions {
 		d := &metricDescriptions[i]
-		bw.WriteString("# HELP ")
-		bw.WriteString(d.name)
-		bw.WriteByte(' ')
-		bw.WriteString(d.help)
-		bw.WriteString("\n# TYPE ")
-		bw.WriteString(d.name)
-		bw.WriteByte(' ')
-		bw.WriteString(d.format)
-		bw.WriteByte('\n')
+		buf = append(buf, "# HELP "...)
+		buf = append(buf, d.name...)
+		buf = append(buf, ' ')
+		buf = append(buf, d.help...)
+		buf = append(buf, "\n# TYPE "...)
+		buf = append(buf, d.name...)
+		buf = append(buf, ' ')
+		buf = append(buf, d.format...)
+		buf = append(buf, '\n')
 		for _, name := range names {
-			bw.WriteString(d.name)
-			bw.WriteString("{sink=\"")
-			bw.WriteString(escapeLabelValue(name))
-			bw.WriteString("\"} ")
-			bw.WriteString(strconv.FormatInt(d.value(snapshot[name]), 10))
-			bw.WriteByte('\n')
+			buf = append(buf, d.name...)
+			buf = append(buf, "{sink=\""...)
+			buf = append(buf, escapeLabelValue(name)...)
+			buf = append(buf, "\"} "...)
+			buf = strconv.AppendInt(buf, d.value(snapshot[name]), 10)
+			buf = append(buf, '\n')
 		}
+	}
+	if _, err := w.Write(buf); err != nil {
+		fmt.Fprintf(DefaultWriterErr, "ulog: metrics registry write error: %v\n", err)
 	}
 }
 
@@ -295,7 +297,7 @@ const batchSizeMinInit int64 = math.MaxInt64
 
 // Private variables
 var defaultMetrics = NewMetrics()
-var globalRegistry = NewMetricsRegistry()
+var defaultMetricsRegistry = NewMetricsRegistry()
 var metricDescriptions = []metricDescription{
 	{"ulog_async_dropped_total", "Total drops due to full async buffer.", "counter", func(metrics *Metrics) int64 { return metrics.asyncDroppedTotal.Load() }},
 	{"ulog_failed_total", "Total send failures.", "counter", func(metrics *Metrics) int64 { return metrics.failedTotal.Load() }},
