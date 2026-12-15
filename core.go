@@ -362,7 +362,7 @@ func WithMetricsName(metricsRegistry *MetricsRegistry, name string) universalTel
 			return
 		}
 		if metricsRegistry == nil {
-			metricsRegistry = globalRegistry
+			metricsRegistry = defaultMetricsRegistry
 		}
 		universalTelemetry.metricsName = name
 		universalTelemetry.metricsRegistry = metricsRegistry
@@ -628,7 +628,7 @@ func (universalTelemetry *universalTelemetry) SetMetricsName(metricsRegistry *Me
 		return
 	}
 	if metricsRegistry == nil {
-		metricsRegistry = globalRegistry
+		metricsRegistry = defaultMetricsRegistry
 	}
 	universalTelemetry.metricsName = name
 	universalTelemetry.metricsRegistry = metricsRegistry
