@@ -138,15 +138,17 @@ type standardTelemetry struct {
 	telemetry Telemetry
 }
 type universalTelemetry struct {
-	cache     sync.Map
-	extractor ContextExtractor
-	format    atomic.Int32
-	level     atomic.Int32
-	mode      TypeMode
-	metrics   *Metrics
-	mutex     sync.RWMutex
-	theme     colorTheme
-	writer    io.Writer
+	cache           sync.Map
+	extractor       ContextExtractor
+	format          atomic.Int32
+	level           atomic.Int32
+	mode            TypeMode
+	metrics         *Metrics
+	metricsName     string
+	metricsRegistry *MetricsRegistry
+	mutex           sync.RWMutex
+	theme           colorTheme
+	writer          io.Writer
 }
 type writeAttributes struct {
 	caller     string
