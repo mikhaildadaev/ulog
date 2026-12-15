@@ -147,6 +147,9 @@ Attach a `Metrics` instance that collects ulog's own operational counters: sent 
 ```go
 metric1 := ulog.NewMetrics()
 metric2 := ulog.NewMetrics()
+// Alternative: expose both instances as Prometheus endpoints
+// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
+// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
 telemetry := ulog.NewTelemetry(
     ulog.WithFormat(ulog.FormatJson),
     ulog.WithMetrics(metric1),
@@ -159,16 +162,53 @@ telemetry.SetMetrics(metric2)
 telemetry.Info(ulog.DataLog,
     ulog.String("message", "second"),
 )
-fmt.Println(metric1.SentTotal()) // 1 — received the first record only
-fmt.Println(metric2.SentTotal()) // 1 — received the second record only
-// Alternative: expose both instances as Prometheus endpoints
-// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
-// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
+fmt.Println(metric1.SentTotal())
+fmt.Println(metric2.SentTotal())
 ```
 **Result:**
 ```text
 1
 1
+```
+
+## WithMetricsName/SetMetricsName
+Register the telemetry's current `Metrics` instance in a `MetricsRegistry` under a name, so that counters of many telemetries can be exposed together — for example through a single HTTP endpoint with `ulog.MetricsRegistryHandler(registry)`. The option registers whichever metrics the telemetry already has: pass it after `WithMetrics()` to register the custom instance, or before it — the registration is then replaced by the later `WithMetrics()`. An empty name skips registration. A `nil` registry falls back to the global registry. `SetMetricsName(reg, "")` unregisters the current name without affecting the metrics themselves, and `SetMetrics()` re-registers the new instance under the existing name, so the registry always exposes live counters.
+```go
+reg := ulog.NewMetricsRegistry()
+// Alternative: expose the whole registry as one Prometheus endpoint
+// http.Handle("/appMetrics", ulog.MetricsRegistryHandler(reg))
+coreMetrics := ulog.NewMetrics()
+fileMetrics := ulog.NewMetrics()
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithMetrics(coreMetrics),
+    ulog.WithMetricsName(reg, "core"),
+)
+defer telemetry.Close()
+sinkFile, err := ulog.NewSinkFile("logs/app.log",
+    ulog.WithFileMetrics(fileMetrics),
+    ulog.WithFileMetricsName(reg, "file"),
+)
+if err != nil {
+    log.Fatalf("ulog: cannot open log file: %v", err)
+}
+defer sinkFile.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetMetricsName(reg, "renamed")
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(reg.Get("core") == nil)
+fmt.Println(reg.Get("renamed") == coreMetrics)
+fmt.Println(reg.Len())
+```
+**Result:**
+```text
+true
+true
+2
 ```
 
 ## WithMode/SetMode

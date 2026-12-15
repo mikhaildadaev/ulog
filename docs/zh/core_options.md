@@ -147,6 +147,9 @@ telemetry.Warn(ulog.DataLog,
 ```go
 metric1 := ulog.NewMetrics()
 metric2 := ulog.NewMetrics()
+// Alternative: expose both instances as Prometheus endpoints
+// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
+// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
 telemetry := ulog.NewTelemetry(
     ulog.WithFormat(ulog.FormatJson),
     ulog.WithMetrics(metric1),
@@ -159,16 +162,53 @@ telemetry.SetMetrics(metric2)
 telemetry.Info(ulog.DataLog,
     ulog.String("message", "second"),
 )
-fmt.Println(metric1.SentTotal()) // 1 — received the first record only
-fmt.Println(metric2.SentTotal()) // 1 — received the second record only
-// Alternative: expose both instances as Prometheus endpoints
-// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
-// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
+fmt.Println(metric1.SentTotal())
+fmt.Println(metric2.SentTotal())
 ```
 **Result:**
 ```text
 1
 1
+```
+
+## WithMetricsName/SetMetricsName
+将遥测当前的 `Metrics` 实例以名称注册到 `MetricsRegistry` 中，从而可以把多个遥测的计数器一起暴露出来——例如通过单个 HTTP 端点 ulog.`MetricsRegistryHandler(registry)`。该选项注册遥测已持有的指标：在 `WithMetrics()` 之后传递它以注册自定义实例，或在它之前传递——此时注册会被随后的 `WithMetrics()` 覆盖。空名称会跳过注册；nil 注册表会回退到全局注册表。`SetMetricsName(reg, "")` 只注销当前名称而不影响指标本身；`SetMetrics()` 会在保留现有名称的前提下重新注册新实例，因此注册表暴露的始终是活跃的计数器。
+```go
+reg := ulog.NewMetricsRegistry()
+// Alternative: expose the whole registry as one Prometheus endpoint
+// http.Handle("/appMetrics", ulog.MetricsRegistryHandler(reg))
+coreMetrics := ulog.NewMetrics()
+fileMetrics := ulog.NewMetrics()
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithMetrics(coreMetrics),
+    ulog.WithMetricsName(reg, "core"),
+)
+defer telemetry.Close()
+sinkFile, err := ulog.NewSinkFile("logs/app.log",
+    ulog.WithFileMetrics(fileMetrics),
+    ulog.WithFileMetricsName(reg, "file"),
+)
+if err != nil {
+    log.Fatalf("ulog: cannot open log file: %v", err)
+}
+defer sinkFile.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetMetricsName(reg, "renamed")
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(reg.Get("core") == nil)
+fmt.Println(reg.Get("renamed") == coreMetrics)
+fmt.Println(reg.Len())
+```
+**Result:**
+```text
+true
+true
+2
 ```
 
 ## WithMode/SetMode
