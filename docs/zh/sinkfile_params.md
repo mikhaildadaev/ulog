@@ -56,12 +56,12 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithFileMetrics
-将自定义指标 `ulog.Metrics` 附加到文件 sink。该 sink 的所有计数器（写入、轮转、错误）都将上报到指定的指标对象，而不是默认的 `ulog.Metrics`。如果传入 `nil`，该参数将被忽略，sink 会继续使用默认的 `ulog.Metrics`。
+## WithFileStats
+将自定义指标 `Stats` 附加到文件 sink。该 sink 的所有计数器（写入、轮转、错误）都将上报到指定的指标对象，而不是默认的 `Stats`。如果传入 `nil`，该参数将被忽略，sink 会继续使用默认的 `Stats`。
 ```go
-metrics := ulog.NewMetrics()
+stats := ulog.NewStats()
 sinkFile, err := ulog.NewSinkFile("app.log",
-    ulog.WithFileMetrics(metrics),
+    ulog.WithFileStats(stats),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
@@ -69,25 +69,14 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithFileMetrics
-将自定义的 `Metrics` 实例连接到 sink。
+## WithFileStatsName
+在 `StatsRegistry` 中以指定名称注册 sink。
 ```go
-custom := ulog.NewMetrics()
+stats := ulog.NewStats()
+reg := ulog.NewStatsRegistry()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithFileMetrics(custom),
-)
-if err != nil {
-    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
-}
-defer sinkFile.Close()
-```
-
-## WithFileMetricsName
-在 `MetricsRegistry` 中以指定名称注册 sink。
-```go
-reg := ulog.NewMetricsRegistry()
-sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithFileMetricsName(reg, "logs-sink"),
+    ulog.WithFileStats(stats),
+    ulog.WithFileStatsName(reg, "logs-sink"),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)

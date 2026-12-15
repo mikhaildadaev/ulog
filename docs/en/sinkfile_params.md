@@ -56,12 +56,12 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithFileMetrics
-Attaches a custom `Metrics` instance to the sink.
+## WithFileStats
+Attaches a custom `Stats` instance to the sink.
 ```go
-custom := ulog.NewMetrics()
+stats := ulog.NewStats()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithFileMetrics(custom),
+    ulog.WithFileStats(stats),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
@@ -69,12 +69,14 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithFileMetricsName
-Registers the sink in the `MetricsRegistry` under the given `name`.
+## WithFileStatsName
+Registers the sink in the `StatsRegistry` under the given `name`.
 ```go
-reg := ulog.NewMetricsRegistry()
+stats := ulog.NewStats()
+reg := ulog.NewStatsRegistry()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithFileMetricsName(reg, "logs-sink"),
+    ulog.WithFileStats(stats),
+    ulog.WithFileStatsName(reg, "logs-sink"),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)

@@ -144,26 +144,6 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
-## WithHttpMetrics
-Подключение собственного экземпляра `Metrics` к sink'у.
-```go
-custom := ulog.NewMetrics()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpMetrics(custom),
-)
-defer sinkHttp.Close()
-```
-
-## WithHttpMetricsName
-Регистрация sink'а в `MetricsRegistry` под именем `name`.
-```go
-reg := ulog.NewMetricsRegistry()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpMetricsName(reg, "logs-sink"),
-)
-defer sinkHttp.Close()
-```
-
 ## WithHttpRetry
 Повтор неудачных запросов до `maxRetries` раз с экспоненциальной задержкой `backoff`.
 ```go
@@ -187,6 +167,28 @@ defer sinkHttp.Close()
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpSampleWindow(1*time.Minute),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpStats
+Подключение собственного экземпляра `Stats` к sink'у.
+```go
+stats := ulog.NewStats()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpStats(stats),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpStatsName
+Регистрация sink'а в `StatsRegistry` под именем `name`.
+```go
+stats := ulog.NewStats()
+reg := ulog.NewStatsRegistry()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpStats(stats),
+    ulog.WithHttpStatsName(reg, "logs-sink"),
 )
 defer sinkHttp.Close()
 ```

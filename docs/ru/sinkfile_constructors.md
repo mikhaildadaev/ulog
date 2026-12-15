@@ -34,11 +34,11 @@ telemetry.Error(ulog.DataLog,
 )
 ```
 
-| Name                                                                                    | Description                                                      | Default | 
-|-----------------------------------------------------------------------------------------|------------------------------------------------------------------|---------|
-| [`WithFileFlushInterval(interval)`](/ru/sinkfile_params#withfileflushinterval)          | Interval for periodic buffer flush to disk                       | 1s      |
-| [`WithFileMaxAge(dayCount)`](/ru/sinkfile_params#withfilemaxage)                        | Maximum days to keep old log files                               | 30      |
-| [`WithFileMaxBackups(fileCount)`](/ru/sinkfile_params#withfilemaxbackups)               | Maximum number of old log files to keep                          | 10      |
-| [`WithFileMaxSize(fileSize)`](/ru/sinkfile_params#withfilemaxsize)                      | Maximum file size (MB) before rotation                           | 100     |
-| [`WithFileMetrics(metrics)`](/ru/sinkfile_params#withfilemetrics)                       | Attaches custom metrics to the file sink                         | nil     |
-| [`WithFileMetricsName(metricsRegistry, name)`](/ru/sinkfile_params#withfilemetricsname) | Register the file sink under a named entry in a metrics registry | —       |
+| Name                                                                              | Description                                                    | Default | 
+|-----------------------------------------------------------------------------------|----------------------------------------------------------------|---------|
+| [`WithFileFlushInterval(interval)`](/ru/sinkfile_params#withfileflushinterval)    | Interval for periodic buffer flush to disk                     | 1s      |
+| [`WithFileMaxAge(dayCount)`](/ru/sinkfile_params#withfilemaxage)                  | Maximum days to keep old log files                             | 30      |
+| [`WithFileMaxBackups(fileCount)`](/ru/sinkfile_params#withfilemaxbackups)         | Maximum number of old log files to keep                        | 10      |
+| [`WithFileMaxSize(fileSize)`](/ru/sinkfile_params#withfilemaxsize)                | Maximum file size (MB) before rotation                         | 100     |
+| [`WithFileStats(stats)`](/ru/sinkfile_params#withfilestats)                       | Attaches custom stats to the file sink                         | nil     |
+| [`WithFileStatsName(statsRegistry, name)`](/ru/sinkfile_params#withfilestatsname) | Register the file sink under a named entry in a stats registry | —       |

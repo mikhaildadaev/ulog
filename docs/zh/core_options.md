@@ -142,75 +142,6 @@ telemetry.Warn(ulog.DataLog,
 {"level":"warn","type":"log","message":"warn message"}
 ```
 
-## WithMetrics/SetMetrics
-附加一个 `Metrics` 实例，用于收集 ulog 自身的运行计数器：已发送与被丢弃的条目、批处理统计、熔断器状态、去重命中以及采样。该实例同时会接入异步写入器，因此计数器在同步与异步模式下均可正常工作。默认情况下，每个 `Telemetry` 都使用通过 `ulog.MetricsGet()` 获取的全局实例。`SetMetrics(nil)` 不执行任何操作（no-op）。可通过 `ulog.MetricsHandler(metrics)` 以 Prometheus 格式导出计数器——这是读取它们的推荐方式。
-```go
-metric1 := ulog.NewMetrics()
-metric2 := ulog.NewMetrics()
-// Alternative: expose both instances as Prometheus endpoints
-// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
-// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
-telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithMetrics(metric1),
-)
-defer telemetry.Close()
-telemetry.Info(ulog.DataLog,
-    ulog.String("message", "first"),
-)
-telemetry.SetMetrics(metric2)
-telemetry.Info(ulog.DataLog,
-    ulog.String("message", "second"),
-)
-fmt.Println(metric1.SentTotal())
-fmt.Println(metric2.SentTotal())
-```
-**Result:**
-```text
-1
-1
-```
-
-## WithMetricsName/SetMetricsName
-将遥测当前的 `Metrics` 实例以名称注册到 `MetricsRegistry` 中，从而可以把多个遥测的计数器一起暴露出来——例如通过单个 HTTP 端点 ulog.`MetricsRegistryHandler(registry)`。该选项注册遥测已持有的指标：在 `WithMetrics()` 之后传递它以注册自定义实例，或在它之前传递——此时注册会被随后的 `WithMetrics()` 覆盖。空名称会跳过注册；nil 注册表会回退到全局注册表。`SetMetricsName(reg, "")` 只注销当前名称而不影响指标本身；`SetMetrics()` 会在保留现有名称的前提下重新注册新实例，因此注册表暴露的始终是活跃的计数器。
-```go
-reg := ulog.NewMetricsRegistry()
-// Alternative: expose the whole registry as one Prometheus endpoint
-// http.Handle("/appMetrics", ulog.MetricsRegistryHandler(reg))
-coreMetrics := ulog.NewMetrics()
-fileMetrics := ulog.NewMetrics()
-telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithMetrics(coreMetrics),
-    ulog.WithMetricsName(reg, "core"),
-)
-defer telemetry.Close()
-sinkFile, err := ulog.NewSinkFile("logs/app.log",
-    ulog.WithFileMetrics(fileMetrics),
-    ulog.WithFileMetricsName(reg, "file"),
-)
-if err != nil {
-    log.Fatalf("ulog: cannot open log file: %v", err)
-}
-defer sinkFile.Close()
-telemetry.Info(ulog.DataLog,
-    ulog.String("message", "first"),
-)
-telemetry.SetMetricsName(reg, "renamed")
-telemetry.Info(ulog.DataLog,
-    ulog.String("message", "second"),
-)
-fmt.Println(reg.Get("core") == nil)
-fmt.Println(reg.Get("renamed") == coreMetrics)
-fmt.Println(reg.Len())
-```
-**Result:**
-```text
-true
-true
-2
-```
-
 ## WithMode/SetMode
 动态切换同步和异步写入模式
 ```go
@@ -230,6 +161,75 @@ telemetry.Info(ulog.DataLog,
 ```json
 {"level":"info","type":"log","message":"async message"}
 {"level":"info","type":"log","message":"sync message"}
+```
+
+## WithStats/SetStats
+附加一个 `Stats` 实例，用于收集 ulog 自身的运行计数器：已发送与被丢弃的条目、批处理统计、熔断器状态、去重命中以及采样。该实例同时会接入异步写入器，因此计数器在同步与异步模式下均可正常工作。默认情况下，每个 `Telemetry` 都使用通过 `ulog.StatsGet()` 获取的全局实例。`SetStats(nil)` 不执行任何操作（no-op）。可通过 `ulog.StatsHandler(stats)` 以 Prometheus 格式导出计数器——这是读取它们的推荐方式。
+```go
+stats1 := ulog.NewStats()
+stats2 := ulog.NewStats()
+// Alternative: expose both instances as Prometheus endpoints
+// http.Handle("/stats1", ulog.StatsHandler(stats1))
+// http.Handle("/stats2", ulog.StatsHandler(stats2))
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithStats(stats1),
+)
+defer telemetry.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetStats(stats2)
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(stats1.SentTotal())
+fmt.Println(stats2.SentTotal())
+```
+**Result:**
+```text
+1
+1
+```
+
+## WithStatsName/SetStatsName
+将遥测当前的 `Stats` 实例以名称注册到 `StatsRegistry` 中，从而可以把多个遥测的计数器一起暴露出来——例如通过单个 HTTP 端点 ulog.`StatsRegistryHandler(registry)`。该选项注册遥测已持有的指标：在 `WithStats()` 之后传递它以注册自定义实例，或在它之前传递——此时注册会被随后的 `WithStats()` 覆盖。空名称会跳过注册；nil 注册表会回退到全局注册表。`SetStatsName(reg, "")` 只注销当前名称而不影响指标本身；`SetStats()` 会在保留现有名称的前提下重新注册新实例，因此注册表暴露的始终是活跃的计数器。
+```go
+reg := ulog.NewStatsRegistry()
+// Alternative: expose the whole registry as one Prometheus endpoint
+// http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
+coreStats := ulog.NewStats()
+fileStats := ulog.NewStats()
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithStats(coreStats),
+    ulog.WithStatsName(reg, "core"),
+)
+defer telemetry.Close()
+sinkFile, err := ulog.NewSinkFile("logs/app.log",
+    ulog.WithFileStats(fileStats),
+    ulog.WithFileStatsName(reg, "file"),
+)
+if err != nil {
+    log.Fatalf("ulog: cannot open log file: %v", err)
+}
+defer sinkFile.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetStatsName(reg, "renamed")
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(reg.Get("core") == nil)
+fmt.Println(reg.Get("renamed") == coreStats)
+fmt.Println(reg.Len())
+```
+**Result:**
+```text
+true
+true
+2
 ```
 
 ## WithTheme/SetTheme

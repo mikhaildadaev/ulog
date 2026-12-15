@@ -142,75 +142,6 @@ telemetry.Warn(ulog.DataLog,
 {"level":"warn","type":"log","message":"warn message"}
 ```
 
-## WithMetrics/SetMetrics
-Attach a `Metrics` instance that collects ulog's own operational counters: sent and dropped entries, batch statistics, circuit breaker state, dedup hits and sampling. The instance is also wired into the async writer, so the counters work in both sync and async modes. By default every `Telemetry` uses the global instance available via `ulog.MetricsGet()`. `SetMetrics(nil)` is a no-op. Expose the counters in Prometheus format with `ulog.MetricsHandler(metrics)` — this is the intended way to read them.
-```go
-metric1 := ulog.NewMetrics()
-metric2 := ulog.NewMetrics()
-// Alternative: expose both instances as Prometheus endpoints
-// http.Handle("/metrics1", ulog.MetricsHandler(metric1))
-// http.Handle("/metrics2", ulog.MetricsHandler(metric2))
-telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithMetrics(metric1),
-)
-defer telemetry.Close()
-telemetry.Info(ulog.DataLog,
-    ulog.String("message", "first"),
-)
-telemetry.SetMetrics(metric2)
-telemetry.Info(ulog.DataLog,
-    ulog.String("message", "second"),
-)
-fmt.Println(metric1.SentTotal())
-fmt.Println(metric2.SentTotal())
-```
-**Result:**
-```text
-1
-1
-```
-
-## WithMetricsName/SetMetricsName
-Register the telemetry's current `Metrics` instance in a `MetricsRegistry` under a name, so that counters of many telemetries can be exposed together — for example through a single HTTP endpoint with `ulog.MetricsRegistryHandler(registry)`. The option registers whichever metrics the telemetry already has: pass it after `WithMetrics()` to register the custom instance, or before it — the registration is then replaced by the later `WithMetrics()`. An empty name skips registration. A `nil` registry falls back to the global registry. `SetMetricsName(reg, "")` unregisters the current name without affecting the metrics themselves, and `SetMetrics()` re-registers the new instance under the existing name, so the registry always exposes live counters.
-```go
-reg := ulog.NewMetricsRegistry()
-// Alternative: expose the whole registry as one Prometheus endpoint
-// http.Handle("/appMetrics", ulog.MetricsRegistryHandler(reg))
-coreMetrics := ulog.NewMetrics()
-fileMetrics := ulog.NewMetrics()
-telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithMetrics(coreMetrics),
-    ulog.WithMetricsName(reg, "core"),
-)
-defer telemetry.Close()
-sinkFile, err := ulog.NewSinkFile("logs/app.log",
-    ulog.WithFileMetrics(fileMetrics),
-    ulog.WithFileMetricsName(reg, "file"),
-)
-if err != nil {
-    log.Fatalf("ulog: cannot open log file: %v", err)
-}
-defer sinkFile.Close()
-telemetry.Info(ulog.DataLog,
-    ulog.String("message", "first"),
-)
-telemetry.SetMetricsName(reg, "renamed")
-telemetry.Info(ulog.DataLog,
-    ulog.String("message", "second"),
-)
-fmt.Println(reg.Get("core") == nil)
-fmt.Println(reg.Get("renamed") == coreMetrics)
-fmt.Println(reg.Len())
-```
-**Result:**
-```text
-true
-true
-2
-```
-
 ## WithMode/SetMode
 Switch between synchronous and asynchronous writing on the fly
 ```go
@@ -230,6 +161,75 @@ telemetry.Info(ulog.DataLog,
 ```json
 {"level":"info","type":"log","message":"async message"}
 {"level":"info","type":"log","message":"sync message"}
+```
+
+## WithStats/SetStats
+Attach a `Stats` instance that collects ulog's own operational counters: sent and dropped entries, batch statistics, circuit breaker state, dedup hits and sampling. The instance is also wired into the async writer, so the counters work in both sync and async modes. By default every `Telemetry` uses the global instance available via `ulog.StatsGet()`. `SetStats(nil)` is a no-op. Expose the counters in Prometheus format with `ulog.StatsHandler(stats)` — this is the intended way to read them.
+```go
+stats1 := ulog.NewStats()
+stats2 := ulog.NewStats()
+// Alternative: expose both instances as Prometheus endpoints
+// http.Handle("/stats1", ulog.StatsHandler(stats1))
+// http.Handle("/stats2", ulog.StatsHandler(stats2))
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithStats(stats1),
+)
+defer telemetry.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetStats(stats2)
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(stats1.SentTotal())
+fmt.Println(stats2.SentTotal())
+```
+**Result:**
+```text
+1
+1
+```
+
+## WithStatsName/SetStatsName
+Register the telemetry's current `Stats` instance in a `StatsRegistry` under a name, so that counters of many telemetries can be exposed together — for example through a single HTTP endpoint with `ulog.StatsRegistryHandler(registry)`. The option registers whichever stats the telemetry already has: pass it after `WithStats()` to register the custom instance, or before it — the registration is then replaced by the later `WithStats()`. An empty name skips registration. A `nil` registry falls back to the global registry. `SetStatsName(reg, "")` unregisters the current name without affecting the stats themselves, and `SetStats()` re-registers the new instance under the existing name, so the registry always exposes live counters.
+```go
+reg := ulog.NewStatsRegistry()
+// Alternative: expose the whole registry as one Prometheus endpoint
+// http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
+coreStats := ulog.NewStats()
+fileStats := ulog.NewStats()
+telemetry := ulog.NewTelemetry(
+    ulog.WithFormat(ulog.FormatJson),
+    ulog.WithStats(coreStats),
+    ulog.WithStatsName(reg, "core"),
+)
+defer telemetry.Close()
+sinkFile, err := ulog.NewSinkFile("logs/app.log",
+    ulog.WithFileStats(fileStats),
+    ulog.WithFileStatsName(reg, "file"),
+)
+if err != nil {
+    log.Fatalf("ulog: cannot open log file: %v", err)
+}
+defer sinkFile.Close()
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "first"),
+)
+telemetry.SetStatsName(reg, "renamed")
+telemetry.Info(ulog.DataLog,
+    ulog.String("message", "second"),
+)
+fmt.Println(reg.Get("core") == nil)
+fmt.Println(reg.Get("renamed") == coreStats)
+fmt.Println(reg.Len())
+```
+**Result:**
+```text
+true
+true
+2
 ```
 
 ## WithTheme/SetTheme

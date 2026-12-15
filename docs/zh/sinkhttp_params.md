@@ -144,26 +144,6 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
-## WithHttpMetrics
-将自定义的 `Metrics` 实例连接到 sink。
-```go
-custom := ulog.NewMetrics()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpMetrics(custom),
-)
-defer sinkHttp.Close()
-```
-
-## WithHttpMetricsName
-在 `MetricsRegistry` 中以指定名称注册 sink。
-```go
-reg := ulog.NewMetricsRegistry()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpMetricsName(reg, "logs-sink"),
-)
-defer sinkHttp.Close()
-```
-
 ## WithHttpRetry
 重试失败的请求，最多 `maxRetries` 次，采用指数退避 `backoff`。
 ```go
@@ -187,6 +167,28 @@ defer sinkHttp.Close()
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpSampleWindow(1*time.Minute),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpStats
+将自定义的 `Stats` 实例连接到 sink。
+```go
+stats := ulog.NewStats()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpStats(stats),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpStatsName
+在 `StatsRegistry` 中以指定名称注册 sink。
+```go
+stats := ulog.NewStats()
+reg := ulog.NewStatsRegistry()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpStats(stats),
+    ulog.WithHttpStatsName(reg, "logs-sink"),
 )
 defer sinkHttp.Close()
 ```

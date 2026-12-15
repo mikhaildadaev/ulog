@@ -56,12 +56,12 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithFileMetrics
-Подключение собственного экземпляра `Metrics` к sink'у.
+## WithFileStats
+Подключение собственного экземпляра `Stats` к sink'у.
 ```go
-custom := ulog.NewMetrics()
+stats := ulog.NewStats()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithFileMetrics(custom),
+    ulog.WithFileStats(stats),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
@@ -69,12 +69,14 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithFileMetricsName
-Регистрация sink'а в `MetricsRegistry` под именем `name`.
+## WithFileStatsName
+Регистрация sink'а в `StatsRegistry` под именем `name`.
 ```go
-reg := ulog.NewMetricsRegistry()
+stats := ulog.NewStats()
+reg := ulog.NewStatsRegistry()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithFileMetricsName(reg, "logs-sink"),
+    ulog.WithFileStats(stats),
+    ulog.WithFileStatsName(reg, "logs-sink"),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)

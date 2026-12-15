@@ -144,26 +144,6 @@ sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
 defer sinkHttp.Close()
 ```
 
-## WithHttpMetrics
-Attaches a custom `Metrics` instance to the sink.
-```go
-custom := ulog.NewMetrics()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpMetrics(custom),
-)
-defer sinkHttp.Close()
-```
-
-## WithHttpMetricsName
-Registers the sink in the `MetricsRegistry` under the given `name`.
-```go
-reg := ulog.NewMetricsRegistry()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpMetricsName(reg, "logs-sink"),
-)
-defer sinkHttp.Close()
-```
-
 ## WithHttpRetry
 Retry failed requests up to `maxRetries` times with exponential `backoff`.
 ```go
@@ -187,6 +167,28 @@ Reset sample counter every `window`.
 ```go
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpSampleWindow(1*time.Minute),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpStats
+Attaches a custom `Stats` instance to the sink.
+```go
+stats := ulog.NewStats()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpStats(stats),
+)
+defer sinkHttp.Close()
+```
+
+## WithHttpStatsName
+Registers the sink in the `StatsRegistry` under the given `name`.
+```go
+stats := ulog.NewStats()
+reg := ulog.NewStatsRegistry()
+sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+    ulog.WithHttpStats(stats),
+    ulog.WithHttpStatsName(reg, "logs-sink"),
 )
 defer sinkHttp.Close()
 ```

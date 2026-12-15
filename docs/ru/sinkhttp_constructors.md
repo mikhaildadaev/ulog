@@ -48,9 +48,9 @@ telemetry.Error(ulog.DataLog,
 | [`WithHttpFormatter(fn)`](/ru/sinkhttp_params#withhttpformatter)                             | Custom formatter function `func(attributes, fields) ([]byte, error)`                   | (JSON format) |
 | [`WithHttpHeader(key, value)`](/ru/sinkhttp_params#withhttpheader)                           | Add custom HTTP header                                                                 |               |
 | [`WithHttpMethod(method)`](/ru/sinkhttp_params#withhttpmethod)                               | HTTP method: `POST`, `PUT`, etc.                                                       | `POST`        |
-| [`WithHttpMetrics(metrics)`](/ru/sinkhttp_params#withhttpmetrics)                            | Attach custom metrics to the sink                                                      | (global)      | 
-| [`WithHttpMetricsName(metricsRegistry, name)`](/ru/sinkhttp_params#withhttpmetricsname)      | Register the sink under a named entry in a metrics registry                            | —             |
 | [`WithHttpRetry(maxRetries, backoff)`](/ru/sinkhttp_params#withhttpretry)                    | Retry failed requests up to `maxRetries` times with exponential `backoff`              | `0, 1s`       |
 | [`WithHttpSampleRate(rate)`](/ru/sinkhttp_params#withhttpsamplerate)                         | Sample 1 out of `rate` messages for non-error levels                                   | `0`           |
 | [`WithHttpSampleWindow(window)`](/ru/sinkhttp_params#withhttpsamplewindow)                   | Reset sample counter every `window`                                                    | `0`           |
+| [`WithHttpStats(stats)`](/ru/sinkhttp_params#withhttpstats)                                  | Attach custom stats to the sink                                                        | (global)      | 
+| [`WithHttpStatsName(statsRegistry, name)`](/ru/sinkhttp_params#withhttpstatsname)            | Register the sink under a named entry in a stats registry                              | —             |
 | [`WithHttpTimeout(timeout)`](/ru/sinkhttp_params#withhttptimeout)                            | HTTP client timeout                                                                    | `10s`         |
