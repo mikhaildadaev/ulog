@@ -56,12 +56,12 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithHttpMetrics
+## WithFileMetrics
 Подключение собственного экземпляра `Metrics` к sink'у.
 ```go
 custom := ulog.NewMetrics()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithHttpMetrics(custom),
+    ulog.WithFileMetrics(custom),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
@@ -69,12 +69,12 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithHttpMetricsName
+## WithFileMetricsName
 Регистрация sink'а в `MetricsRegistry` под именем `name`.
 ```go
 reg := ulog.NewMetricsRegistry()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithHttpMetricsName(reg, "logs-sink"),
+    ulog.WithFileMetricsName(reg, "logs-sink"),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)

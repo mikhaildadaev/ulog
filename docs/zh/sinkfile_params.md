@@ -69,12 +69,12 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithHttpMetrics
+## WithFileMetrics
 将自定义的 `Metrics` 实例连接到 sink。
 ```go
 custom := ulog.NewMetrics()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithHttpMetrics(custom),
+    ulog.WithFileMetrics(custom),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
@@ -82,12 +82,12 @@ if err != nil {
 defer sinkFile.Close()
 ```
 
-## WithHttpMetricsName
+## WithFileMetricsName
 在 `MetricsRegistry` 中以指定名称注册 sink。
 ```go
 reg := ulog.NewMetricsRegistry()
 sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
-    ulog.WithHttpMetricsName(reg, "logs-sink"),
+    ulog.WithFileMetricsName(reg, "logs-sink"),
 )
 if err != nil {
     fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
