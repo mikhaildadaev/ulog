@@ -12,7 +12,7 @@
 // GNU Affero General Public License for more details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// along with this prograsta. If not, see <https://www.gnu.org/licenses/>.
 
 package ulog
 
@@ -34,20 +34,20 @@ import (
 	"time"
 )
 
-func Test_Metrics(t *testing.T) {
+func Test_Stats(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	if m == nil {
-		t.Fatal("NewMetrics() returned nil")
+	sta := NewStats()
+	if sta == nil {
+		t.Fatal("NewStats() returned nil")
 	}
-	if m.StartTime().IsZero() {
+	if sta.StartTime().IsZero() {
 		t.Error("StartTime should be set")
 	}
-	if got := m.batchSizeMin.Load(); got != batchSizeMinInit {
+	if got := sta.batchSizeMin.Load(); got != batchSizeMinInit {
 		t.Errorf("BatchSizeMin = %d, want %d (sentinel)", got, batchSizeMinInit)
 	}
 }
-func Test_Metrics_AtomicMaxInt64(t *testing.T) {
+func Test_Stats_AtomicMaxInt64(t *testing.T) {
 	t.Parallel()
 	var target atomic.Int64
 	target.Store(10)
@@ -61,7 +61,7 @@ func Test_Metrics_AtomicMaxInt64(t *testing.T) {
 		t.Errorf("target = %d, want 20", target.Load())
 	}
 }
-func Test_Metrics_AtomicMaxInt64_MaxValue(t *testing.T) {
+func Test_Stats_AtomicMaxInt64_MaxValue(t *testing.T) {
 	t.Parallel()
 	var target atomic.Int64
 	target.Store(math.MaxInt64)
@@ -69,7 +69,7 @@ func Test_Metrics_AtomicMaxInt64_MaxValue(t *testing.T) {
 		t.Errorf("got %d, want MaxInt64", got)
 	}
 }
-func Test_Metrics_AtomicMinInt64(t *testing.T) {
+func Test_Stats_AtomicMinInt64(t *testing.T) {
 	t.Parallel()
 	var target atomic.Int64
 	target.Store(batchSizeMinInit)
@@ -86,9 +86,9 @@ func Test_Metrics_AtomicMinInt64(t *testing.T) {
 		t.Errorf("target = %d, want 50", target.Load())
 	}
 }
-func Test_Metrics_Concurrent(t *testing.T) {
+func Test_Stats_Concurrent(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
+	sta := NewStats()
 	var wg sync.WaitGroup
 	const workers = 32
 	const iterations = 1000
@@ -97,15 +97,15 @@ func Test_Metrics_Concurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < iterations; j++ {
-				m.sentTotal.Add(1)
-				m.failedTotal.Add(1)
-				m.asyncDroppedTotal.Add(1)
-				_ = m.Snapshot()
+				sta.sentTotal.Add(1)
+				sta.failedTotal.Add(1)
+				sta.asyncDroppedTotal.Add(1)
+				_ = sta.Snapshot()
 			}
 		}()
 	}
 	wg.Wait()
-	snap := m.Snapshot()
+	snap := sta.Snapshot()
 	want := int64(workers * iterations)
 	if snap.SentTotal != want {
 		t.Errorf("SentTotal = %d, want %d", snap.SentTotal, want)
@@ -117,24 +117,24 @@ func Test_Metrics_Concurrent(t *testing.T) {
 		t.Errorf("AsyncDroppedTotal = %d, want %d", snap.AsyncDroppedTotal, want)
 	}
 }
-func Test_Metrics_Default(t *testing.T) {
+func Test_Stats_Default(t *testing.T) {
 	t.Parallel()
-	m := DefaultMetrics()
+	m := DefaultStats()
 	if m == nil {
-		t.Fatal("DefaultMetrics() returned nil")
+		t.Fatal("DefaultStats() returned nil")
 	}
-	if m != defaultMetrics {
-		t.Error("DefaultMetrics() should return defaultMetrics")
+	if m != defaultStats {
+		t.Error("DefaultStats() should return defaultStats")
 	}
 }
-func Test_Metrics_Handler(t *testing.T) {
+func Test_Stats_Handler(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	m.sentTotal.Store(999)
-	m.circuitState.Store(1)
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	sta := NewStats()
+	sta.sentTotal.Store(999)
+	sta.circuitState.Store(1)
+	req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec := httptest.NewRecorder()
-	MetricsHandler(m).ServeHTTP(rec, req)
+	StatsHandler(sta).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
@@ -147,16 +147,16 @@ func Test_Metrics_Handler(t *testing.T) {
 	}
 	out := rec.Body.String()
 	if !strings.Contains(out, "ulog_sent_total 999\n") {
-		t.Errorf("body did not reflect injected metrics: %s", out)
+		t.Errorf("body did not reflect injected stats: %s", out)
 	}
 	if !strings.Contains(out, "ulog_circuit_state 1\n") {
 		t.Errorf("body missing injected circuit_state: %s", out)
 	}
 }
-func Test_Metrics_Handler_Concurrent(t *testing.T) {
+func Test_Stats_Handler_Concurrent(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	m.sentTotal.Store(42)
+	sta := NewStats()
+	sta.sentTotal.Store(42)
 	var wg sync.WaitGroup
 	var failures atomic.Int32
 	const workers = 16
@@ -165,9 +165,9 @@ func Test_Metrics_Handler_Concurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 50; j++ {
-				req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+				req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 				rec := httptest.NewRecorder()
-				MetricsHandler(m).ServeHTTP(rec, req)
+				StatsHandler(sta).ServeHTTP(rec, req)
 				if !strings.Contains(rec.Body.String(), "ulog_sent_total") {
 					failures.Add(1)
 					return
@@ -180,12 +180,12 @@ func Test_Metrics_Handler_Concurrent(t *testing.T) {
 		t.Errorf("%d goroutines failed to find ulog_sent_total", n)
 	}
 }
-func Test_Metrics_Handler_Custom(t *testing.T) {
+func Test_Stats_Handler_Custom(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	sta := NewStats()
+	req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec := httptest.NewRecorder()
-	MetricsHandler(m).ServeHTTP(rec, req)
+	StatsHandler(sta).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
@@ -193,11 +193,11 @@ func Test_Metrics_Handler_Custom(t *testing.T) {
 		t.Errorf("body missing ulog_sent_total, got %q", rec.Body.String())
 	}
 }
-func Test_Metrics_Handler_Default(t *testing.T) {
+func Test_Stats_Handler_Default(t *testing.T) {
 	t.Parallel()
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec := httptest.NewRecorder()
-	MetricsHandler(nil).ServeHTTP(rec, req)
+	StatsHandler(nil).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
@@ -208,18 +208,18 @@ func Test_Metrics_Handler_Default(t *testing.T) {
 		t.Error("body is empty")
 	}
 }
-func Test_Metrics_Handler_Isolation(t *testing.T) {
+func Test_Stats_Handler_Isolation(t *testing.T) {
 	t.Parallel()
-	m1 := NewMetrics()
-	m2 := NewMetrics()
-	m1.sentTotal.Store(111)
-	m2.sentTotal.Store(222)
-	req1 := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	sta1 := NewStats()
+	sta2 := NewStats()
+	sta1.sentTotal.Store(111)
+	sta2.sentTotal.Store(222)
+	req1 := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec1 := httptest.NewRecorder()
-	MetricsHandler(m1).ServeHTTP(rec1, req1)
-	req2 := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	StatsHandler(sta1).ServeHTTP(rec1, req1)
+	req2 := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec2 := httptest.NewRecorder()
-	MetricsHandler(m2).ServeHTTP(rec2, req2)
+	StatsHandler(sta2).ServeHTTP(rec2, req2)
 	if !strings.Contains(rec1.Body.String(), "ulog_sent_total 111\n") {
 		t.Errorf("m1 output wrong: %s", rec1.Body.String())
 	}
@@ -227,7 +227,7 @@ func Test_Metrics_Handler_Isolation(t *testing.T) {
 		t.Errorf("m2 output wrong: %s", rec2.Body.String())
 	}
 }
-func Test_Metrics_Isolation(t *testing.T) {
+func Test_Stats_Isolation(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
 	requests1 := 0
@@ -246,17 +246,17 @@ func Test_Metrics_Isolation(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server2.Close()
-	m1 := NewMetrics()
-	m2 := NewMetrics()
+	sta1 := NewStats()
+	sta2 := NewStats()
 	sink1 := NewSinkHttp(server1.URL,
-		WithHttpMetrics(m1),
+		WithHttpStats(sta1),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
 	)
 	defer sink1.Close()
 	sink2 := NewSinkHttp(server2.URL,
-		WithHttpMetrics(m2),
+		WithHttpStats(sta2),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
@@ -268,11 +268,11 @@ func Test_Metrics_Isolation(t *testing.T) {
 		sink1.WriteWithAttributes(attrs, fields)
 	}
 	sink2.WriteWithAttributes(attrs, fields)
-	if got := m1.sentTotal.Load(); got != 3 {
-		t.Errorf("m1.SentTotal = %d, want 3", got)
+	if got := sta1.sentTotal.Load(); got != 3 {
+		t.Errorf("sta1.SentTotal = %d, want 3", got)
 	}
-	if got := m2.sentTotal.Load(); got != 1 {
-		t.Errorf("m2.SentTotal = %d, want 1", got)
+	if got := sta2.sentTotal.Load(); got != 1 {
+		t.Errorf("sta2.SentTotal = %d, want 1", got)
 	}
 	mu.Lock()
 	defer mu.Unlock()
@@ -283,7 +283,7 @@ func Test_Metrics_Isolation(t *testing.T) {
 		t.Errorf("server2 got %d requests, want 1", requests2)
 	}
 }
-func Test_Metrics_OTLP_GrafanaCloud(t *testing.T) {
+func Test_Stats_OTLP_GrafanaCloud(t *testing.T) {
 	endPoint := strings.TrimRight(os.Getenv("GRAFANA_ENDPOINT"), "/")
 	token := os.Getenv("GRAFANA_TOKEN")
 	apiEndPoint := strings.TrimRight(os.Getenv("GRAFANA_API_ENDPOINT"), "/")
@@ -304,15 +304,15 @@ func Test_Metrics_OTLP_GrafanaCloud(t *testing.T) {
 	if probe.StatusCode == http.StatusForbidden {
 		t.Skip("gateway geo-restricted — skipping whole test")
 	}
-	m := NewMetrics()
+	sta := NewStats()
 	sinksOTLP := NewSinksOTLP(
 		endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
-		WithHttpMetrics(m),
+		WithHttpStats(sta),
 		WithHttpDisabledBatch(),
 	)
 	defer sinksOTLP.Close()
-	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
+	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Stats, sinksOTLP.Traces)
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, teeSink),
 		WithFormat(FormatJson),
@@ -330,7 +330,7 @@ func Test_Metrics_OTLP_GrafanaCloud(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	snap := m.Snapshot()
+	snap := sta.Snapshot()
 	if snap.FailedTotal != 0 {
 		t.Errorf("FailedTotal = %d, want 0 — gateway rejected the record", snap.FailedTotal)
 	}
@@ -411,34 +411,34 @@ func Test_Metrics_OTLP_GrafanaCloud(t *testing.T) {
 		return strings.Contains(out, name) && strings.Contains(out, "42.5")
 	})
 }
-func Test_Metrics_Reset(t *testing.T) {
+func Test_Stats_Reset(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	m.asyncDroppedTotal.Store(1)
-	m.failedTotal.Store(2)
-	m.rateLimitedTotal.Store(3)
-	m.retriedTotal.Store(4)
-	m.sentBytes.Store(5)
-	m.sentTotal.Store(6)
-	m.batchBufferSize.Store(7)
-	m.batchFlushesTotal.Store(8)
-	m.batchMergeFailedTotal.Store(9)
-	m.batchSizeMax.Store(10)
-	m.batchSizeMin.Store(11)
-	m.batchSizeTotal.Store(12)
-	m.circuitBlockedTotal.Store(13)
-	m.circuitClosesTotal.Store(14)
-	m.circuitOpensTotal.Store(15)
-	m.circuitState.Store(16)
-	m.dedupCacheSize.Store(17)
-	m.dedupEvictionsTotal.Store(18)
-	m.dedupHitsTotal.Store(19)
-	m.dedupMissesTotal.Store(20)
-	m.filteredDataTotal.Store(21)
-	m.sampledOutTotal.Store(22)
-	m.sampledTotal.Store(23)
-	m.reset()
-	snap := m.Snapshot()
+	sta := NewStats()
+	sta.asyncDroppedTotal.Store(1)
+	sta.failedTotal.Store(2)
+	sta.rateLimitedTotal.Store(3)
+	sta.retriedTotal.Store(4)
+	sta.sentBytes.Store(5)
+	sta.sentTotal.Store(6)
+	sta.batchBufferSize.Store(7)
+	sta.batchFlushesTotal.Store(8)
+	sta.batchMergeFailedTotal.Store(9)
+	sta.batchSizeMax.Store(10)
+	sta.batchSizeMin.Store(11)
+	sta.batchSizeTotal.Store(12)
+	sta.circuitBlockedTotal.Store(13)
+	sta.circuitClosesTotal.Store(14)
+	sta.circuitOpensTotal.Store(15)
+	sta.circuitState.Store(16)
+	sta.dedupCacheSize.Store(17)
+	sta.dedupEvictionsTotal.Store(18)
+	sta.dedupHitsTotal.Store(19)
+	sta.dedupMissesTotal.Store(20)
+	sta.filteredDataTotal.Store(21)
+	sta.sampledOutTotal.Store(22)
+	sta.sampledTotal.Store(23)
+	sta.reset()
+	snap := sta.Snapshot()
 	checks := []struct {
 		name string
 		got  int64
@@ -471,17 +471,17 @@ func Test_Metrics_Reset(t *testing.T) {
 			t.Errorf("%s = %d, want 0", c.name, c.got)
 		}
 	}
-	if got := m.batchSizeMin.Load(); got != batchSizeMinInit {
+	if got := sta.batchSizeMin.Load(); got != batchSizeMinInit {
 		t.Errorf("BatchSizeMin = %d, want sentinel %d", got, batchSizeMinInit)
 	}
 }
-func Test_Metrics_ResetStartTime(t *testing.T) {
+func Test_Stats_ResetStartTime(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
+	sta := NewStats()
 	old := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
-	m.startTime.Store(old.UnixNano())
-	m.resetStartTime()
-	got := m.StartTime()
+	sta.startTime.Store(old.UnixNano())
+	sta.resetStartTime()
+	got := sta.StartTime()
 	if got.IsZero() {
 		t.Fatal("StartTime is zero after ResetStartTime")
 	}
@@ -492,35 +492,35 @@ func Test_Metrics_ResetStartTime(t *testing.T) {
 		t.Errorf("StartTime looks wrong: %v", got)
 	}
 }
-func Test_Metrics_Snapshot(t *testing.T) {
+func Test_Stats_Snapshot(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	m.asyncDroppedTotal.Store(1)
-	m.failedTotal.Store(2)
-	m.rateLimitedTotal.Store(3)
-	m.retriedTotal.Store(4)
-	m.sentBytes.Store(5)
-	m.sentTotal.Store(6)
-	m.batchBufferSize.Store(7)
-	m.batchFlushesTotal.Store(8)
-	m.batchMergeFailedTotal.Store(9)
-	m.batchSizeMax.Store(10)
-	m.batchSizeMin.Store(11)
-	m.batchSizeTotal.Store(12)
-	m.circuitBlockedTotal.Store(13)
-	m.circuitClosesTotal.Store(14)
-	m.circuitOpensTotal.Store(15)
-	m.circuitState.Store(16)
-	m.dedupCacheSize.Store(17)
-	m.dedupEvictionsTotal.Store(18)
-	m.dedupHitsTotal.Store(19)
-	m.dedupMissesTotal.Store(20)
-	m.filteredDataTotal.Store(21)
-	m.sampledOutTotal.Store(22)
-	m.sampledTotal.Store(23)
-	start := m.StartTime()
-	snap := m.Snapshot()
-	want := MetricsSnapshot{
+	sta := NewStats()
+	sta.asyncDroppedTotal.Store(1)
+	sta.failedTotal.Store(2)
+	sta.rateLimitedTotal.Store(3)
+	sta.retriedTotal.Store(4)
+	sta.sentBytes.Store(5)
+	sta.sentTotal.Store(6)
+	sta.batchBufferSize.Store(7)
+	sta.batchFlushesTotal.Store(8)
+	sta.batchMergeFailedTotal.Store(9)
+	sta.batchSizeMax.Store(10)
+	sta.batchSizeMin.Store(11)
+	sta.batchSizeTotal.Store(12)
+	sta.circuitBlockedTotal.Store(13)
+	sta.circuitClosesTotal.Store(14)
+	sta.circuitOpensTotal.Store(15)
+	sta.circuitState.Store(16)
+	sta.dedupCacheSize.Store(17)
+	sta.dedupEvictionsTotal.Store(18)
+	sta.dedupHitsTotal.Store(19)
+	sta.dedupMissesTotal.Store(20)
+	sta.filteredDataTotal.Store(21)
+	sta.sampledOutTotal.Store(22)
+	sta.sampledTotal.Store(23)
+	start := sta.StartTime()
+	snap := sta.Snapshot()
+	want := StatsSnapshot{
 		AsyncDroppedTotal:     1,
 		FailedTotal:           2,
 		RateLimitedTotal:      3,
@@ -553,34 +553,34 @@ func Test_Metrics_Snapshot(t *testing.T) {
 		t.Errorf("Snapshot mismatch:\n got: %+v\nwant: %+v", snap, want)
 	}
 }
-func Test_Metrics_Write_AllNames(t *testing.T) {
+func Test_Stats_Write_AllNames(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	m.asyncDroppedTotal.Store(1)
-	m.failedTotal.Store(2)
-	m.rateLimitedTotal.Store(3)
-	m.retriedTotal.Store(4)
-	m.sentBytes.Store(5)
-	m.sentTotal.Store(6)
-	m.batchBufferSize.Store(7)
-	m.batchFlushesTotal.Store(8)
-	m.batchMergeFailedTotal.Store(9)
-	m.batchSizeMax.Store(10)
-	m.batchSizeMin.Store(11)
-	m.batchSizeTotal.Store(12)
-	m.circuitBlockedTotal.Store(13)
-	m.circuitClosesTotal.Store(14)
-	m.circuitOpensTotal.Store(15)
-	m.circuitState.Store(16)
-	m.dedupCacheSize.Store(17)
-	m.dedupEvictionsTotal.Store(18)
-	m.dedupHitsTotal.Store(19)
-	m.dedupMissesTotal.Store(20)
-	m.filteredDataTotal.Store(21)
-	m.sampledOutTotal.Store(22)
-	m.sampledTotal.Store(23)
+	sta := NewStats()
+	sta.asyncDroppedTotal.Store(1)
+	sta.failedTotal.Store(2)
+	sta.rateLimitedTotal.Store(3)
+	sta.retriedTotal.Store(4)
+	sta.sentBytes.Store(5)
+	sta.sentTotal.Store(6)
+	sta.batchBufferSize.Store(7)
+	sta.batchFlushesTotal.Store(8)
+	sta.batchMergeFailedTotal.Store(9)
+	sta.batchSizeMax.Store(10)
+	sta.batchSizeMin.Store(11)
+	sta.batchSizeTotal.Store(12)
+	sta.circuitBlockedTotal.Store(13)
+	sta.circuitClosesTotal.Store(14)
+	sta.circuitOpensTotal.Store(15)
+	sta.circuitState.Store(16)
+	sta.dedupCacheSize.Store(17)
+	sta.dedupEvictionsTotal.Store(18)
+	sta.dedupHitsTotal.Store(19)
+	sta.dedupMissesTotal.Store(20)
+	sta.filteredDataTotal.Store(21)
+	sta.sampledOutTotal.Store(22)
+	sta.sampledTotal.Store(23)
 	var sb strings.Builder
-	m.Write(&sb)
+	sta.Write(&sb)
 	out := sb.String()
 	checks := []struct {
 		name string
@@ -629,11 +629,11 @@ func Test_Metrics_Write_AllNames(t *testing.T) {
 		t.Error("missing TYPE gauge for ulog_circuit_state")
 	}
 }
-func Test_Metrics_Write_BatchSizeMinSentinel(t *testing.T) {
+func Test_Stats_Write_BatchSizeMinSentinel(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
+	sta := NewStats()
 	var sb strings.Builder
-	m.Write(&sb)
+	sta.Write(&sb)
 	out := sb.String()
 	sentinel := strconv.FormatInt(batchSizeMinInit, 10)
 	if strings.Contains(out, "ulog_batch_size_min "+sentinel) {
@@ -643,19 +643,19 @@ func Test_Metrics_Write_BatchSizeMinSentinel(t *testing.T) {
 		t.Errorf("expected ulog_batch_size_min to be 0 when uninitialized; output:\n%s", out)
 	}
 }
-func Test_Metrics_Write_BatchSizeMinRealValue(t *testing.T) {
+func Test_Stats_Write_BatchSizeMinRealValue(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	m.batchSizeMin.Store(42)
+	sta := NewStats()
+	sta.batchSizeMin.Store(42)
 	var sb strings.Builder
-	m.Write(&sb)
+	sta.Write(&sb)
 	if !strings.Contains(sb.String(), "ulog_batch_size_min 42\n") {
 		t.Errorf("expected ulog_batch_size_min 42; output:\n%s", sb.String())
 	}
 }
-func Test_MetricsRegistry_Concurrent(t *testing.T) {
+func Test_StatsRegistry_Concurrent(t *testing.T) {
 	t.Parallel()
-	r := NewMetricsRegistry()
+	reg := NewStatsRegistry()
 	var wg sync.WaitGroup
 	const workers = 16
 	for i := 0; i < workers; i++ {
@@ -664,39 +664,39 @@ func Test_MetricsRegistry_Concurrent(t *testing.T) {
 			defer wg.Done()
 			for j := 0; j < 100; j++ {
 				name := "sink" + strconv.Itoa(id)
-				m := NewMetrics()
-				m.sentTotal.Store(int64(j))
-				r.Register(name, m)
-				_ = r.Len()
-				_ = r.Get(name)
-				r.Unregister(name)
+				sta := NewStats()
+				sta.sentTotal.Store(int64(j))
+				reg.Register(name, sta)
+				_ = reg.Len()
+				_ = reg.Get(name)
+				reg.Unregister(name)
 			}
 		}(i)
 	}
 	wg.Wait()
-	if r.Len() != 0 {
-		t.Errorf("Len = %d, want 0 after all unregister", r.Len())
+	if reg.Len() != 0 {
+		t.Errorf("Len = %d, want 0 after all unregister", reg.Len())
 	}
 }
-func Test_MetricsRegistry_Default(t *testing.T) {
+func Test_StatsRegistry_Default(t *testing.T) {
 	t.Parallel()
-	r := DefaultMetricsRegistry()
+	r := DefaultStatsRegistry()
 	if r == nil {
-		t.Fatal("DefaultMetricsRegistry() returned nil")
+		t.Fatal("DefaultStatsRegistry() returned nil")
 	}
-	if r != defaultMetricsRegistry {
-		t.Error("DefaultMetricsRegistry() should return defaultMetricsRegistry")
+	if r != defaultStatsRegistry {
+		t.Error("DefaultStatsRegistry() should return defaultStatsRegistry")
 	}
 }
-func Test_MetricsRegistry_Handler(t *testing.T) {
+func Test_StatsRegistry_Handler(t *testing.T) {
 	t.Parallel()
-	r := NewMetricsRegistry()
-	m := NewMetrics()
-	m.sentTotal.Store(42)
-	r.Register("test", m)
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	reg := NewStatsRegistry()
+	sta := NewStats()
+	sta.sentTotal.Store(42)
+	reg.Register("test", sta)
+	req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec := httptest.NewRecorder()
-	MetricsRegistryHandler(r).ServeHTTP(rec, req)
+	StatsRegistryHandler(reg).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("status = %d, want 200", rec.Code)
 	}
@@ -710,12 +710,12 @@ func Test_MetricsRegistry_Handler(t *testing.T) {
 		t.Error("missing TYPE header")
 	}
 }
-func Test_MetricsRegistry_Handler_Concurrent(t *testing.T) {
+func Test_StatsRegistry_Handler_Concurrent(t *testing.T) {
 	t.Parallel()
-	r := NewMetricsRegistry()
-	m := NewMetrics()
-	m.sentTotal.Store(42)
-	r.Register("base", m)
+	reg := NewStatsRegistry()
+	sta := NewStats()
+	sta.sentTotal.Store(42)
+	reg.Register("base", sta)
 	var wg sync.WaitGroup
 	var failures atomic.Int32
 	const workers = 16
@@ -724,9 +724,9 @@ func Test_MetricsRegistry_Handler_Concurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 50; j++ {
-				req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+				req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 				rec := httptest.NewRecorder()
-				MetricsRegistryHandler(r).ServeHTTP(rec, req)
+				StatsRegistryHandler(reg).ServeHTTP(rec, req)
 				if !strings.Contains(rec.Body.String(), `ulog_sent_total{sink="base"}`) {
 					failures.Add(1)
 					return
@@ -740,10 +740,10 @@ func Test_MetricsRegistry_Handler_Concurrent(t *testing.T) {
 			defer wg.Done()
 			name := "churn" + strconv.Itoa(id)
 			for j := 0; j < 50; j++ {
-				nm := NewMetrics()
-				nm.sentTotal.Store(int64(j))
-				r.Register(name, nm)
-				r.Unregister(name)
+				nsta := NewStats()
+				nsta.sentTotal.Store(int64(j))
+				reg.Register(name, nsta)
+				reg.Unregister(name)
 			}
 		}(i)
 	}
@@ -751,19 +751,19 @@ func Test_MetricsRegistry_Handler_Concurrent(t *testing.T) {
 	if n := failures.Load(); n != 0 {
 		t.Errorf("%d goroutines failed to find base series", n)
 	}
-	if got := r.Get("base"); got != m {
+	if got := reg.Get("base"); got != sta {
 		t.Error("base series was corrupted by concurrent churn")
 	}
-	if r.Len() != 1 {
-		t.Errorf("Len = %d, want 1 after churn", r.Len())
+	if reg.Len() != 1 {
+		t.Errorf("Len = %d, want 1 after churn", reg.Len())
 	}
 }
-func Test_MetricsRegistry_Handler_Custom(t *testing.T) {
+func Test_StatsRegistry_Handler_Custom(t *testing.T) {
 	t.Parallel()
-	r := NewMetricsRegistry()
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	reg := NewStatsRegistry()
+	req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec := httptest.NewRecorder()
-	MetricsRegistryHandler(r).ServeHTTP(rec, req)
+	StatsRegistryHandler(reg).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
@@ -774,11 +774,11 @@ func Test_MetricsRegistry_Handler_Custom(t *testing.T) {
 		t.Errorf("body should be empty for empty registry, got %q", rec.Body.String())
 	}
 }
-func Test_MetricsRegistry_HandlerDefault(t *testing.T) {
+func Test_StatsRegistry_HandlerDefault(t *testing.T) {
 	t.Parallel()
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	rec := httptest.NewRecorder()
-	MetricsRegistryHandler(nil).ServeHTTP(rec, req)
+	StatsRegistryHandler(nil).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("status = %d, want 200", rec.Code)
 	}
@@ -786,36 +786,36 @@ func Test_MetricsRegistry_HandlerDefault(t *testing.T) {
 		t.Errorf("Content-Type = %q, want Prometheus text format", ct)
 	}
 }
-func Test_MetricsRegistry_Register(t *testing.T) {
+func Test_StatsRegistry_Register(t *testing.T) {
 	t.Parallel()
-	r := NewMetricsRegistry()
-	m1 := NewMetrics()
-	m2 := NewMetrics()
-	r.Register("a", m1)
-	r.Register("b", m2)
-	if r.Len() != 2 {
-		t.Errorf("Len = %d, want 2", r.Len())
+	reg := NewStatsRegistry()
+	sta1 := NewStats()
+	sta2 := NewStats()
+	reg.Register("a", sta1)
+	reg.Register("b", sta2)
+	if reg.Len() != 2 {
+		t.Errorf("Len = %d, want 2", reg.Len())
 	}
-	if r.Get("a") != m1 {
-		t.Error("Get(a) != m1")
+	if reg.Get("a") != sta1 {
+		t.Error("Get(a) != sta1")
 	}
-	r.Unregister("a")
-	if r.Len() != 1 {
-		t.Errorf("Len = %d, want 1", r.Len())
+	reg.Unregister("a")
+	if reg.Len() != 1 {
+		t.Errorf("Len = %d, want 1", reg.Len())
 	}
-	if r.Get("a") != nil {
+	if reg.Get("a") != nil {
 		t.Error("Get(a) should be nil")
 	}
 }
-func Test_MetricsRegistry_SinkFile(t *testing.T) {
+func Test_StatsRegistry_SinkFile(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	m := NewMetrics()
-	reg := NewMetricsRegistry()
+	sta := NewStats()
+	reg := NewStatsRegistry()
 	sink, err := NewSinkFile(
 		filepath.Join(dir, "test.log"),
-		WithFileMetrics(m),
-		WithFileMetricsName(reg, "file"),
+		WithFileStats(sta),
+		WithFileStatsName(reg, "file"),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -824,27 +824,27 @@ func Test_MetricsRegistry_SinkFile(t *testing.T) {
 	if reg.Len() != 1 {
 		t.Errorf("registry.Len = %d, want 1", reg.Len())
 	}
-	if reg.Get("file") != m {
-		t.Error("registry.Get(file) != m")
+	if reg.Get("file") != sta {
+		t.Error("registry.Get(file) != sta")
 	}
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
 	sink.WriteWithAttributes(attrs, fields)
-	if m.SentTotal() != 1 {
-		t.Errorf("SentTotal = %d, want 1", m.SentTotal())
+	if sta.SentTotal() != 1 {
+		t.Errorf("SentTotal = %d, want 1", sta.SentTotal())
 	}
 }
-func Test_MetricsRegistry_SinkHttp(t *testing.T) {
+func Test_StatsRegistry_SinkHttp(t *testing.T) {
 	t.Parallel()
-	m := NewMetrics()
-	reg := NewMetricsRegistry()
+	sta := NewStats()
+	reg := NewStatsRegistry()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer srv.Close()
 	sink := NewSinkHttp(srv.URL,
-		WithHttpMetrics(m),
-		WithHttpMetricsName(reg, "test"),
+		WithHttpStats(sta),
+		WithHttpStatsName(reg, "test"),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
@@ -853,27 +853,27 @@ func Test_MetricsRegistry_SinkHttp(t *testing.T) {
 	if reg.Len() != 1 {
 		t.Errorf("registry.Len = %d, want 1", reg.Len())
 	}
-	if reg.Get("test") != m {
-		t.Error("registry.Get(test) != m")
+	if reg.Get("test") != sta {
+		t.Error("registry.Get(test) != sta")
 	}
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
 	sink.WriteWithAttributes(attrs, fields)
-	if m.SentTotal() != 1 {
-		t.Errorf("SentTotal = %d, want 1", m.SentTotal())
+	if sta.SentTotal() != 1 {
+		t.Errorf("SentTotal = %d, want 1", sta.SentTotal())
 	}
 }
-func Test_MetricsRegistry_Write(t *testing.T) {
+func Test_StatsRegistry_Write(t *testing.T) {
 	t.Parallel()
-	r := NewMetricsRegistry()
-	m1 := NewMetrics()
-	m1.sentTotal.Store(100)
-	m2 := NewMetrics()
-	m2.sentTotal.Store(200)
-	r.Register("discord", m1)
-	r.Register("slack", m2)
+	reg := NewStatsRegistry()
+	sta1 := NewStats()
+	sta1.sentTotal.Store(100)
+	sta2 := NewStats()
+	sta2.sentTotal.Store(200)
+	reg.Register("discord", sta1)
+	reg.Register("slack", sta2)
 	var sb strings.Builder
-	r.Write(&sb)
+	reg.Write(&sb)
 	out := sb.String()
 	if !strings.Contains(out, `ulog_sent_total{sink="discord"} 100`) {
 		t.Errorf("missing discord series: %s", out)

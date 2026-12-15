@@ -24,27 +24,27 @@ import (
 	"testing"
 )
 
-func Benchmark_Metrics_Handler(b *testing.B) {
-	m := NewMetrics()
+func Benchmark_Stats_Handler(b *testing.B) {
+	m := NewStats()
 	m.sentTotal.Store(12345)
-	handler := MetricsHandler(m)
-	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
+	handler := StatsHandler(m)
+	req := httptest.NewRequest(http.MethodGet, "/stats", nil)
 	b.ReportAllocs()
 	for b.Loop() {
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
 	}
 }
-func Benchmark_Metrics_Snapshot(b *testing.B) {
-	m := NewMetrics()
+func Benchmark_Stats_Snapshot(b *testing.B) {
+	m := NewStats()
 	m.sentTotal.Store(12345)
 	b.ReportAllocs()
 	for b.Loop() {
 		_ = m.Snapshot()
 	}
 }
-func Benchmark_Metrics_Snapshot_Parallel(b *testing.B) {
-	m := NewMetrics()
+func Benchmark_Stats_Snapshot_Parallel(b *testing.B) {
+	m := NewStats()
 	m.sentTotal.Store(12345)
 	b.ReportAllocs()
 	b.RunParallel(func(pb *testing.PB) {
@@ -53,8 +53,8 @@ func Benchmark_Metrics_Snapshot_Parallel(b *testing.B) {
 		}
 	})
 }
-func Benchmark_Metrics_Write(b *testing.B) {
-	m := NewMetrics()
+func Benchmark_Stats_Write(b *testing.B) {
+	m := NewStats()
 	m.sentTotal.Store(12345)
 	m.failedTotal.Store(67)
 	m.circuitState.Store(1)
@@ -64,8 +64,8 @@ func Benchmark_Metrics_Write(b *testing.B) {
 		m.Write(&sb)
 	}
 }
-func Benchmark_Metrics_Write_Discard(b *testing.B) {
-	m := NewMetrics()
+func Benchmark_Stats_Write_Discard(b *testing.B) {
+	m := NewStats()
 	m.sentTotal.Store(12345)
 	b.ReportAllocs()
 	for b.Loop() {
