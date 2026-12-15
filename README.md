@@ -161,17 +161,17 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 >
 > *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 
-## Metrics
+## Stats
 > **Info**
 >
-> Ulog instruments itself: delivery, batching, circuit breaker, deduplication, sampling and async drops are counted internally and exposed in Prometheus text format via `MetricsHandler` / `MetricsRegistryHandler`.
+> Ulog instruments itself: delivery, batching, circuit breaker, deduplication, sampling and async drops are counted internally and exposed in Prometheus text format via `StatsHandler` / `StatsRegistryHandler`.
 
 ### Self-monitoring model
 - **Core** (`Telemetry`, `asyncWriter`) — counts async buffer drops (`ulog_async_dropped_total`).
 - **SinkHttp** — delivery: sent/failed/retried, batching, circuit breaker, dedup, filtering, sampling.
 - **SinkFile** — file writes: sent/failed, bytes written.
 
-By default all layers share one internal `Metrics` object — the aggregate view. For per-layer statistics, create separate `Metrics` explicitly.
+By default all layers share one internal `Stats` object — the aggregate view. For per-layer statistics, create separate `Stats` explicitly.
 
 ## Usage
 ```go
@@ -188,30 +188,30 @@ func main() {
     ctx := context.Background()
     ctx = context.WithValue(ctx, "node_id", "123-abc")
     ctx = context.WithValue(ctx, "trace_id", "abc-123")
-    coreMetrics := ulog.NewMetrics()
-    fileMetrics := ulog.NewMetrics()
-    httpMetrics := ulog.NewMetrics()
-    appReg := ulog.NewMetricsRegistry()
-    http.Handle("/appMetrics", ulog.MetricsRegistryHandler(appReg))
+    coreStats := ulog.NewStats()
+    fileStats := ulog.NewStats()
+    httpStats := ulog.NewStats()
+    appReg := ulog.NewStatsRegistry()
+    http.Handle("/appStats", ulog.StatsRegistryHandler(appReg))
     sinkFile, err := ulog.NewSinkFile("logs/app.log",
-        ulog.WithFileMetrics(fileMetrics),
-        ulog.WithFileMetricsName(appReg, "file"),
+        ulog.WithFileStats(fileStats),
+        ulog.WithFileStatsName(appReg, "file"),
     )
     if err != nil {
         log.Fatalf("ulog: cannot open log file: %v", err)
     }
     defer sinkFile.Close()
     sinkHttp := ulog.NewSinkHttp("https://collector.example.com/logs",
-        ulog.WithHttpMetrics(httpMetrics),
-        ulog.WithHttpMetricsName(appReg, "http"),
+        ulog.WithHttpStats(httpStats),
+        ulog.WithHttpStatsName(appReg, "http"),
         ulog.WithHttpBatch(100, 5*time.Second),
         ulog.WithHttpFilterData(ulog.DataLog),
     )
     defer sinkHttp.Close()
     telemetryAsync := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatJson),
-        ulog.WithMetrics(coreMetrics),
-        ulog.WithMetricsName(appReg, "core"),
+        ulog.WithStats(coreStats),
+        ulog.WithStatsName(appReg, "core"),
         ulog.WithMode(ulog.ModeAsync, os.Stdout, 10000),
     )
     defer telemetryAsync.Close()
@@ -270,7 +270,7 @@ func main() {
     telemetryLog := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
     telemetryLog.Print("error from standard logger")
     go func() {
-        log.Println("listening on :8080 (appMetrics, /metrics)")
+        log.Println("listening on :8080 (appStats, /stats)")
         if err := http.ListenAndServe(":8080", nil); err != nil {
             log.Printf("http server: %v", err)
         }
