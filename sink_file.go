@@ -193,7 +193,7 @@ func (sinkFile *SinkFile) Flush() error {
 func (sinkFile *SinkFile) Write(p []byte) (int, error) {
 	return sinkFile.writeData(p)
 }
-func (sinkFile *SinkFile) WriteWithAttributes(attributes writeAttributes, fields []Field) (int, error) {
+func (sinkFile *SinkFile) WriteWithAttributes(attributes WriteAttributes, fields []Field) (int, error) {
 	bufData := dataPool.Get().(*bytes.Buffer)
 	bufData.Reset()
 	defer dataPool.Put(bufData)

@@ -128,7 +128,7 @@ func (teeSink *TeeSink) Write(p []byte) (n int, err error) {
 	}
 	return len(p), nil
 }
-func (teeSink *TeeSink) WriteWithAttributes(attributes writeAttributes, fields []Field) (n int, err error) {
+func (teeSink *TeeSink) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	writers := teeSink.snapshot()
 	if len(writers) == 0 {
 		return 0, nil

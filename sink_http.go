@@ -61,7 +61,7 @@ type SinkHttp struct {
 	endPoint                     string
 	filterData                   TypeData
 	filterLevel                  TypeLevel
-	formatter                    func(attributes writeAttributes, fields []Field) ([]byte, error)
+	formatter                    func(attributes WriteAttributes, fields []Field) ([]byte, error)
 	headers                      map[string]string
 	method                       string
 	mutex                        sync.Mutex
@@ -252,7 +252,7 @@ func WithHttpFilterLevel(level TypeLevel) httpParams {
 		sinkHttp.filterLevel = level
 	}
 }
-func WithHttpFormatter(formatter func(attributes writeAttributes, fields []Field) ([]byte, error)) httpParams {
+func WithHttpFormatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) httpParams {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.formatter = formatter
 	}
@@ -360,7 +360,7 @@ func (sinkHttp *SinkHttp) Close() error {
 func (sinkHttp *SinkHttp) Write(p []byte) (n int, err error) {
 	return sinkHttp.sendWithRetry(p)
 }
-func (sinkHttp *SinkHttp) WriteWithAttributes(attributes writeAttributes, fields []Field) (n int, err error) {
+func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkHttp.filterLevel {
 		return 0, nil
 	}
@@ -471,7 +471,7 @@ type rateLimitError struct {
 type httpParams func(*SinkHttp)
 
 // Private functions
-func defaultFormatter(attributes writeAttributes, fields []Field) ([]byte, error) {
+func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error) {
 	buf := &bytes.Buffer{}
 	formatJson(buf, attributes, fields)
 	return buf.Bytes(), nil

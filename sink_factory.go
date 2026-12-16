@@ -196,7 +196,7 @@ func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...
 		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
-		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getUniversalAlertData(fields)
 			if err != nil {
 				return nil, fmt.Errorf("invalid alert data: %w", err)
@@ -220,7 +220,7 @@ func NewSinkKafka(endPoint string, params ...httpParams) (*SinkKafka, error) {
 		WithHttpBatchMerger(mergeKafkaBatch),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelInfo),
-		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getKafkaData(attributes, fields)
 			if err != nil {
 				return nil, fmt.Errorf("invalid kafka data: %w", err)
@@ -245,7 +245,7 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 		WithHttpBatchMerger(mergeLokiBatch),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelInfo),
-		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			otlp := formatOpenTelemetryAttributes(fields, skipKeysLoki...)
 			data, err := getLokiData(fields)
 			if err != nil {
@@ -292,7 +292,7 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, 
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergePrometheusBatch),
 		WithHttpFilterData(DataMetric),
-		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			otlp := formatOpenTelemetryAttributes(fields, skipKeysPrometheus...)
 			data, err := getPrometheusData(fields)
 			if err != nil {
@@ -372,7 +372,7 @@ func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, para
 		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
-		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getUniversalAlertData(fields)
 			if err != nil {
 				return nil, fmt.Errorf("invalid alert data: %w", err)
@@ -395,7 +395,7 @@ func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) (*SinkTele
 		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
-		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getUniversalAlertData(fields)
 			if err != nil {
 				return nil, fmt.Errorf("invalid alert data: %w", err)
@@ -416,7 +416,7 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeTempoBatch),
 		WithHttpFilterData(DataTrace),
-		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			otlp := formatOpenTelemetryAttributes(fields, skipKeysTempo...)
 			data, err := getTempoData(fields)
 			if err != nil {
@@ -477,7 +477,7 @@ func NewSinkWechat(webhookURL string, params ...httpParams) (*SinkWechat, error)
 		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
-		WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getUniversalAlertData(fields)
 			if err != nil {
 				return nil, fmt.Errorf("invalid alert data: %w", err)
@@ -788,7 +788,7 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 	}
 	return result
 }
-func getKafkaData(attributes writeAttributes, fields []Field) (kafkaData, error) {
+func getKafkaData(attributes WriteAttributes, fields []Field) (kafkaData, error) {
 	key := ""
 	keyPriority := noKeyPriority
 	now := time.Now()
