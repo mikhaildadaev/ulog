@@ -60,7 +60,7 @@ defer sinkFile.Close()
 Подключение собственного экземпляра `Stats` к sink'у.
 ```go
 stats := ulog.NewStats()
-sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
+sinkFile, err := ulog.NewSinkFile("app.log",
     ulog.WithFileStats(stats),
 )
 if err != nil {
@@ -72,9 +72,9 @@ defer sinkFile.Close()
 ## WithFileStatsName
 Регистрация sink'а в `StatsRegistry` под именем `name`.
 ```go
-stats := ulog.NewStats()
 reg := ulog.NewStatsRegistry()
-sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
+stats := ulog.NewStats()
+sinkFile, err := ulog.NewSinkFile("app.log",
     ulog.WithFileStats(stats),
     ulog.WithFileStatsName(reg, "logs-sink"),
 )

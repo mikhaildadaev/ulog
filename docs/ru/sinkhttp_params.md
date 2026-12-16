@@ -184,8 +184,8 @@ defer sinkHttp.Close()
 ## WithHttpStatsName
 Регистрация sink'а в `StatsRegistry` под именем `name`.
 ```go
-stats := ulog.NewStats()
 reg := ulog.NewStatsRegistry()
+stats := ulog.NewStats()
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpStats(stats),
     ulog.WithHttpStatsName(reg, "logs-sink"),

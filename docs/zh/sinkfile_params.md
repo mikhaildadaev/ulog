@@ -70,11 +70,11 @@ defer sinkFile.Close()
 ```
 
 ## WithFileStatsName
-在 `StatsRegistry` 中以指定名称注册 sink。
+在 `StatsRegistry` 中注册名为 `name` 的接收器（sink）。
 ```go
-stats := ulog.NewStats()
 reg := ulog.NewStatsRegistry()
-sinkFile, err := ulog.NewSinkFile("http://localhost:8080/logs",
+stats := ulog.NewStats()
+sinkFile, err := ulog.NewSinkFile("app.log",
     ulog.WithFileStats(stats),
     ulog.WithFileStatsName(reg, "logs-sink"),
 )

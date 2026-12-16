@@ -182,10 +182,10 @@ defer sinkHttp.Close()
 ```
 
 ## WithHttpStatsName
-在 `StatsRegistry` 中以指定名称注册 sink。
+在 `StatsRegistry` 中注册名为 `name` 的接收器（sink）。
 ```go
-stats := ulog.NewStats()
 reg := ulog.NewStatsRegistry()
+stats := ulog.NewStats()
 sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
     ulog.WithHttpStats(stats),
     ulog.WithHttpStatsName(reg, "logs-sink"),
