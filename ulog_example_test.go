@@ -20,6 +20,11 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -83,7 +88,6 @@ func ExampleNewTelemetryLog() {
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, buf),
 		ulog.WithFormat(ulog.FormatText),
-		ulog.WithLevel(ulog.LevelError),
 	)
 	defer telemetry.Close()
 	telemetryLog := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
@@ -97,37 +101,35 @@ func ExampleNewTelemetryLog() {
 	// [ERROR] type="log" message="user john failed to login"
 	// [ERROR] type="log" message="another error message"
 }
-func ExampleTelemetry_data() {
+func ExampleTelemetry_options_extractor() {
 	buf := &bytes.Buffer{}
 	ctx := context.Background()
 	ctx = context.WithValue(ctx, "node_id", "123-abc")
 	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("node_id", "trace_id"),
+		ulog.WithExtractor("node_id"),
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
-	// DataLog
-	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "user login"),
-	)
 	telemetry.InfoWithContext(ctx, ulog.DataLog,
 		ulog.String("message", "user login"),
-	)
-	// DataMetric
-	telemetry.Info(ulog.DataMetric,
-		ulog.String("name", "logins"),
-		ulog.Float64("value", 1.0),
 	)
 	telemetry.InfoWithContext(ctx, ulog.DataMetric,
 		ulog.String("name", "logins"),
 		ulog.Float64("value", 1.0),
 	)
-	// DataTrace
-	telemetry.Info(ulog.DataTrace,
+	telemetry.InfoWithContext(ctx, ulog.DataTrace,
 		ulog.String("span_id", "def"),
 		ulog.String("name", "login"),
 		ulog.Int64("duration", 150),
+	)
+	telemetry.SetExtractor("trace_id")
+	telemetry.InfoWithContext(ctx, ulog.DataLog,
+		ulog.String("message", "user login"),
+	)
+	telemetry.InfoWithContext(ctx, ulog.DataMetric,
+		ulog.String("name", "logins"),
+		ulog.Float64("value", 1.0),
 	)
 	telemetry.InfoWithContext(ctx, ulog.DataTrace,
 		ulog.String("span_id", "def"),
@@ -137,14 +139,182 @@ func ExampleTelemetry_data() {
 	output := formatOutput(buf.String())
 	fmt.Print(output)
 	// Output:
-	//{"level":"info","type":"log","message":"user login"}
-	//{"level":"info","type":"log","message":"user login","node_id":"123-abc","trace_id":"abc-123"}
-	//{"level":"info","type":"metric","name":"logins","value":1}
-	//{"level":"info","type":"metric","name":"logins","value":1,"node_id":"123-abc","trace_id":"abc-123"}
-	//{"level":"info","type":"trace","span_id":"def","name":"login","duration":150}
-	//{"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"node_id":"123-abc","trace_id":"abc-123"}
+	//{"level":"info","type":"log","message":"user login","node_id":"123-abc"}
+	//{"level":"info","type":"metric","name":"logins","value":1.0,"node_id":"123-abc"}
+	//{"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"node_id":"123-abc"}
+	//{"level":"info","type":"log","message":"user login","trace_id":"abc-123"}
+	//{"level":"info","type":"metric","name":"logins","value":1.0,"trace_id":"abc-123"}
+	//{"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"trace_id":"abc-123"}
 }
-func ExampleTelemetry_field() {
+func ExampleTelemetry_options_format() {
+	buf := &bytes.Buffer{}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeSync, buf),
+	)
+	defer telemetry.Close()
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "json message"),
+	)
+	telemetry.SetFormat(ulog.FormatText)
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "text message"),
+	)
+	output := formatOutput(buf.String())
+	fmt.Print(output)
+	// Output:
+	// {"level":"info","type":"log","message":"json message"}
+	// [INFO] type="log" message="text message"
+}
+func ExampleTelemetry_options_level() {
+	buf := &bytes.Buffer{}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithLevel(ulog.LevelDebug),
+		ulog.WithMode(ulog.ModeSync, buf),
+	)
+	defer telemetry.Close()
+	telemetry.Debug(ulog.DataLog,
+		ulog.String("message", "debug message"),
+	)
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "error message"),
+	)
+	telemetry.SetLevel(ulog.LevelInfo)
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "info message"),
+	)
+	telemetry.Warn(ulog.DataLog,
+		ulog.String("message", "warn message"),
+	)
+	output := formatOutput(buf.String())
+	fmt.Print(output)
+	// Output:
+	//{"level":"debug","type":"log","message":"debug message"}
+	//{"level":"error","type":"log","message":"error message"}
+	//{"level":"info","type":"log","message":"info message"}
+	//{"level":"warn","type":"log","message":"warn message"}
+}
+func ExampleTelemetry_options_mode() {
+	buf := &bytes.Buffer{}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeAsync, buf, 1000),
+	)
+	defer telemetry.Close()
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "async message"),
+	)
+	telemetry.SetMode(ulog.ModeSync, buf)
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "sync message"),
+	)
+	output := formatOutput(buf.String())
+	fmt.Print(output)
+	// Output:
+	// {"level":"info","type":"log","message":"async message"}
+	// {"level":"info","type":"log","message":"sync message"}
+}
+func ExampleTelemetry_options_stats() {
+	stats1 := ulog.NewStats()
+	stats2 := ulog.NewStats()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithStats(stats1),
+	)
+	defer telemetry.Close()
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "first"),
+	)
+	telemetry.SetStats(stats2)
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "second"),
+	)
+	fmt.Println(stats1.SentTotal())
+	fmt.Println(stats2.SentTotal())
+	// Output:
+	// 1
+	// 1
+}
+func ExampleTelemetry_options_statsName() {
+	path := "tmp/app.log"
+	reg := ulog.NewStatsRegistry()
+	coreStats := ulog.NewStats()
+	fileStats := ulog.NewStats()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithStats(coreStats),
+		ulog.WithStatsName(reg, "core"),
+	)
+	defer telemetry.Close()
+	sinkFile, err := ulog.NewSinkFile(path,
+		ulog.WithFileStats(fileStats),
+		ulog.WithFileStatsName(reg, "file"),
+	)
+	if err != nil {
+		log.Fatalf("ulog: cannot open log file: %v", err)
+	}
+	defer sinkFile.Close()
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "first"),
+	)
+	telemetry.SetStatsName(reg, "renamed")
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "second"),
+	)
+	stats, ok := reg.Get("renamed")
+	fmt.Println(ok && stats == coreStats)
+	fmt.Println(reg.Len())
+	// Output:
+	//true
+	//2
+}
+func ExampleTelemetry_options_theme() {
+	buf := &bytes.Buffer{}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatText),
+		ulog.WithMode(ulog.ModeSync, buf),
+		ulog.WithTheme(ulog.ThemeDark),
+	)
+	defer telemetry.Close()
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "dark message"),
+	)
+	telemetry.SetTheme(ulog.ThemeLight)
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "light message"),
+	)
+	output := formatOutput(buf.String())
+	fmt.Print(output)
+	// Output:
+	//[INFO] type="log" message="dark message"
+	//[INFO] type="log" message="light message"
+}
+func ExampleTelemetry_types_datas() {
+	buf := &bytes.Buffer{}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeSync, buf),
+	)
+	defer telemetry.Close()
+	telemetry.Info(ulog.DataLog,
+		ulog.String("message", "user login"),
+	)
+	telemetry.Info(ulog.DataMetric,
+		ulog.String("name", "logins"),
+		ulog.Float64("value", 1.0),
+	)
+	telemetry.Info(ulog.DataTrace,
+		ulog.String("span_id", "def"),
+		ulog.String("name", "login"),
+		ulog.Int64("duration", 150),
+	)
+	output := formatOutput(buf.String())
+	fmt.Print(output)
+	// Output:
+	//{"level":"info","type":"log","message":"user login"}
+	//{"level":"info","type":"metric","name":"logins","value":1.0}
+	//{"level":"info","type":"trace","span_id":"def","name":"login","duration":150}
+}
+func ExampleTelemetry_types_fields() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
@@ -153,88 +323,348 @@ func ExampleTelemetry_field() {
 	defer telemetry.Close()
 	telemetry.Info(ulog.DataLog,
 		ulog.Bool("bool", true),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Bools("bools", []bool{true, false}),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Duration("duration", 5*time.Second),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Durations("durations", []time.Duration{5 * time.Second, 10 * time.Second}),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Error(fmt.Errorf("err")),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Errors([]error{fmt.Errorf("err1"), fmt.Errorf("err2")}),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Float64("float64", 3.14159),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Floats64("floats64", []float64{1.5, 2.5}),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Int("int", 42),
-		ulog.Ints("ints", []int{10, 20, 30}),
+	)
+	telemetry.Info(ulog.DataLog,
+		ulog.Ints("ints", []int{10, 20}),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Int64("int64", 1234567890),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Ints64("ints64", []int64{1234567890, 9876543210}),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.String("string", "str"),
-		ulog.Strings("strings", []string{"str1", "str2", "str3"}),
+	)
+	telemetry.Info(ulog.DataLog,
+		ulog.Strings("strings", []string{"str1", "str2"}),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Time("time", time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC)),
+	)
+	telemetry.Info(ulog.DataLog,
 		ulog.Times("times", []time.Time{time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC), time.Date(2025, 4, 22, 12, 0, 0, 0, time.UTC)}),
 	)
 	output := formatOutput(buf.String())
 	fmt.Print(output)
 	// Output:
-	//{"level":"info","type":"log","bool":true,"bools":[true,false],"duration":"5s","durations":["5s","10s"],"error":"err","errors":["err1","err2"],"float64":3.14159,"floats64":[1.5,2.5],"int":42,"ints":[10,20,30],"int64":1234567890,"ints64":[1234567890,9876543210],"string":"str","strings":["str1","str2","str3"],"time":"2026-04-22T12:00:00.000000+00:00","times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]}
+	//{"level":"info","type":"log","bool":true}
+	//{"level":"info","type":"log","bools":[true,false]}
+	//{"level":"info","type":"log","duration":"5s"}
+	//{"level":"info","type":"log","durations":["5s","10s"]}
+	//{"level":"info","type":"log","error":"err"}
+	//{"level":"info","type":"log","errors":["err1","err2"]}
+	//{"level":"info","type":"log","float64":3.14159}
+	//{"level":"info","type":"log","floats64":[1.5,2.5]}
+	//{"level":"info","type":"log","int":42}
+	//{"level":"info","type":"log","ints":[10,20]}
+	//{"level":"info","type":"log","int64":1234567890}
+	//{"level":"info","type":"log","ints64":[1234567890,9876543210]}
+	//{"level":"info","type":"log","string":"str"}
+	//{"level":"info","type":"log","strings":["str1","str2"]}
+	//{"level":"info","type":"log","time":"2026-04-22T12:00:00.000000+00:00"}
+	//{"level":"info","type":"log","times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]}
 }
-func ExampleTelemetry_format() {
-	buf := &bytes.Buffer{}
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
-	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("node_id", "trace_id"),
-		ulog.WithFormat(ulog.FormatText),
-		ulog.WithMode(ulog.ModeSync, buf),
+func ExampleSinkFile() {
+	path := "tmp/app.log"
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
+		return
+	}
+	sinkFile, err := ulog.NewSinkFile(path,
+		ulog.WithFileMaxAge(30),
+		ulog.WithFileMaxBackups(10),
+		ulog.WithFileMaxSize(100),
 	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+	)
+	defer func() {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Print(formatOutput(string(data)))
+	}()
 	defer telemetry.Close()
-	telemetry.Info(ulog.DataLog, ulog.String("message", "info text"))
-	telemetry.SetFormat(ulog.FormatJson)
-	telemetry.InfoWithContext(ctx, ulog.DataLog, ulog.String("message", "info text"))
-	output := formatOutput(buf.String())
-	fmt.Print(output)
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "critical error"),
+		ulog.String("service", "billing"),
+	)
 	// Output:
-	// [INFO] type="log" message="info text"
-	// {"level":"info","type":"log","message":"info text","node_id":"123-abc","trace_id":"abc-123"}
+	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func ExampleTelemetry_level() {
-	buf := &bytes.Buffer{}
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
-	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("node_id", "trace_id"),
-		ulog.WithLevel(ulog.LevelDebug),
-		ulog.WithMode(ulog.ModeSync, buf),
+func ExampleSinkFile_params_flushInterval() {
+	path := "tmp/app.log"
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
+		return
+	}
+	sinkFile, err := ulog.NewSinkFile(path,
+		ulog.WithFileFlushInterval(2*time.Second),
 	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+	)
+	defer func() {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Print(formatOutput(string(data)))
+	}()
 	defer telemetry.Close()
-	telemetry.DebugWithContext(ctx, ulog.DataLog, ulog.String("message", "debug text"))
-	telemetry.ErrorWithContext(ctx, ulog.DataLog, ulog.String("message", "error text"))
-	telemetry.InfoWithContext(ctx, ulog.DataLog, ulog.String("message", "info text"))
-	telemetry.WarnWithContext(ctx, ulog.DataLog, ulog.String("message", "warn text"))
-	output := formatOutput(buf.String())
-	fmt.Print(output)
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "critical error"),
+		ulog.String("service", "billing"),
+	)
 	// Output:
-	//{"level":"debug","type":"log","message":"debug text","node_id":"123-abc","trace_id":"abc-123"}
-	//{"level":"error","type":"log","message":"error text","node_id":"123-abc","trace_id":"abc-123"}
-	//{"level":"info","type":"log","message":"info text","node_id":"123-abc","trace_id":"abc-123"}
-	//{"level":"warn","type":"log","message":"warn text","node_id":"123-abc","trace_id":"abc-123"}
+	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func ExampleTelemetry_mode() {
-	buf := &bytes.Buffer{}
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
-	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("node_id", "trace_id"),
-		ulog.WithMode(ulog.ModeAsync, buf, 1000),
+func ExampleSinkFile_params_maxAge() {
+	path := "tmp/app.log"
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
+		return
+	}
+	sinkFile, err := ulog.NewSinkFile(path,
+		ulog.WithFileMaxAge(30),
 	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+	)
+	defer func() {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Print(formatOutput(string(data)))
+	}()
 	defer telemetry.Close()
-	telemetry.Info(ulog.DataLog, ulog.String("message", "info text"))
-	telemetry.SetMode(ulog.ModeSync, buf)
-	telemetry.InfoWithContext(ctx, ulog.DataLog, ulog.String("message", "info text"))
-	output := formatOutput(buf.String())
-	fmt.Print(output)
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "critical error"),
+		ulog.String("service", "billing"),
+	)
 	// Output:
-	// {"level":"info","type":"log","message":"info text"}
-	// {"level":"info","type":"log","message":"info text","node_id":"123-abc","trace_id":"abc-123"}
+	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+}
+func ExampleSinkFile_params_maxBackups() {
+	path := "tmp/app.log"
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
+		return
+	}
+	sinkFile, err := ulog.NewSinkFile(path,
+		ulog.WithFileMaxBackups(10),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+	)
+	defer func() {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Print(formatOutput(string(data)))
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "critical error"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+}
+func ExampleSinkFile_params_maxSize() {
+	path := "tmp/app.log"
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
+		return
+	}
+	sinkFile, err := ulog.NewSinkFile(path,
+		ulog.WithFileMaxSize(100),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+	)
+	defer func() {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Print(formatOutput(string(data)))
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "critical error"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+}
+func ExampleSinkFile_params_stats() {
+	stats := ulog.NewStats()
+	path := "tmp/app.log"
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
+		return
+	}
+	sinkFile, err := ulog.NewSinkFile(path,
+		ulog.WithFileStats(stats),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+	)
+	defer func() {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Print(formatOutput(string(data)))
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "critical error"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+}
+func ExampleSinkFile_params_statsName() {
+	reg := ulog.NewStatsRegistry()
+	stats := ulog.NewStats()
+	path := "tmp/app.log"
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
+		return
+	}
+	sinkFile, err := ulog.NewSinkFile(path,
+		ulog.WithFileStats(stats),
+		ulog.WithFileStatsName(reg, "logs-sink"),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+	)
+	defer func() {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Print(formatOutput(string(data)))
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "critical error"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+}
+func ExampleSinkHttp() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpBatch(1, 100*time.Millisecond),
+		ulog.WithHttpTimeout(2*time.Second),
+		ulog.WithHttpRetry(1, 100*time.Millisecond),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
 
 // Private functions
