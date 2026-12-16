@@ -248,6 +248,8 @@ func getTypeData(buf *bytes.Buffer, typeData TypeData) {
 		buf.WriteString(`metric`)
 	case DataTrace:
 		buf.WriteString(`trace`)
+	default:
+		buf.WriteString(`unknown`)
 	}
 }
 func getTypeTelemetry(typeData TypeData) string {
@@ -341,6 +343,8 @@ func formatJsonPrefix(dataBuf *bytes.Buffer, level TypeLevel, caller string) {
 		dataBuf.WriteString(`error`)
 	case LevelFatal:
 		dataBuf.WriteString(`fatal`)
+	default:
+		dataBuf.WriteString(`unknown`)
 	}
 	dataBuf.WriteByte('"')
 	if caller != "" {
@@ -390,6 +394,8 @@ func formatTextPrefix(dataBuf *bytes.Buffer, level TypeLevel, caller string, the
 		dataBuf.WriteString(theme.prefixError)
 	case LevelFatal:
 		dataBuf.WriteString(theme.prefixFatal)
+	default:
+		dataBuf.WriteString(`[UNKNOWN]`)
 	}
 	if caller != "" {
 		dataBuf.WriteByte(' ')
@@ -463,7 +469,11 @@ func formatValueDurations(dataBuf *bytes.Buffer, v []time.Duration) {
 	dataBuf.WriteByte(']')
 }
 func formatValueFloat64(dataBuf *bytes.Buffer, v float64) {
-	dataBuf.WriteString(strconv.FormatFloat(v, 'f', -1, 64))
+	s := strconv.FormatFloat(v, 'g', -1, 64)
+	if !strings.ContainsAny(s, ".eE") {
+		s += ".0"
+	}
+	dataBuf.WriteString(s)
 }
 func formatValueFloats64(dataBuf *bytes.Buffer, v []float64) {
 	dataBuf.WriteByte('[')
@@ -471,7 +481,7 @@ func formatValueFloats64(dataBuf *bytes.Buffer, v []float64) {
 		if i > 0 {
 			dataBuf.WriteByte(',')
 		}
-		dataBuf.WriteString(strconv.FormatFloat(f, 'f', -1, 64))
+		formatValueFloat64(dataBuf, f)
 	}
 	dataBuf.WriteByte(']')
 }
@@ -759,15 +769,20 @@ func (universalTelemetry *universalTelemetry) route(context context.Context, att
 	}
 	universalTelemetry.mutex.RLock()
 	attributes.theme = universalTelemetry.theme
+	stats := universalTelemetry.stats
 	writer := universalTelemetry.writer
 	universalTelemetry.mutex.RUnlock()
 	if writer == nil {
 		return
 	}
+	stats.incSent()
 	if sinks, ok := writer.(SinkWriter); ok {
-		_, err := sinks.WriteWithAttributes(attributes, fields)
+		n, err := sinks.WriteWithAttributes(attributes, fields)
 		if err != nil {
+			stats.incFailed()
 			fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
+		} else {
+			stats.addSentBytes(int64(n))
 		}
 		return
 	}
@@ -784,5 +799,7 @@ func (universalTelemetry *universalTelemetry) route(context context.Context, att
 	}
 	if _, err := writer.Write(dataBuf.Bytes()); err != nil {
 		fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
+	} else {
+		stats.addSentBytes(int64(dataBuf.Len()))
 	}
 }
