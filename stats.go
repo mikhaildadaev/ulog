@@ -224,10 +224,11 @@ func (stats *Stats) Write(w io.Writer) {
 		fmt.Fprintf(DefaultWriterErr, "ulog: stats write error: %v\n", err)
 	}
 }
-func (statsRegistry *StatsRegistry) Get(name string) *Stats {
+func (statsRegistry *StatsRegistry) Get(name string) (*Stats, bool) {
 	statsRegistry.mu.RLock()
 	defer statsRegistry.mu.RUnlock()
-	return statsRegistry.stats[name]
+	stats, ok := statsRegistry.stats[name]
+	return stats, ok
 }
 func (statsRegistry *StatsRegistry) Len() int {
 	statsRegistry.mu.RLock()
