@@ -268,7 +268,7 @@ func Test_Stats_Isolation(t *testing.T) {
 		t.Fatal(errHttp2)
 	}
 	defer sinkHttp2.Close()
-	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+	attrs := WriteAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
 	for i := 0; i < 3; i++ {
 		sinkHttp1.WriteWithAttributes(attrs, fields)
@@ -847,7 +847,7 @@ func Test_StatsRegistry_SinkFile(t *testing.T) {
 	if got != sta {
 		t.Error("registry.Get(file): wrong pointer, want sta")
 	}
-	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+	attrs := WriteAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
 	sinkFile.WriteWithAttributes(attrs, fields)
 	if sta.SentTotal() != 1 {
@@ -883,7 +883,7 @@ func Test_StatsRegistry_SinkHttp(t *testing.T) {
 	if got != sta {
 		t.Error("registry.Get(test): wrong pointer, want sta")
 	}
-	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+	attrs := WriteAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
 	sinkHttp.WriteWithAttributes(attrs, fields)
 	if sta.SentTotal() != 1 {

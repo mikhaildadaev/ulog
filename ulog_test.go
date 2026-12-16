@@ -946,7 +946,7 @@ func Test_Sink(t *testing.T) {
 	if tee.Len() != 2 {
 		t.Errorf("After Replace, Len() = %d, want 2", tee.Len())
 	}
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   DataLog,
 		typeFormat: FormatJson,
 		typeLevel:  LevelInfo,
@@ -1010,7 +1010,7 @@ func Test_Sink_MixedWriters(t *testing.T) {
 	var buf bytes.Buffer
 	tee := NewTeeSink(sinkHttp, &buf)
 	defer tee.Close()
-	attrs := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   DataLog,
 		typeFormat: FormatJson,
 		typeLevel:  LevelInfo,
@@ -1019,7 +1019,7 @@ func Test_Sink_MixedWriters(t *testing.T) {
 		String("message", "test"),
 		Int("count", 42),
 	}
-	n, err := tee.WriteWithAttributes(attrs, fields)
+	n, err := tee.WriteWithAttributes(attributes, fields)
 	if err != nil {
 		t.Fatalf("WriteWithAttributes failed: %v", err)
 	}
@@ -1101,7 +1101,10 @@ func Test_SinkFactory_Discord(t *testing.T) {
 		String("message", "test"),
 	}
 	_, err := sinkDiscord.WriteWithAttributes(
-		writeAttributes{typeLevel: LevelError, typeData: DataLog},
+		WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		},
 		fields,
 	)
 	if err != nil {
@@ -1188,7 +1191,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 			Duration("duration", 5*time.Second),
 		}
 		_, err := sinkKafka.WriteWithAttributes(
-			writeAttributes{typeLevel: LevelError, typeData: DataLog},
+			WriteAttributes{
+				typeLevel: LevelError,
+				typeData:  DataLog,
+			},
 			fields,
 		)
 		if err != nil {
@@ -1221,7 +1227,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 			String("node_id", "node-01"),
 		}
 		_, err := sinkKafka.WriteWithAttributes(
-			writeAttributes{typeLevel: LevelError, typeData: DataLog},
+			WriteAttributes{
+				typeLevel: LevelError,
+				typeData:  DataLog,
+			},
 			fields,
 		)
 		if err != nil {
@@ -1253,7 +1262,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 			String("span_id", "also-bad"),
 		}
 		_, err := sinkKafka.WriteWithAttributes(
-			writeAttributes{typeLevel: LevelError, typeData: DataLog},
+			WriteAttributes{
+				typeLevel: LevelError,
+				typeData:  DataLog,
+			},
 			fields,
 		)
 		if err != nil {
@@ -1274,7 +1286,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 		}
 		for i := 0; i < 100; i++ {
 			_, err := sinkKafka.WriteWithAttributes(
-				writeAttributes{typeLevel: LevelInfo, typeData: DataLog},
+				WriteAttributes{
+					typeLevel: LevelInfo,
+					typeData:  DataLog,
+				},
 				[]Field{String("message", "x")},
 			)
 			if err != nil {
@@ -1287,7 +1302,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 		}
 		big := strings.Repeat("x", 900*1024)
 		_, err := sinkKafka.WriteWithAttributes(
-			writeAttributes{typeLevel: LevelInfo, typeData: DataLog},
+			WriteAttributes{
+				typeLevel: LevelInfo,
+				typeData:  DataLog,
+			},
 			[]Field{String("message", big)},
 		)
 		if err != nil {
@@ -1387,7 +1405,7 @@ func Test_SinkFactory_Loki(t *testing.T) {
 		if lr.Flags != traceFlagsSampled {
 			t.Errorf("wrong flags: %q, want %q (sampled)", lr.Flags, traceFlagsSampled)
 		}
-		attrs := make(map[string]OTLPAnyValue, len(lr.Attributes))
+		attributes := make(map[string]OTLPAnyValue, len(lr.Attributes))
 		foundUserID := false
 		for _, a := range lr.Attributes {
 			switch a.Key {
@@ -1403,7 +1421,7 @@ func Test_SinkFactory_Loki(t *testing.T) {
 			if a.Key == "user_id" && a.Value.StringValue != nil && *a.Value.StringValue == "019687278c7e800087cbbdba4f634d9f" {
 				foundUserID = true
 			}
-			attrs[a.Key] = a.Value
+			attributes[a.Key] = a.Value
 		}
 		if !foundUserID {
 			t.Error("user_id attribute not found")
@@ -1429,7 +1447,10 @@ func Test_SinkFactory_Loki(t *testing.T) {
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	}
 	_, err := sinkLoki.WriteWithAttributes(
-		writeAttributes{typeData: DataLog, typeLevel: LevelError},
+		WriteAttributes{
+			typeData:  DataLog,
+			typeLevel: LevelError,
+		},
 		fields,
 	)
 	if err != nil {
@@ -1736,7 +1757,10 @@ func Test_SinkFactory_Prometheus(t *testing.T) {
 				)
 			}
 			_, err := sinkPrometheus.WriteWithAttributes(
-				writeAttributes{typeData: DataMetric, typeLevel: LevelError},
+				WriteAttributes{
+					typeData:  DataMetric,
+					typeLevel: LevelError,
+				},
 				fields,
 			)
 			if err != nil {
@@ -1857,7 +1881,10 @@ func Test_SinkFactory_Slack(t *testing.T) {
 		String("message", "test"),
 	}
 	_, err := sinkSlack.WriteWithAttributes(
-		writeAttributes{typeLevel: LevelError, typeData: DataLog},
+		WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		},
 		fields,
 	)
 	if err != nil {
@@ -1917,7 +1944,10 @@ func Test_SinkFactory_Telegram(t *testing.T) {
 		String("message", "test"),
 	}
 	_, err := sinkTelegram.WriteWithAttributes(
-		writeAttributes{typeLevel: LevelError, typeData: DataLog},
+		WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		},
 		fields,
 	)
 	if err != nil {
@@ -2104,7 +2134,10 @@ func Test_SinkFactory_Tempo(t *testing.T) {
 		Int("http.status_code", 200),
 	}
 	_, err := sinkTempo.WriteWithAttributes(
-		writeAttributes{typeData: DataTrace, typeLevel: LevelError},
+		WriteAttributes{
+			typeData:  DataTrace,
+			typeLevel: LevelError,
+		},
 		fields,
 	)
 	if err != nil {
@@ -2181,7 +2214,10 @@ func Test_SinkFactory_Wechat(t *testing.T) {
 		String("message", "test"),
 	}
 	_, err := sinkWechat.WriteWithAttributes(
-		writeAttributes{typeLevel: LevelError, typeData: DataLog},
+		WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		},
 		fields,
 	)
 	if err != nil {
@@ -2640,7 +2676,7 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
 		defer sinkFile.Close()
-		attributes := writeAttributes{
+		attributes := WriteAttributes{
 			typeData:   DataLog,
 			typeFormat: FormatJson,
 			typeLevel:  LevelInfo,
@@ -2692,7 +2728,7 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
 		defer sinkFile.Close()
-		attributes := writeAttributes{
+		attributes := WriteAttributes{
 			typeData:   DataLog,
 			typeFormat: FormatText,
 			typeLevel:  LevelInfo,
@@ -2735,7 +2771,7 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
 		defer sinkFile.Close()
-		attributes := writeAttributes{
+		attributes := WriteAttributes{
 			typeData:   DataLog,
 			typeFormat: TypeFormat(999),
 			typeLevel:  LevelInfo,
@@ -2760,7 +2796,7 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
 		defer sinkFile.Close()
-		attributes := writeAttributes{
+		attributes := WriteAttributes{
 			typeData:   DataLog,
 			typeFormat: FormatJson,
 			typeLevel:  LevelInfo,
@@ -2847,7 +2883,7 @@ func Test_SinkHttp(t *testing.T) {
 	if errHttp != nil {
 		t.Fatal(errHttp)
 	}
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
 	}
@@ -2897,7 +2933,7 @@ func Test_SinkHttp_Batch(t *testing.T) {
 		t.Fatal(errHttp)
 	}
 	defer sinkHttp.Close()
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
 	}
@@ -3001,10 +3037,13 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
-		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+		attributes := WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		}
 		fields := []Field{String("msg", "test")}
 		for i := 0; i < 10; i++ {
-			sinkHttp.WriteWithAttributes(attrs, fields)
+			sinkHttp.WriteWithAttributes(attributes, fields)
 		}
 		if cnt.Load() != 10 {
 			t.Errorf("requests = %d, want 10", cnt.Load())
@@ -3025,12 +3064,15 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
-		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+		attributes := WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		}
 		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attrs, fields)
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		time.Sleep(120 * time.Millisecond)
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		if sinkHttp.circuitState.Load() != circuitStateClosed {
 			t.Error("should be Closed")
 		}
@@ -3047,12 +3089,15 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
-		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+		attributes := WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		}
 		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attrs, fields)
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		time.Sleep(120 * time.Millisecond)
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		if sinkHttp.circuitState.Load() != circuitStateOpen {
 			t.Error("should stay Open after HalfOpen failure")
 		}
@@ -3067,14 +3112,17 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
-		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+		attributes := WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		}
 		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attrs, fields)
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		if sinkHttp.circuitState.Load() != circuitStateOpen {
 			t.Error("should be Open")
 		}
-		_, err := sinkHttp.WriteWithAttributes(attrs, fields)
+		_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 		if !errors.Is(err, errSinkHttpCircuitBreakerOpen) {
 			t.Error("should be blocked")
 		}
@@ -3097,13 +3145,16 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
-		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+		attributes := WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		}
 		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		if sinkHttp.circuitFailures.Load() != 1 {
 			t.Error("failures should be 1")
 		}
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		if sinkHttp.circuitFailures.Load() != 0 {
 			t.Error("failures should be 0")
 		}
@@ -3130,16 +3181,19 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			t.Fatal(errHttp)
 		}
 		defer sinkHttp.Close()
-		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+		attributes := WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		}
 		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attrs, fields)
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		if sinkHttp.circuitState.Load() != circuitStateOpen {
 			t.Fatalf("after 2 failures: state = %d, want Open (%d)",
 				sinkHttp.circuitState.Load(), circuitStateOpen)
 		}
 		time.Sleep(120 * time.Millisecond)
-		_, err := sinkHttp.WriteWithAttributes(attrs, fields)
+		_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 		if err != nil {
 			t.Fatalf("probe request failed: %v", err)
 		}
@@ -3166,10 +3220,13 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			t.Fatal(errHttp)
 		}
 		defer sinkHttp.Close()
-		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+		attributes := WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		}
 		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attrs, fields)
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 		if sinkHttp.circuitState.Load() != circuitStateOpen {
 			t.Fatalf("should be Open, got %d", sinkHttp.circuitState.Load())
 		}
@@ -3179,7 +3236,7 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				sinkHttp.WriteWithAttributes(attrs, fields)
+				sinkHttp.WriteWithAttributes(attributes, fields)
 			}()
 		}
 		wg.Wait()
@@ -3222,7 +3279,7 @@ func Test_SinkHttp_CloseDuringWrite(t *testing.T) {
 		go func(id int) {
 			defer wg.Done()
 			for j := 0; j < perGoroutine; j++ {
-				attrs := writeAttributes{
+				attributes := WriteAttributes{
 					typeData:  DataLog,
 					typeLevel: LevelInfo,
 				}
@@ -3231,7 +3288,7 @@ func Test_SinkHttp_CloseDuringWrite(t *testing.T) {
 					Int("id", id),
 					Int("j", j),
 				}
-				_, err := sinkHttp.WriteWithAttributes(attrs, fields)
+				_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 				switch {
 				case err == nil:
 					successWrites.Add(1)
@@ -3301,7 +3358,7 @@ func Test_SinkHttp_Deduplication(t *testing.T) {
 			t.Fatal(errHttp)
 		}
 		defer sinkHttp.Close()
-		attributes := writeAttributes{
+		attributes := WriteAttributes{
 			typeData:  DataLog,
 			typeLevel: LevelInfo,
 		}
@@ -3337,7 +3394,7 @@ func Test_SinkHttp_Deduplication(t *testing.T) {
 			t.Fatal(errHttp)
 		}
 		defer sinkHttp.Close()
-		attributes := writeAttributes{
+		attributes := WriteAttributes{
 			typeData:  DataLog,
 			typeLevel: LevelInfo,
 		}
@@ -3381,7 +3438,7 @@ func Test_SinkHttp_RateLimit(t *testing.T) {
 	if errHttp != nil {
 		t.Fatal(errHttp)
 	}
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
 	}
@@ -3424,7 +3481,7 @@ func Test_SinkHttp_Retry(t *testing.T) {
 	if errHttp != nil {
 		t.Fatal(errHttp)
 	}
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
 	}
@@ -3456,7 +3513,7 @@ func Test_SinkHttp_Sampling(t *testing.T) {
 		t.Fatal(errHttp)
 	}
 	defer sinkHttp.Close()
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
 	}
@@ -3509,7 +3566,10 @@ func Test_Stress_SinkHttp_ConcurrentWrite(t *testing.T) {
 		t.Fatal(errHttp)
 	}
 	defer sinkHttp.Close()
-	attributes := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+	attributes := WriteAttributes{
+		typeData:  DataLog,
+		typeLevel: LevelInfo,
+	}
 	const (
 		goroutines   = 100
 		perGoroutine = 100
@@ -3569,7 +3629,10 @@ func Test_Stress_SinkHttp_BatchTickerStress(t *testing.T) {
 	for i := 0; i < 100; i++ {
 		WithHttpBatch(10, time.Duration(50+i)*time.Millisecond)(sinkHttp)
 	}
-	attributes := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+	attributes := WriteAttributes{
+		typeData:  DataLog,
+		typeLevel: LevelInfo,
+	}
 	fields := []Field{String("message", "test")}
 	_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 	if err != nil {
@@ -3596,14 +3659,17 @@ func Test_Stress_SinkHttp_BatchToggle(t *testing.T) {
 		t.Fatal(errHttp)
 	}
 	defer sinkHttp.Close()
-	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+	attributes := WriteAttributes{
+		typeData:  DataLog,
+		typeLevel: LevelInfo,
+	}
 	fields := []Field{String("message", "test")}
-	sinkHttp.WriteWithAttributes(attrs, fields)
+	sinkHttp.WriteWithAttributes(attributes, fields)
 	WithHttpDisabledBatch()(sinkHttp)
-	sinkHttp.WriteWithAttributes(attrs, fields)
+	sinkHttp.WriteWithAttributes(attributes, fields)
 	WithHttpBatch(5, 50*time.Millisecond)(sinkHttp)
 	for i := 0; i < 5; i++ {
-		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attributes, fields)
 	}
 	time.Sleep(200 * time.Millisecond)
 	sinkHttp.batchMutex.Lock()
@@ -3629,15 +3695,18 @@ func Test_Stress_SinkHttp_CircuitStuckProbe(t *testing.T) {
 		t.Fatal(errHttp)
 	}
 	defer sinkHttp.Close()
-	attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+	attributes := WriteAttributes{
+		typeLevel: LevelError,
+		typeData:  DataLog,
+	}
 	fields := []Field{String("msg", "test")}
-	sinkHttp.WriteWithAttributes(attrs, fields)
-	sinkHttp.WriteWithAttributes(attrs, fields)
+	sinkHttp.WriteWithAttributes(attributes, fields)
+	sinkHttp.WriteWithAttributes(attributes, fields)
 	if sinkHttp.circuitState.Load() != circuitStateOpen {
 		t.Fatalf("should be Open, got %d", sinkHttp.circuitState.Load())
 	}
 	time.Sleep(60 * time.Millisecond)
-	go sinkHttp.WriteWithAttributes(attrs, fields)
+	go sinkHttp.WriteWithAttributes(attributes, fields)
 	time.Sleep(20 * time.Millisecond)
 	time.Sleep(100 * time.Millisecond)
 	if sinkHttp.circuitHalfOpenProbeInFlight.Load() {
@@ -3657,10 +3726,13 @@ func Test_Stress_SinkHttp_CircuitToggle(t *testing.T) {
 		t.Fatal(errHttp)
 	}
 	defer sinkHttp.Close()
-	attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
+	attributes := WriteAttributes{
+		typeLevel: LevelError,
+		typeData:  DataLog,
+	}
 	fields := []Field{String("msg", "test")}
-	sinkHttp.WriteWithAttributes(attrs, fields)
-	sinkHttp.WriteWithAttributes(attrs, fields)
+	sinkHttp.WriteWithAttributes(attributes, fields)
+	sinkHttp.WriteWithAttributes(attributes, fields)
 	if sinkHttp.circuitState.Load() != circuitStateOpen {
 		t.Fatal("should be Open")
 	}
@@ -3671,7 +3743,7 @@ func Test_Stress_SinkHttp_CircuitToggle(t *testing.T) {
 	if sinkHttp.circuitFailures.Load() != 0 {
 		t.Error("failures should be 0")
 	}
-	_, err := sinkHttp.WriteWithAttributes(attrs, fields)
+	_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 	if err != nil && err.Error() == "circuit breaker is open" {
 		t.Error("circuit breaker should be disabled")
 	}
@@ -3704,10 +3776,13 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 			t.Fatal(errHttp)
 		}
 		defer sinkHttp.Close()
-		attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+		attributes := WriteAttributes{
+			typeData:  DataLog,
+			typeLevel: LevelInfo,
+		}
 		for i := 0; i < totalWrite; i++ {
 			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sinkHttp.WriteWithAttributes(attrs, fields)
+			sinkHttp.WriteWithAttributes(attributes, fields)
 		}
 		deadline := time.Now().Add(10 * time.Second)
 		for time.Now().Before(deadline) {
@@ -3748,10 +3823,13 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 			t.Fatal(errHttp)
 		}
 		defer sinkHttp.Close()
-		attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+		attributes := WriteAttributes{
+			typeData:  DataLog,
+			typeLevel: LevelInfo,
+		}
 		for i := 0; i < 50; i++ {
 			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sinkHttp.WriteWithAttributes(attrs, fields)
+			sinkHttp.WriteWithAttributes(attributes, fields)
 		}
 		deadline := time.Now().Add(2 * time.Second)
 		for time.Now().Before(deadline) {
@@ -3787,10 +3865,13 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 			t.Fatal(errHttp)
 		}
 		defer sinkHttp.Close()
-		attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+		attributes := WriteAttributes{
+			typeData:  DataLog,
+			typeLevel: LevelInfo,
+		}
 		for i := 0; i < 100; i++ {
 			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sinkHttp.WriteWithAttributes(attrs, fields)
+			sinkHttp.WriteWithAttributes(attributes, fields)
 		}
 		time.Sleep(100 * time.Millisecond)
 		mutex.Lock()
@@ -3823,7 +3904,10 @@ func Test_Stress_SinkHttp_LongRun(t *testing.T) {
 		t.Fatal(errHttp)
 	}
 	defer sinkHttp.Close()
-	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
+	attributes := WriteAttributes{
+		typeData:  DataLog,
+		typeLevel: LevelInfo,
+	}
 	deadline := time.Now().Add(5 * time.Second)
 	var count atomic.Int64
 	var wg sync.WaitGroup
@@ -3836,7 +3920,7 @@ func Test_Stress_SinkHttp_LongRun(t *testing.T) {
 					String("message", "test-"+strconv.Itoa(id)),
 					Int("id", id),
 				}
-				sinkHttp.WriteWithAttributes(attrs, fields)
+				sinkHttp.WriteWithAttributes(attributes, fields)
 				count.Add(1)
 			}
 		}(i)
