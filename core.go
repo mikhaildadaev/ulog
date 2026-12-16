@@ -405,11 +405,7 @@ func (asyncWriter *asyncWriter) Close() error {
 			}
 		}()
 		asyncWriter.shutdown()
-		if asyncWriter.writer != nil {
-			if closer, ok := asyncWriter.writer.(io.Closer); ok {
-				err = closer.Close()
-			}
-		}
+		err = closeWriter(asyncWriter.writer)
 	})
 	return err
 }
@@ -490,13 +486,7 @@ func (universalTelemetry *universalTelemetry) Close() error {
 			return asyncWriter.Close()
 		}
 	}
-	if closer, ok := writer.(io.Closer); ok {
-		if writer == DefaultWriterErr || writer == DefaultWriterOut {
-			return nil
-		}
-		return closer.Close()
-	}
-	return nil
+	return closeWriter(writer)
 }
 func (universalTelemetry *universalTelemetry) Debug(typeData TypeData, fields ...Field) {
 	attributes := writeAttributes{
@@ -547,7 +537,7 @@ func (universalTelemetry *universalTelemetry) Fatal(typeData TypeData, fields ..
 		}
 	}
 	if flusher, ok := writer.(interface{ Flush() error }); ok {
-		flusher.Flush()
+		_ = flusher.Flush()
 	}
 	osExit(1)
 }
@@ -568,7 +558,7 @@ func (universalTelemetry *universalTelemetry) FatalWithContext(context context.C
 		}
 	}
 	if flusher, ok := writer.(interface{ Flush() error }); ok {
-		flusher.Flush()
+		_ = flusher.Flush()
 	}
 	osExit(1)
 }
@@ -636,7 +626,7 @@ func (universalTelemetry *universalTelemetry) SetMode(mode TypeMode, writer io.W
 	defer universalTelemetry.mutex.Unlock()
 	if universalTelemetry.mode == ModeAsync {
 		if asyncWriter, ok := universalTelemetry.writer.(*asyncWriter); ok {
-			asyncWriter.shutdown()
+			_ = asyncWriter.Close()
 		}
 	}
 	if writer == nil {
@@ -686,6 +676,19 @@ func (universalTelemetry *universalTelemetry) Write(p []byte) (n int, err error)
 	writer := universalTelemetry.writer
 	universalTelemetry.mutex.RUnlock()
 	return writer.Write(p)
+}
+
+// Private functions
+func closeWriter(writer io.Writer) error {
+	switch writer {
+	case nil, io.Discard, os.Stdout, os.Stderr,
+		DefaultWriterOut, DefaultWriterErr, DefaultWriterNull:
+		return nil
+	}
+	if closer, ok := writer.(io.Closer); ok {
+		return closer.Close()
+	}
+	return nil
 }
 
 // Private methods
