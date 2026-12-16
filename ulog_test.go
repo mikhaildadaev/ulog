@@ -998,11 +998,14 @@ func Test_Sink_MixedWriters(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	defer sinkHttp.Close()
 	var buf bytes.Buffer
 	tee := NewTeeSink(sinkHttp, &buf)
@@ -1089,7 +1092,10 @@ func Test_SinkFactory_Discord(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer server.Close()
-	sinkDiscord := NewSinkDiscord(server.URL, "ULOG Test Bot", "", true)
+	sinkDiscord, errDiscord := NewSinkDiscord(server.URL, "ULOG Test Bot", "", true)
+	if errDiscord != nil {
+		t.Fatalf("NewSinkDiscord: %v", errDiscord)
+	}
 	fields := []Field{
 		String("environment", "production"),
 		String("message", "test"),
@@ -1108,10 +1114,13 @@ func Test_SinkFactory_DiscordCloud(t *testing.T) {
 	if webhookURL == "" {
 		t.Skip("DISCORD_WEBHOOK not set — skipping integration test")
 	}
-	sink := NewSinkDiscord(webhookURL, "ULOG Test Bot", "", true)
-	defer sink.Close()
+	sinkiscord, errDiscord := NewSinkDiscord(webhookURL, "ULOG Test Bot", "", true)
+	if errDiscord != nil {
+		t.Fatalf("NewSinkDiscord: %v", errDiscord)
+	}
+	defer sinkiscord.Close()
 	telemetry := NewTelemetry(
-		WithMode(ModeSync, sink),
+		WithMode(ModeSync, sinkiscord),
 		WithFormat(FormatJson),
 	)
 	defer telemetry.Close()
@@ -1166,7 +1175,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		sinkKafka, errKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		if errKafka != nil {
+			t.Fatalf("NewSinkKafka: %v", errKafka)
+		}
 		fields := []Field{
 			String("service", "test-service"),
 			String("message", "test"),
@@ -1199,7 +1211,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		sinkKafka, errKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		if errKafka != nil {
+			t.Fatalf("NewSinkKafka: %v", errKafka)
+		}
 		fields := []Field{
 			String("trace_id", "not-a-trace-id"),
 			String("span_id", "0000000000000002"),
@@ -1229,7 +1244,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		sinkKafka, errKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		if errKafka != nil {
+			t.Fatalf("NewSinkKafka: %v", errKafka)
+		}
 		fields := []Field{
 			String("trace_id", "bad"),
 			String("span_id", "also-bad"),
@@ -1250,7 +1268,10 @@ func Test_SinkFactory_Kafka(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		sinkKafka, errKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		if errKafka != nil {
+			t.Fatalf("NewSinkKafka: %v", errKafka)
+		}
 		for i := 0; i < 100; i++ {
 			_, err := sinkKafka.WriteWithAttributes(
 				writeAttributes{typeLevel: LevelInfo, typeData: DataLog},
@@ -1391,10 +1412,12 @@ func Test_SinkFactory_Loki(t *testing.T) {
 		w.Write([]byte(`{"partialSuccess":{}}`))
 	}))
 	defer server.Close()
-	sinkLoki := NewSinkLoki(
-		server.URL,
+	sinkLoki, errLoki := NewSinkLoki(server.URL,
 		WithHttpDisabledBatch(),
 	)
+	if errLoki != nil {
+		t.Fatalf("NewSinkLoki: %v", errLoki)
+	}
 	defer sinkLoki.Close()
 	fields := []Field{
 		String("environment", "production"),
@@ -1420,11 +1443,13 @@ func Test_SinkFactory_LokiCloud(t *testing.T) {
 	if endPoint == "" || token == "" {
 		t.Skip("LOKI_ENDPOINT or LOKI_TOKEN not set — skipping integration test")
 	}
-	sinkLoki := NewSinkLoki(
-		endPoint,
+	sinkLoki, errLoki := NewSinkLoki(endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
 		WithHttpDisabledBatch(),
 	)
+	if errLoki != nil {
+		t.Fatalf("NewSinkLoki: %v", errLoki)
+	}
 	defer sinkLoki.Close()
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, sinkLoki),
@@ -1671,10 +1696,12 @@ func Test_SinkFactory_Prometheus(t *testing.T) {
 				w.Write([]byte(`{"partialSuccess":{}}`))
 			}))
 			defer server.Close()
-			sinkPrometheus := NewSinkPrometheus(
-				server.URL,
+			sinkPrometheus, errPrometheus := NewSinkPrometheus(server.URL,
 				WithHttpDisabledBatch(),
 			)
+			if errPrometheus != nil {
+				t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
+			}
 			defer sinkPrometheus.Close()
 			fields := []Field{
 				String("environment", "production"),
@@ -1726,11 +1753,13 @@ func Test_SinkFactory_PrometheusCloud(t *testing.T) {
 		t.Skip("PROMETHEUS_ENDPOINT or PROMETHEUS_TOKEN not set — skipping integration test")
 	}
 	t.Run("Counter", func(t *testing.T) {
-		sinkPrometheus := NewSinkPrometheus(
-			endPoint,
+		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
 			WithHttpHeader("Authorization", "Basic "+token),
 			WithHttpDisabledBatch(),
 		)
+		if errPrometheus != nil {
+			t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
+		}
 		defer sinkPrometheus.Close()
 		telemetry := NewTelemetry(
 			WithMode(ModeSync, sinkPrometheus),
@@ -1749,10 +1778,13 @@ func Test_SinkFactory_PrometheusCloud(t *testing.T) {
 		)
 	})
 	t.Run("Gauge", func(t *testing.T) {
-		sinkPrometheus := NewSinkPrometheus(
-			endPoint,
+		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
 			WithHttpHeader("Authorization", "Basic "+token),
+			WithHttpDisabledBatch(),
 		)
+		if errPrometheus != nil {
+			t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
+		}
 		defer sinkPrometheus.Close()
 		telemetry := NewTelemetry(
 			WithMode(ModeSync, sinkPrometheus),
@@ -1771,10 +1803,13 @@ func Test_SinkFactory_PrometheusCloud(t *testing.T) {
 		)
 	})
 	t.Run("Histogram", func(t *testing.T) {
-		sinkPrometheus := NewSinkPrometheus(
-			endPoint,
+		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
 			WithHttpHeader("Authorization", "Basic "+token),
+			WithHttpDisabledBatch(),
 		)
+		if errPrometheus != nil {
+			t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
+		}
 		defer sinkPrometheus.Close()
 		telemetry := NewTelemetry(
 			WithMode(ModeSync, sinkPrometheus),
@@ -1814,7 +1849,10 @@ func Test_SinkFactory_Slack(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkSlack := NewSinkSlack(server.URL, "ULOG Test Bot", "", "", "#alert")
+	sinkSlack, errSlack := NewSinkSlack(server.URL, "ULOG Test Bot", "", "", "#alert")
+	if errSlack != nil {
+		t.Fatalf("NewSinkSlack: %v", errSlack)
+	}
 	fields := []Field{
 		String("message", "test"),
 	}
@@ -1832,7 +1870,10 @@ func Test_SinkFactory_SlackCloud(t *testing.T) {
 	if webhookURL == "" {
 		t.Skip("SLACK_WEBHOOK not set — skipping integration test")
 	}
-	sink := NewSinkSlack(webhookURL, "ULOG Test Bot", "", "", "#alert")
+	sink, errSlack := NewSinkSlack(webhookURL, "ULOG Test Bot", "", "", "#alert")
+	if errSlack != nil {
+		t.Fatalf("NewSinkSlack: %v", errSlack)
+	}
 	defer sink.Close()
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, sink),
@@ -1868,7 +1909,10 @@ func Test_SinkFactory_Telegram(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkTelegram := NewSinkTelegram(server.URL, "chat-123")
+	sinkTelegram, errTelegram := NewSinkTelegram(server.URL, "chat-123")
+	if errTelegram != nil {
+		t.Fatalf("NewSinkTelegram: %v", errTelegram)
+	}
 	fields := []Field{
 		String("message", "test"),
 	}
@@ -1887,10 +1931,13 @@ func Test_SinkFactory_TelegramCloud(t *testing.T) {
 	if webhookURL == "" || chatID == "" {
 		t.Skip("TELEGRAM_WEBHOOK or TELEGRAM_CHAT_ID not set — skipping integration test")
 	}
-	sink := NewSinkTelegram(webhookURL, chatID)
-	defer sink.Close()
+	sinkTelegram, errTelegram := NewSinkTelegram(webhookURL, chatID)
+	if errTelegram != nil {
+		t.Fatalf("NewSinkTelegram: %v", errTelegram)
+	}
+	defer sinkTelegram.Close()
 	telemetry := NewTelemetry(
-		WithMode(ModeSync, sink),
+		WithMode(ModeSync, sinkTelegram),
 		WithFormat(FormatJson),
 	)
 	defer telemetry.Close()
@@ -2029,10 +2076,12 @@ func Test_SinkFactory_Tempo(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkTempo := NewSinkTempo(
-		server.URL,
+	sinkTempo, errTempo := NewSinkTempo(server.URL,
 		WithHttpDisabledBatch(),
 	)
+	if errTempo != nil {
+		t.Fatalf("NewSinkTempo: %v", errTempo)
+	}
 	defer sinkTempo.Close()
 	fields := []Field{
 		String("environment", "production"),
@@ -2069,11 +2118,13 @@ func Test_SinkFactory_TempoCloud(t *testing.T) {
 	if endPoint == "" || token == "" {
 		t.Skip("TEMPO_ENDPOINT or TEMPO_TOKEN not set — skipping integration test")
 	}
-	sinkTempo := NewSinkTempo(
-		endPoint,
+	sinkTempo, errTempo := NewSinkTempo(endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
 		WithHttpDisabledBatch(),
 	)
+	if errTempo != nil {
+		t.Fatalf("NewSinkTempo: %v", errTempo)
+	}
 	defer sinkTempo.Close()
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, sinkTempo),
@@ -2122,7 +2173,10 @@ func Test_SinkFactory_Wechat(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkWechat := NewSinkWechat(server.URL)
+	sinkWechat, errWechat := NewSinkWechat(server.URL)
+	if errWechat != nil {
+		t.Fatalf("NewSinkWechat: %v", errWechat)
+	}
 	fields := []Field{
 		String("message", "test"),
 	}
@@ -2152,10 +2206,12 @@ func Test_SinkFactory_OTLP_Grafana(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinksOTLP := NewSinksOTLP(
-		server.URL,
+	sinksOTLP, errOTLP := NewSinksOTLP(server.URL,
 		WithHttpDisabledBatch(),
 	)
+	if errOTLP != nil {
+		t.Fatalf("NewSinksOTLP: %v", errOTLP)
+	}
 	defer sinksOTLP.Close()
 	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Stats, sinksOTLP.Traces)
 	telemetry := NewTelemetry(
@@ -2345,11 +2401,13 @@ func Test_SinkFactory_OTLP_GrafanaCloud(t *testing.T) {
 	if endPoint == "" || token == "" {
 		t.Skip("GRAFANA_ENDPOINT or GRAFANA_TOKEN not set — skipping integration test")
 	}
-	sinksOTLP := NewSinksOTLP(
-		endPoint,
+	sinksOTLP, errOTLP := NewSinksOTLP(endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
 		WithHttpDisabledBatch(),
 	)
+	if errOTLP != nil {
+		t.Fatalf("NewSinksOTLP: %v", errOTLP)
+	}
 	defer sinksOTLP.Close()
 	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Stats, sinksOTLP.Traces)
 	telemetry := NewTelemetry(
@@ -2780,12 +2838,15 @@ func Test_SinkHttp(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelDebug),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	attributes := writeAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
@@ -2828,10 +2889,13 @@ func Test_SinkHttp_Batch(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpBatch(batchSize, batchInterval),
 		WithHttpFilterLevel(LevelDebug),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	defer sinkHttp.Close()
 	attributes := writeAttributes{
 		typeData:  DataLog,
@@ -2930,7 +2994,13 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 	t.Run("Disabled", func(t *testing.T) {
 		srv, cnt := newServer(func(int) int { return 500 })
 		defer srv.Close()
-		sinkHttp := NewSinkHttp(srv.URL, WithHttpDisabledBatch(), WithHttpDisabledCircuit())
+		sinkHttp, errHttp := NewSinkHttp(srv.URL,
+			WithHttpDisabledBatch(),
+			WithHttpDisabledCircuit(),
+		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
 		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 		fields := []Field{String("msg", "test")}
 		for i := 0; i < 10; i++ {
@@ -2948,7 +3018,13 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			return 200
 		})
 		defer srv.Close()
-		sinkHttp := NewSinkHttp(srv.URL, WithHttpDisabledBatch(), WithHttpCircuitBreaker(2, 50*time.Millisecond))
+		sinkHttp, errHttp := NewSinkHttp(srv.URL,
+			WithHttpDisabledBatch(),
+			WithHttpCircuitBreaker(2, 50*time.Millisecond),
+		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
 		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 		fields := []Field{String("msg", "test")}
 		sinkHttp.WriteWithAttributes(attrs, fields)
@@ -2964,7 +3040,13 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			return 500
 		})
 		defer srv.Close()
-		sinkHttp := NewSinkHttp(srv.URL, WithHttpDisabledBatch(), WithHttpCircuitBreaker(2, 50*time.Millisecond))
+		sinkHttp, errHttp := NewSinkHttp(srv.URL,
+			WithHttpDisabledBatch(),
+			WithHttpCircuitBreaker(2, 50*time.Millisecond),
+		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
 		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 		fields := []Field{String("msg", "test")}
 		sinkHttp.WriteWithAttributes(attrs, fields)
@@ -2978,7 +3060,13 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 	t.Run("Open", func(t *testing.T) {
 		srv, cnt := newServer(func(int) int { return 500 })
 		defer srv.Close()
-		sinkHttp := NewSinkHttp(srv.URL, WithHttpDisabledBatch(), WithHttpCircuitBreaker(2, time.Hour))
+		sinkHttp, errHttp := NewSinkHttp(srv.URL,
+			WithHttpDisabledBatch(),
+			WithHttpCircuitBreaker(2, time.Hour),
+		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
 		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 		fields := []Field{String("msg", "test")}
 		sinkHttp.WriteWithAttributes(attrs, fields)
@@ -3002,7 +3090,13 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			return 200
 		})
 		defer srv.Close()
-		sinkHttp := NewSinkHttp(srv.URL, WithHttpDisabledBatch(), WithHttpCircuitBreaker(5, time.Hour))
+		sinkHttp, errHttp := NewSinkHttp(srv.URL,
+			WithHttpDisabledBatch(),
+			WithHttpCircuitBreaker(5, time.Hour),
+		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
 		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 		fields := []Field{String("msg", "test")}
 		sinkHttp.WriteWithAttributes(attrs, fields)
@@ -3028,27 +3122,30 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer srv.Close()
-		sink := NewSinkHttp(srv.URL,
+		sinkHttp, errHttp := NewSinkHttp(srv.URL,
 			WithHttpDisabledBatch(),
 			WithHttpCircuitBreaker(2, 50*time.Millisecond),
 		)
-		defer sink.Close()
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
+		defer sinkHttp.Close()
 		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 		fields := []Field{String("msg", "test")}
-		sink.WriteWithAttributes(attrs, fields)
-		sink.WriteWithAttributes(attrs, fields)
-		if sink.circuitState.Load() != circuitStateOpen {
+		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attrs, fields)
+		if sinkHttp.circuitState.Load() != circuitStateOpen {
 			t.Fatalf("after 2 failures: state = %d, want Open (%d)",
-				sink.circuitState.Load(), circuitStateOpen)
+				sinkHttp.circuitState.Load(), circuitStateOpen)
 		}
 		time.Sleep(120 * time.Millisecond)
-		_, err := sink.WriteWithAttributes(attrs, fields)
+		_, err := sinkHttp.WriteWithAttributes(attrs, fields)
 		if err != nil {
 			t.Fatalf("probe request failed: %v", err)
 		}
-		if sink.circuitState.Load() != circuitStateClosed {
+		if sinkHttp.circuitState.Load() != circuitStateClosed {
 			t.Errorf("after successful probe: state = %d, want Closed (%d)",
-				sink.circuitState.Load(), circuitStateClosed)
+				sinkHttp.circuitState.Load(), circuitStateClosed)
 		}
 		if got := requestCount.Load(); got != 3 {
 			t.Errorf("request count = %d, want 3 (2 failures + 1 probe)", got)
@@ -3061,17 +3158,20 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			w.WriteHeader(http.StatusInternalServerError)
 		}))
 		defer srv.Close()
-		sink := NewSinkHttp(srv.URL,
+		sinkHttp, errHttp := NewSinkHttp(srv.URL,
 			WithHttpDisabledBatch(),
 			WithHttpCircuitBreaker(2, 50*time.Millisecond),
 		)
-		defer sink.Close()
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
+		defer sinkHttp.Close()
 		attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 		fields := []Field{String("msg", "test")}
-		sink.WriteWithAttributes(attrs, fields)
-		sink.WriteWithAttributes(attrs, fields)
-		if sink.circuitState.Load() != circuitStateOpen {
-			t.Fatalf("should be Open, got %d", sink.circuitState.Load())
+		sinkHttp.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attrs, fields)
+		if sinkHttp.circuitState.Load() != circuitStateOpen {
+			t.Fatalf("should be Open, got %d", sinkHttp.circuitState.Load())
 		}
 		time.Sleep(120 * time.Millisecond)
 		var wg sync.WaitGroup
@@ -3079,16 +3179,16 @@ func Test_SinkHttp_Circuit(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				sink.WriteWithAttributes(attrs, fields)
+				sinkHttp.WriteWithAttributes(attrs, fields)
 			}()
 		}
 		wg.Wait()
 		if got := requestCount.Load(); got != 3 {
 			t.Errorf("request count = %d, want 3 (2 failures + exactly 1 probe)", got)
 		}
-		if sink.circuitState.Load() != circuitStateOpen {
+		if sinkHttp.circuitState.Load() != circuitStateOpen {
 			t.Errorf("after failed probe: state = %d, want Open (%d)",
-				sink.circuitState.Load(), circuitStateOpen)
+				sinkHttp.circuitState.Load(), circuitStateOpen)
 		}
 	})
 }
@@ -3098,11 +3198,14 @@ func Test_SinkHttp_CloseDuringWrite(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	const (
 		goroutines   = 50
 		perGoroutine = 50
@@ -3189,11 +3292,14 @@ func Test_SinkHttp_Deduplication(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkHttp := NewSinkHttp(server.URL,
+		sinkHttp, errHttp := NewSinkHttp(server.URL,
 			WithHttpDedupWindow(deduplication),
 			WithHttpDisabledBatch(),
 			WithHttpFilterLevel(LevelDebug),
 		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
 		defer sinkHttp.Close()
 		attributes := writeAttributes{
 			typeData:  DataLog,
@@ -3221,12 +3327,15 @@ func Test_SinkHttp_Deduplication(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkHttp := NewSinkHttp(server.URL,
+		sinkHttp, errHttp := NewSinkHttp(server.URL,
 			WithHttpDedupWindow(1*time.Second),
 			WithHttpDedupWindowMaxSize(2),
 			WithHttpDisabledBatch(),
 			WithHttpFilterLevel(LevelDebug),
 		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
 		defer sinkHttp.Close()
 		attributes := writeAttributes{
 			typeData:  DataLog,
@@ -3264,11 +3373,14 @@ func Test_SinkHttp_RateLimit(t *testing.T) {
 	}))
 	defer server.Close()
 	start := time.Now()
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelDebug),
 		WithHttpRetry(retryMax, backoff),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	attributes := writeAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
@@ -3304,11 +3416,14 @@ func Test_SinkHttp_Retry(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelDebug),
 		WithHttpRetry(retry, backoff),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	attributes := writeAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
@@ -3332,11 +3447,14 @@ func Test_SinkHttp_Sampling(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelDebug),
 		WithHttpSampleRate(rate),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	defer sinkHttp.Close()
 	attributes := writeAttributes{
 		typeData:  DataLog,
@@ -3382,11 +3500,14 @@ func Test_Stress_SinkHttp_ConcurrentWrite(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	defer sinkHttp.Close()
 	attributes := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	const (
@@ -3437,11 +3558,13 @@ func Test_Stress_SinkHttp_BatchTickerStress(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-
-	sinkHttp := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpBatch(10, 100*time.Millisecond),
 		WithHttpFilterLevel(LevelDebug),
 	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
 	defer sinkHttp.Close()
 	for i := 0; i < 100; i++ {
 		WithHttpBatch(10, time.Duration(50+i)*time.Millisecond)(sinkHttp)
@@ -3465,24 +3588,27 @@ func Test_Stress_SinkHttp_BatchToggle(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sink := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpBatch(10, 50*time.Millisecond),
 		WithHttpFilterLevel(LevelDebug),
 	)
-	defer sink.Close()
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
-	sink.WriteWithAttributes(attrs, fields)
-	WithHttpDisabledBatch()(sink)
-	sink.WriteWithAttributes(attrs, fields)
-	WithHttpBatch(5, 50*time.Millisecond)(sink)
+	sinkHttp.WriteWithAttributes(attrs, fields)
+	WithHttpDisabledBatch()(sinkHttp)
+	sinkHttp.WriteWithAttributes(attrs, fields)
+	WithHttpBatch(5, 50*time.Millisecond)(sinkHttp)
 	for i := 0; i < 5; i++ {
-		sink.WriteWithAttributes(attrs, fields)
+		sinkHttp.WriteWithAttributes(attrs, fields)
 	}
 	time.Sleep(200 * time.Millisecond)
-	sink.batchMutex.Lock()
-	ticker := sink.batchTicker
-	sink.batchMutex.Unlock()
+	sinkHttp.batchMutex.Lock()
+	ticker := sinkHttp.batchTicker
+	sinkHttp.batchMutex.Unlock()
 	if ticker == nil {
 		t.Error("ticker should be set")
 	}
@@ -3495,23 +3621,26 @@ func Test_Stress_SinkHttp_CircuitStuckProbe(t *testing.T) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
-	sink := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpCircuitBreaker(2, 50*time.Millisecond),
 	)
-	defer sink.Close()
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
 	attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 	fields := []Field{String("msg", "test")}
-	sink.WriteWithAttributes(attrs, fields)
-	sink.WriteWithAttributes(attrs, fields)
-	if sink.circuitState.Load() != circuitStateOpen {
-		t.Fatalf("should be Open, got %d", sink.circuitState.Load())
+	sinkHttp.WriteWithAttributes(attrs, fields)
+	sinkHttp.WriteWithAttributes(attrs, fields)
+	if sinkHttp.circuitState.Load() != circuitStateOpen {
+		t.Fatalf("should be Open, got %d", sinkHttp.circuitState.Load())
 	}
 	time.Sleep(60 * time.Millisecond)
-	go sink.WriteWithAttributes(attrs, fields)
+	go sinkHttp.WriteWithAttributes(attrs, fields)
 	time.Sleep(20 * time.Millisecond)
 	time.Sleep(100 * time.Millisecond)
-	if sink.circuitHalfOpenProbeInFlight.Load() {
+	if sinkHttp.circuitHalfOpenProbeInFlight.Load() {
 		t.Error("probe should be reset after timeout")
 	}
 }
@@ -3520,26 +3649,29 @@ func Test_Stress_SinkHttp_CircuitToggle(t *testing.T) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
-	sink := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
 		WithHttpCircuitBreaker(2, 50*time.Millisecond),
 	)
-	defer sink.Close()
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
 	attrs := writeAttributes{typeLevel: LevelError, typeData: DataLog}
 	fields := []Field{String("msg", "test")}
-	sink.WriteWithAttributes(attrs, fields)
-	sink.WriteWithAttributes(attrs, fields)
-	if sink.circuitState.Load() != circuitStateOpen {
+	sinkHttp.WriteWithAttributes(attrs, fields)
+	sinkHttp.WriteWithAttributes(attrs, fields)
+	if sinkHttp.circuitState.Load() != circuitStateOpen {
 		t.Fatal("should be Open")
 	}
-	WithHttpDisabledCircuit()(sink)
-	if sink.circuitState.Load() != circuitStateClosed {
+	WithHttpDisabledCircuit()(sinkHttp)
+	if sinkHttp.circuitState.Load() != circuitStateClosed {
 		t.Error("state should be Closed after disable")
 	}
-	if sink.circuitFailures.Load() != 0 {
+	if sinkHttp.circuitFailures.Load() != 0 {
 		t.Error("failures should be 0")
 	}
-	_, err := sink.WriteWithAttributes(attrs, fields)
+	_, err := sinkHttp.WriteWithAttributes(attrs, fields)
 	if err != nil && err.Error() == "circuit breaker is open" {
 		t.Error("circuit breaker should be disabled")
 	}
@@ -3561,27 +3693,30 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 			maxSize    = 100
 			totalWrite = 1200
 		)
-		sink := NewSinkHttp(server.URL,
+		sinkHttp, errHttp := NewSinkHttp(server.URL,
 			WithHttpDedupWindow(1*time.Hour),
 			WithHttpDedupWindowMaxSize(maxSize),
 			WithHttpDisabledBatch(),
 			WithHttpDisabledCircuit(),
 			WithHttpFilterLevel(LevelDebug),
 		)
-		defer sink.Close()
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
+		defer sinkHttp.Close()
 		attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 		for i := 0; i < totalWrite; i++ {
 			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sink.WriteWithAttributes(attrs, fields)
+			sinkHttp.WriteWithAttributes(attrs, fields)
 		}
 		deadline := time.Now().Add(10 * time.Second)
 		for time.Now().Before(deadline) {
-			if sink.dedupCacheCount.Load() <= maxSize {
+			if sinkHttp.dedupCacheCount.Load() <= maxSize {
 				break
 			}
 			time.Sleep(50 * time.Millisecond)
 		}
-		cacheSize := sink.dedupCacheCount.Load()
+		cacheSize := sinkHttp.dedupCacheCount.Load()
 		if cacheSize > maxSize {
 			t.Errorf("dedupCacheCount = %d, want <= %d after size-based eviction",
 				cacheSize, maxSize)
@@ -3602,27 +3737,30 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sink := NewSinkHttp(server.URL,
+		sinkHttp, errHttp := NewSinkHttp(server.URL,
 			WithHttpDedupWindow(100*time.Millisecond),
 			WithHttpDedupWindowMaxSize(10),
 			WithHttpDisabledBatch(),
 			WithHttpDisabledCircuit(),
 			WithHttpFilterLevel(LevelDebug),
 		)
-		defer sink.Close()
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
+		defer sinkHttp.Close()
 		attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 		for i := 0; i < 50; i++ {
 			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sink.WriteWithAttributes(attrs, fields)
+			sinkHttp.WriteWithAttributes(attrs, fields)
 		}
 		deadline := time.Now().Add(2 * time.Second)
 		for time.Now().Before(deadline) {
-			if sink.dedupCacheCount.Load() == 0 {
+			if sinkHttp.dedupCacheCount.Load() == 0 {
 				break
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
-		cacheSize := sink.dedupCacheCount.Load()
+		cacheSize := sinkHttp.dedupCacheCount.Load()
 		if cacheSize != 0 {
 			t.Errorf("dedupCacheCount = %d, want 0 after TTL eviction", cacheSize)
 		}
@@ -3639,17 +3777,20 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sink := NewSinkHttp(server.URL,
+		sinkHttp, errHttp := NewSinkHttp(server.URL,
 			WithHttpDedupWindow(500*time.Millisecond),
 			WithHttpDisabledBatch(),
 			WithHttpDisabledCircuit(),
 			WithHttpFilterLevel(LevelDebug),
 		)
-		defer sink.Close()
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
+		defer sinkHttp.Close()
 		attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 		for i := 0; i < 100; i++ {
 			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sink.WriteWithAttributes(attrs, fields)
+			sinkHttp.WriteWithAttributes(attrs, fields)
 		}
 		time.Sleep(100 * time.Millisecond)
 		mutex.Lock()
@@ -3658,7 +3799,7 @@ func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
 		if count != 100 {
 			t.Errorf("expected 100 requests, got %d", count)
 		}
-		cacheSize := sink.dedupCacheCount.Load()
+		cacheSize := sinkHttp.dedupCacheCount.Load()
 		if cacheSize != 100 {
 			t.Errorf("dedupCacheCount = %d, want 100 (TTL not yet triggered)", cacheSize)
 		}
@@ -3672,13 +3813,16 @@ func Test_Stress_SinkHttp_LongRun(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sink := NewSinkHttp(server.URL,
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpBatch(10, 50*time.Millisecond),
 		WithHttpDedupWindow(100*time.Millisecond),
 		WithHttpCircuitBreaker(10, 100*time.Millisecond),
 		WithHttpFilterLevel(LevelDebug),
 	)
-	defer sink.Close()
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	deadline := time.Now().Add(5 * time.Second)
 	var count atomic.Int64
@@ -3692,7 +3836,7 @@ func Test_Stress_SinkHttp_LongRun(t *testing.T) {
 					String("message", "test-"+strconv.Itoa(id)),
 					Int("id", id),
 				}
-				sink.WriteWithAttributes(attrs, fields)
+				sinkHttp.WriteWithAttributes(attrs, fields)
 				count.Add(1)
 			}
 		}(i)
@@ -3702,7 +3846,7 @@ func Test_Stress_SinkHttp_LongRun(t *testing.T) {
 	if count.Load() == 0 {
 		t.Error("expected messages to be written")
 	}
-	if sink.closed {
+	if sinkHttp.closed {
 		t.Error("sink should not be closed")
 	}
 }
@@ -3710,10 +3854,8 @@ func Test_Stress_TeeSink_CloseIdempotent(t *testing.T) {
 	var closeCount atomic.Int32
 	fake := &fakeCloser{closeCount: &closeCount}
 	tee := NewTeeSink(fake)
-
 	err1 := tee.Close()
 	err2 := tee.Close()
-
 	if err1 != nil {
 		t.Errorf("first Close: %v", err1)
 	}
@@ -3724,7 +3866,6 @@ func Test_Stress_TeeSink_CloseIdempotent(t *testing.T) {
 		t.Errorf("Close called %d times, want 1", closeCount.Load())
 	}
 }
-
 func Test_Stress_TeeSink_ReplaceDoesNotClose(t *testing.T) {
 	var closeCount atomic.Int32
 	fake := &fakeCloser{closeCount: &closeCount}

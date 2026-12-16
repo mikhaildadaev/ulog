@@ -248,26 +248,32 @@ func Test_Stats_Isolation(t *testing.T) {
 	defer server2.Close()
 	sta1 := NewStats()
 	sta2 := NewStats()
-	sink1 := NewSinkHttp(server1.URL,
+	sinkHttp1, errHttp1 := NewSinkHttp(server1.URL,
 		WithHttpStats(sta1),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
 	)
-	defer sink1.Close()
-	sink2 := NewSinkHttp(server2.URL,
+	if errHttp1 != nil {
+		t.Fatal(errHttp1)
+	}
+	defer sinkHttp1.Close()
+	sinkHttp2, errHttp2 := NewSinkHttp(server2.URL,
 		WithHttpStats(sta2),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
 	)
-	defer sink2.Close()
+	if errHttp2 != nil {
+		t.Fatal(errHttp2)
+	}
+	defer sinkHttp2.Close()
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
 	for i := 0; i < 3; i++ {
-		sink1.WriteWithAttributes(attrs, fields)
+		sinkHttp1.WriteWithAttributes(attrs, fields)
 	}
-	sink2.WriteWithAttributes(attrs, fields)
+	sinkHttp2.WriteWithAttributes(attrs, fields)
 	if got := sta1.sentTotal.Load(); got != 3 {
 		t.Errorf("sta1.SentTotal = %d, want 3", got)
 	}
@@ -305,12 +311,14 @@ func Test_Stats_OTLP_GrafanaCloud(t *testing.T) {
 		t.Skip("gateway geo-restricted — skipping whole test")
 	}
 	sta := NewStats()
-	sinksOTLP := NewSinksOTLP(
-		endPoint,
+	sinksOTLP, errOTLP := NewSinksOTLP(endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
 		WithHttpStats(sta),
 		WithHttpDisabledBatch(),
 	)
+	if errOTLP != nil {
+		t.Fatal(errOTLP)
+	}
 	defer sinksOTLP.Close()
 	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Stats, sinksOTLP.Traces)
 	telemetry := NewTelemetry(
@@ -820,15 +828,15 @@ func Test_StatsRegistry_SinkFile(t *testing.T) {
 	dir := t.TempDir()
 	sta := NewStats()
 	reg := NewStatsRegistry()
-	sink, err := NewSinkFile(
+	sinkFile, errFile := NewSinkFile(
 		filepath.Join(dir, "test.log"),
 		WithFileStats(sta),
 		WithFileStatsName(reg, "file"),
 	)
-	if err != nil {
-		t.Fatal(err)
+	if errFile != nil {
+		t.Fatal(errFile)
 	}
-	defer sink.Close()
+	defer sinkFile.Close()
 	if reg.Len() != 1 {
 		t.Errorf("registry.Len = %d, want 1", reg.Len())
 	}
@@ -841,7 +849,7 @@ func Test_StatsRegistry_SinkFile(t *testing.T) {
 	}
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
-	sink.WriteWithAttributes(attrs, fields)
+	sinkFile.WriteWithAttributes(attrs, fields)
 	if sta.SentTotal() != 1 {
 		t.Errorf("SentTotal = %d, want 1", sta.SentTotal())
 	}
@@ -854,14 +862,17 @@ func Test_StatsRegistry_SinkHttp(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer srv.Close()
-	sink := NewSinkHttp(srv.URL,
+	sinkHttp, errHttp := NewSinkHttp(srv.URL,
 		WithHttpStats(sta),
 		WithHttpStatsName(reg, "test"),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
 	)
-	defer sink.Close()
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
 	if reg.Len() != 1 {
 		t.Errorf("registry.Len = %d, want 1", reg.Len())
 	}
@@ -874,7 +885,7 @@ func Test_StatsRegistry_SinkHttp(t *testing.T) {
 	}
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
-	sink.WriteWithAttributes(attrs, fields)
+	sinkHttp.WriteWithAttributes(attrs, fields)
 	if sta.SentTotal() != 1 {
 		t.Errorf("SentTotal = %d, want 1", sta.SentTotal())
 	}
