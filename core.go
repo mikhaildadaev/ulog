@@ -124,7 +124,7 @@ type Telemetry interface {
 }
 type SinkWriter interface {
 	io.Writer
-	WriteWithAttributes(attributes writeAttributes, fields []Field) (n int, err error)
+	WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error)
 }
 
 // Public structures
@@ -147,6 +147,13 @@ type Field struct {
 	valueTimes     []time.Time
 }
 type ContextExtractor func(context context.Context) []Field
+type WriteAttributes struct {
+	caller     string
+	theme      colorTheme
+	typeData   TypeData
+	typeFormat TypeFormat
+	typeLevel  TypeLevel
+}
 
 // Public constructors
 func NewTelemetry(options ...universalTelemetryOptions) Telemetry {
@@ -459,7 +466,7 @@ func (standardTelemetry *standardTelemetry) Write(p []byte) (n int, err error) {
 		standardTelemetry.telemetry.Error(DataLog, String("message", message))
 	case LevelFatal:
 		if universal, ok := standardTelemetry.telemetry.(*universalTelemetry); ok {
-			attributes := writeAttributes{
+			attributes := WriteAttributes{
 				typeData:   DataLog,
 				typeFormat: TypeFormat(universal.format.Load()),
 				typeLevel:  LevelFatal,
@@ -489,7 +496,7 @@ func (universalTelemetry *universalTelemetry) Close() error {
 	return closeWriter(writer)
 }
 func (universalTelemetry *universalTelemetry) Debug(typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelDebug,
@@ -497,7 +504,7 @@ func (universalTelemetry *universalTelemetry) Debug(typeData TypeData, fields ..
 	universalTelemetry.route(context.Background(), attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) DebugWithContext(context context.Context, typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelDebug,
@@ -505,7 +512,7 @@ func (universalTelemetry *universalTelemetry) DebugWithContext(context context.C
 	universalTelemetry.route(context, attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) Error(typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelError,
@@ -513,7 +520,7 @@ func (universalTelemetry *universalTelemetry) Error(typeData TypeData, fields ..
 	universalTelemetry.route(context.Background(), attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) ErrorWithContext(context context.Context, typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelError,
@@ -521,7 +528,7 @@ func (universalTelemetry *universalTelemetry) ErrorWithContext(context context.C
 	universalTelemetry.route(context, attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) Fatal(typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelFatal,
@@ -542,7 +549,7 @@ func (universalTelemetry *universalTelemetry) Fatal(typeData TypeData, fields ..
 	osExit(1)
 }
 func (universalTelemetry *universalTelemetry) FatalWithContext(context context.Context, typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelFatal,
@@ -563,7 +570,7 @@ func (universalTelemetry *universalTelemetry) FatalWithContext(context context.C
 	osExit(1)
 }
 func (universalTelemetry *universalTelemetry) Info(typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelInfo,
@@ -571,7 +578,7 @@ func (universalTelemetry *universalTelemetry) Info(typeData TypeData, fields ...
 	universalTelemetry.route(context.Background(), attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) InfoWithContext(context context.Context, typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelInfo,
@@ -656,7 +663,7 @@ func (universalTelemetry *universalTelemetry) SetTheme(theme TypeTheme) {
 	}
 }
 func (universalTelemetry *universalTelemetry) Warn(typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelWarn,
@@ -664,7 +671,7 @@ func (universalTelemetry *universalTelemetry) Warn(typeData TypeData, fields ...
 	universalTelemetry.route(context.Background(), attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) WarnWithContext(context context.Context, typeData TypeData, fields ...Field) {
-	attributes := writeAttributes{
+	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelWarn,
