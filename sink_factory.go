@@ -191,7 +191,7 @@ type SinksOTLP struct {
 }
 
 // Public constructors
-func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...httpParams) *SinkDiscord {
+func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...httpParams) (*SinkDiscord, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
@@ -213,7 +213,7 @@ func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinkKafka(endPoint string, params ...httpParams) *SinkKafka {
+func NewSinkKafka(endPoint string, params ...httpParams) (*SinkKafka, error) {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchBytes(800 * 1024),
@@ -239,7 +239,7 @@ func NewSinkKafka(endPoint string, params ...httpParams) *SinkKafka {
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinkLoki(endPoint string, params ...httpParams) *SinkLoki {
+func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeLokiBatch),
@@ -287,7 +287,7 @@ func NewSinkLoki(endPoint string, params ...httpParams) *SinkLoki {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
-func NewSinkPrometheus(endPoint string, params ...httpParams) *SinkPrometheus {
+func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, error) {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergePrometheusBatch),
@@ -367,7 +367,7 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) *SinkPrometheus {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
-func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) *SinkSlack {
+func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) (*SinkSlack, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
@@ -390,7 +390,7 @@ func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, para
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) *SinkTelegram {
+func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) (*SinkTelegram, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
@@ -411,7 +411,7 @@ func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) *SinkTeleg
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinkTempo(endPoint string, params ...httpParams) *SinkTempo {
+func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeTempoBatch),
@@ -472,7 +472,7 @@ func NewSinkTempo(endPoint string, params ...httpParams) *SinkTempo {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
-func NewSinkWechat(webhookURL string, params ...httpParams) *SinkWechat {
+func NewSinkWechat(webhookURL string, params ...httpParams) (*SinkWechat, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterData(DataLog),
@@ -492,13 +492,28 @@ func NewSinkWechat(webhookURL string, params ...httpParams) *SinkWechat {
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinksOTLP(endPoint string, params ...httpParams) SinksOTLP {
+func NewSinksOTLP(endPoint string, params ...httpParams) (*SinksOTLP, error) {
 	baseEndPoint := strings.TrimRight(endPoint, "/")
-	return SinksOTLP{
-		Logs:   NewSinkLoki(baseEndPoint+"/logs", params...),
-		Stats:  NewSinkPrometheus(baseEndPoint+"/metrics", params...),
-		Traces: NewSinkTempo(baseEndPoint+"/traces", params...),
+	sinkLoki, errLoki := NewSinkLoki(baseEndPoint+"/logs", params...)
+	if errLoki != nil {
+		return nil, fmt.Errorf("ulog: otlp logs sink: %w", errLoki)
 	}
+	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseEndPoint+"/metrics", params...)
+	if errPrometheus != nil {
+		_ = sinkLoki.Close()
+		return nil, fmt.Errorf("ulog: otlp metrics sink: %w", errPrometheus)
+	}
+	sinkTempo, errTempo := NewSinkTempo(baseEndPoint+"/traces", params...)
+	if errTempo != nil {
+		_ = sinkLoki.Close()
+		_ = sinkPrometheus.Close()
+		return nil, fmt.Errorf("ulog: otlp traces sink: %w", errTempo)
+	}
+	return &SinksOTLP{
+		Logs:   sinkLoki,
+		Stats:  sinkPrometheus,
+		Traces: sinkTempo,
+	}, nil
 }
 
 // Public methods

@@ -80,7 +80,7 @@ type SinkHttp struct {
 }
 
 // Public constructors
-func NewSinkHttp(endPoint string, params ...httpParams) *SinkHttp {
+func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 	sinkHttp := &SinkHttp{
 		batchChan:          make(chan struct{}),
 		batchFlushChan:     make(chan struct{}, 1),
@@ -141,7 +141,7 @@ func NewSinkHttp(endPoint string, params ...httpParams) *SinkHttp {
 		sinkHttp.batchLoop()
 	}()
 	sinkHttp.started.Store(true)
-	return sinkHttp
+	return sinkHttp, nil
 }
 
 // Public functions
