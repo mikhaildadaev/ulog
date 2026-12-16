@@ -46,48 +46,12 @@ telemetry.InfoWithContext(ctx, ulog.DataTrace,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "message":"user login",
-    "node_id":"123-abc"
-}
-{
-    "level":"info",
-    "type":"metric",
-    "name":"logins",
-    "value":1.0,
-    "node_id":"123-abc"
-}
-{
-    "level":"info",
-    "type":"trace",
-    "span_id":"def",
-    "name":"login",
-    "duration":150,
-    "node_id":"123-abc"
-}
-{
-    "level":"info",
-    "type":"log",
-    "message":"user login",
-    "trace_id":"abc-123"
-}
-{
-    "level":"info",
-    "type":"metric",
-    "name":"logins",
-    "value":1.0,
-    "trace_id":"abc-123"
-}
-{
-    "level":"info",
-    "type":"trace",
-    "span_id":"def",
-    "name":"login",
-    "duration":150,
-    "trace_id":"abc-123"
-}
+{"level":"info","type":"log","message":"user login","node_id":"123-abc"}
+{"level":"info","type":"metric","name":"logins","value":1.0,"node_id":"123-abc"}
+{"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"node_id":"123-abc"}
+{"level":"info","type":"log","message":"user login","trace_id":"abc-123"}
+{"level":"info","type":"metric","name":"logins","value":1.0,"trace_id":"abc-123"}
+{"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"trace_id":"abc-123"}
 ```
 
 ## WithFormat/SetFormat
@@ -221,13 +185,12 @@ telemetry.SetStatsName(reg, "renamed")
 telemetry.Info(ulog.DataLog,
     ulog.String("message", "second"),
 )
-fmt.Println(reg.Get("core") == nil)
-fmt.Println(reg.Get("renamed") == coreStats)
+stats, ok := reg.Get("renamed")
+fmt.Println(ok && stats == coreStats)
 fmt.Println(reg.Len())
 ```
 **Result:**
 ```text
-true
 true
 2
 ```

@@ -22,11 +22,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "message":"user login"
-}
+{"level":"info","type":"log","message":"user login"}
 ```
 
 ### Metric
@@ -41,12 +37,7 @@ telemetry.Info(ulog.DataMetric,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"metric",
-    "name":"logins",
-    "value":1.0
-}
+{"level":"info","type":"metric","name":"logins","value":1.0}
 ```
 
 ### Trace
@@ -62,13 +53,7 @@ telemetry.Info(ulog.DataTrace,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"trace",
-    "span_id":"def",
-    "name":"login",
-    "duration":150
-}
+{"level":"info","type":"trace","span_id":"def","name":"login","duration":150}
 ```
 
 ## Field
@@ -85,11 +70,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "bool":true
-}
+{"level":"info","type":"log","bool":true}
 ```
 
 ### Bools
@@ -103,11 +84,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "bools":[true,false]
-}
+{"level":"info","type":"log","bools":[true,false]}
 ```
 
 ### Duration
@@ -121,11 +98,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "duration":"5s"
-}
+{"level":"info","type":"log","duration":"5s"}
 ```
 
 ### Durations
@@ -139,11 +112,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "durations":["5s","10s"]
-}
+{"level":"info","type":"log","durations":["5s","10s"]}
 ```
 
 ### Error
@@ -157,11 +126,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "error":"err"
-}
+{"level":"info","type":"log","error":"err"}
 ```
 
 ### Errors
@@ -175,11 +140,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "errors":["err1","err2"]
-}
+{"level":"info","type":"log","errors":["err1","err2"]}
 ```
 
 ### Float64
@@ -193,11 +154,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "float64":3.14159
-}
+{"level":"info","type":"log","float64":3.14159}
 ```
 
 ### Floats64
@@ -211,11 +168,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "floats64":[1.5,2.5]
-}
+{"level":"info","type":"log","floats64":[1.5,2.5]}
 ```
 
 ### Int
@@ -229,11 +182,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "int":42
-}
+{"level":"info","type":"log","int":42}
 ```
 
 ### Ints
@@ -242,16 +191,12 @@ Int срез
 telemetry := ulog.NewTelemetry()
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
-    ulog.Ints("ints", []int{10, 20, 30}),
+    ulog.Ints("ints", []int{10, 20}),
 )
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "ints":[10,20,30]
-}
+{"level":"info","type":"log","ints":[10,20]}
 ```
 
 ### Int64
@@ -265,11 +210,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "int64":1234567890
-}
+{"level":"info","type":"log","int64":1234567890}
 ```
 
 ### Ints64
@@ -283,11 +224,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "ints64":[1234567890,9876543210]
-}
+{"level":"info","type":"log","ints64":[1234567890,9876543210]}
 ```
 
 ### String
@@ -301,11 +238,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "string":"str"
-}
+{"level":"info","type":"log","string":"str"}
 ```
 
 ### Strings
@@ -314,16 +247,12 @@ String срез
 telemetry := ulog.NewTelemetry()
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
-    ulog.Strings("strings", []string{"str1", "str2", "str3"})
+    ulog.Strings("strings", []string{"str1", "str2"}),
 )
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "strings":["str1","str2","str3"]
-}
+{"level":"info","type":"log","strings":["str1","str2"]}
 ```
 
 ### Time
@@ -337,11 +266,7 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "time":"2026-04-22T12:00:00.000000+00:00"
-}
+{"level":"info","type":"log","time":"2026-04-22T12:00:00.000000+00:00"}
 ```
 
 ### Times
@@ -355,9 +280,5 @@ telemetry.Info(ulog.DataLog,
 ```
 **Result:**
 ```json
-{
-    "level":"info",
-    "type":"log",
-    "times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]
-}
+{"level":"info","type":"log","times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]}
 ```
