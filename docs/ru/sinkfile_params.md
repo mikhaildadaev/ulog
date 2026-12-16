@@ -11,62 +11,192 @@ outline: deep
 ## WithFileFlushInterval
 Задаёт интервал периодического сброса буфера на диск.
 ```go
-sinkFile, err := ulog.NewSinkFile("app.log",
+path := "tmp/app.log"
+if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, err := ulog.NewSinkFile(path,
     ulog.WithFileFlushInterval(2*time.Second),
 )
 if err != nil {
-    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
+	fmt.Println("skip:", err)
+	return
 }
-defer sinkFile.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(formatOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "critical error"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"critical error","service":"billing"}
 ```
 
 ## WithFileMaxAge
 Устанавливает максимальное количество дней хранения старых лог-файлов. Файлы старше этого срока будут автоматически удалены при ротации.
 ```go
-sinkFile, err := ulog.NewSinkFile("app.log",
+path := "tmp/app.log"
+if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, err := ulog.NewSinkFile(path,
     ulog.WithFileMaxAge(30),
 )
 if err != nil {
-    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
+	fmt.Println("skip:", err)
+	return
 }
-defer sinkFile.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(formatOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "critical error"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"critical error","service":"billing"}
 ```
 
 ## WithFileMaxBackups
 Устанавливает максимальное количество старых лог-файлов. При превышении этого лимита самые старые файлы удаляются при ротации.
 ```go
-sinkFile, err := ulog.NewSinkFile("app.log",
+path := "tmp/app.log"
+if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, err := ulog.NewSinkFile(path,
     ulog.WithFileMaxBackups(10),
 )
 if err != nil {
-    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
+	fmt.Println("skip:", err)
+	return
 }
-defer sinkFile.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(formatOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "critical error"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"critical error","service":"billing"}
 ```
 
 ## WithFileMaxSize
 Устанавливает максимальный размер файла в мегабайтах перед ротацией. Когда текущий лог-файл превышает этот размер, он переименовывается, сжимается, и создаётся новый файл.
 ```go
-sinkFile, err := ulog.NewSinkFile("app.log",
+path := "tmp/app.log"
+if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, err := ulog.NewSinkFile(path,
     ulog.WithFileMaxSize(100),
 )
 if err != nil {
-    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
+	fmt.Println("skip:", err)
+	return
 }
-defer sinkFile.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(formatOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "critical error"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"critical error","service":"billing"}
 ```
 
 ## WithFileStats
 Подключение собственного экземпляра `Stats` к sink'у.
 ```go
 stats := ulog.NewStats()
-sinkFile, err := ulog.NewSinkFile("app.log",
+path := "tmp/app.log"
+if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, err := ulog.NewSinkFile(path,
     ulog.WithFileStats(stats),
 )
 if err != nil {
-    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
+	fmt.Println("skip:", err)
+	return
 }
-defer sinkFile.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(formatOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "critical error"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"critical error","service":"billing"}
 ```
 
 ## WithFileStatsName
@@ -74,12 +204,38 @@ defer sinkFile.Close()
 ```go
 reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
-sinkFile, err := ulog.NewSinkFile("app.log",
+path := "tmp/app.log"
+if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, err := ulog.NewSinkFile(path,
     ulog.WithFileStats(stats),
     ulog.WithFileStatsName(reg, "logs-sink"),
 )
 if err != nil {
-    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v\n", err)
+	fmt.Println("skip:", err)
+	return
 }
-defer sinkFile.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(formatOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "critical error"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"critical error","service":"billing"}
 ```

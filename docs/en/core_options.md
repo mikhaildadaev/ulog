@@ -159,6 +159,7 @@ fmt.Println(stats2.SentTotal())
 ## WithStatsName/SetStatsName
 Register the telemetry's current `Stats` instance in a `StatsRegistry` under a name, so that counters of many telemetries can be exposed together — for example through a single HTTP endpoint with `ulog.StatsRegistryHandler(registry)`. The option registers whichever stats the telemetry already has: pass it after `WithStats()` to register the custom instance, or before it — the registration is then replaced by the later `WithStats()`. An empty name skips registration. A `nil` registry falls back to the global registry. `SetStatsName(reg, "")` unregisters the current name without affecting the stats themselves, and `SetStats()` re-registers the new instance under the existing name, so the registry always exposes live counters.
 ```go
+path := "tmp/app.log"
 reg := ulog.NewStatsRegistry()
 // Alternative: expose the whole registry as one Prometheus endpoint
 // http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
@@ -170,7 +171,7 @@ telemetry := ulog.NewTelemetry(
     ulog.WithStatsName(reg, "core"),
 )
 defer telemetry.Close()
-sinkFile, err := ulog.NewSinkFile("logs/app.log",
+sinkFile, err := ulog.NewSinkFile(path,
     ulog.WithFileStats(fileStats),
     ulog.WithFileStatsName(reg, "file"),
 )

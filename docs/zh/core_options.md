@@ -159,6 +159,7 @@ fmt.Println(stats2.SentTotal())
 ## WithStatsName/SetStatsName
 将遥测当前的 `Stats` 实例以名称注册到 `StatsRegistry` 中，从而可以把多个遥测的计数器一起暴露出来——例如通过单个 HTTP 端点 ulog.`StatsRegistryHandler(registry)`。该选项注册遥测已持有的指标：在 `WithStats()` 之后传递它以注册自定义实例，或在它之前传递——此时注册会被随后的 `WithStats()` 覆盖。空名称会跳过注册；nil 注册表会回退到全局注册表。`SetStatsName(reg, "")` 只注销当前名称而不影响指标本身；`SetStats()` 会在保留现有名称的前提下重新注册新实例，因此注册表暴露的始终是活跃的计数器。
 ```go
+path := "tmp/app.log"
 reg := ulog.NewStatsRegistry()
 // Alternative: expose the whole registry as one Prometheus endpoint
 // http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
@@ -170,7 +171,7 @@ telemetry := ulog.NewTelemetry(
     ulog.WithStatsName(reg, "core"),
 )
 defer telemetry.Close()
-sinkFile, err := ulog.NewSinkFile("logs/app.log",
+sinkFile, err := ulog.NewSinkFile(path,
     ulog.WithFileStats(fileStats),
     ulog.WithFileStatsName(reg, "file"),
 )

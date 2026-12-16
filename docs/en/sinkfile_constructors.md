@@ -11,27 +11,41 @@ This page documents `SinkFile`, which provides non-blocking atomic file rotation
 ## NewSinkFile
 Atomic file rotation with `gzip` compression. Non-blocking — your service won't stall during rotation
 ```go
-var writer io.Writer = ulog.DefaultWriterOut
-sinkFile, err := ulog.NewSinkFile("app.log",
-    ulog.WithFileMaxAge(30),
-    ulog.WithFileMaxBackups(10),
-    ulog.WithFileMaxSize(100),
+path := "tmp/app.log"
+if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, err := ulog.NewSinkFile(path,
+	ulog.WithFileMaxAge(30),
+	ulog.WithFileMaxBackups(10),
+	ulog.WithFileMaxSize(100),
 )
 if err != nil {
-    fmt.Fprintf(ulog.DefaultWriterErr, "ulog: %v — using stdout instead\n", err)
-} else {
-    defer sinkFile.Close()
-    writer = sinkFile
+	fmt.Println("skip:", err)
+	return
 }
 telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithMode(ulog.ModeAsync, writer, 10000),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(formatOutput(string(data)))
+}()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-    ulog.String("message", "critical error"),
-    ulog.String("service", "billing"),
+	ulog.String("message", "critical error"),
+	ulog.String("service", "billing"),
 )
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"critical error","service":"billing"}
 ```
 
 | Name                                                                              | Description                                                    | Default | 
