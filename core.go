@@ -347,13 +347,7 @@ func WithLevel(level TypeLevel) universalTelemetryOptions {
 }
 func WithStats(stats *Stats) universalTelemetryOptions {
 	return func(universalTelemetry *universalTelemetry) {
-		if stats == nil {
-			return
-		}
-		universalTelemetry.stats = stats
-		if asyncWriter, ok := universalTelemetry.writer.(*asyncWriter); ok {
-			asyncWriter.stats = stats
-		}
+		universalTelemetry.setStats(stats)
 	}
 }
 func WithStatsName(statsRegistry *StatsRegistry, name string) universalTelemetryOptions {
@@ -366,6 +360,9 @@ func WithStatsName(statsRegistry *StatsRegistry, name string) universalTelemetry
 		}
 		universalTelemetry.statsName = name
 		universalTelemetry.statsRegistry = statsRegistry
+		if stats, ok := statsRegistry.Get(name); ok {
+			universalTelemetry.setStats(stats)
+		}
 	}
 }
 func WithMode(mode TypeMode, writer io.Writer, bufferSize ...int) universalTelemetryOptions {
@@ -689,4 +686,15 @@ func (universalTelemetry *universalTelemetry) Write(p []byte) (n int, err error)
 	writer := universalTelemetry.writer
 	universalTelemetry.mutex.RUnlock()
 	return writer.Write(p)
+}
+
+// Private methods
+func (universalTelemetry *universalTelemetry) setStats(stats *Stats) {
+	if stats == nil {
+		return
+	}
+	universalTelemetry.stats = stats
+	if asyncWriter, ok := universalTelemetry.writer.(*asyncWriter); ok {
+		asyncWriter.stats = stats
+	}
 }
