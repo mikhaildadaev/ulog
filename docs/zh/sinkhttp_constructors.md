@@ -9,27 +9,48 @@ outline: deep
 :::
 
 ## NewSinkHttp
-创建一个 HTTP 接收器，用于将日志发送到远程端点，内置 `Batching`、`Circuit Breaker`、`Deduplication`、`Retry`、`Sampling`。
+创建一个 HTTP 接收器，用于将日志发送到远程端点，内置 `Batch`, `Timeout`, `Retry`。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
-    ulog.WithHttpBatch(100, 5*time.Second),
-    ulog.WithHttpCircuitBreaker(10, 10*time.Second),
-    ulog.WithHttpDedupWindow(5*time.Second),
-    ulog.WithHttpHeader("Authorization", "Bearer token"),
-    ulog.WithHttpRetry(3, time.Second),
-    ulog.WithHttpSampleRate(100),
-    ulog.WithHttpTimeout(30*time.Second),
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	ulog.WithHttpBatch(1, 100*time.Millisecond),
+	ulog.WithHttpTimeout(2*time.Second),
+	ulog.WithHttpRetry(1, 100*time.Millisecond),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
 telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithMode(ulog.ModeAsync, sinkHttp, 10000),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-    ulog.String("message", "payment failed"),
-    ulog.String("service", "billing"),
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
 )
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 | Name                                                                                         | Description                                                                            | Default       |
