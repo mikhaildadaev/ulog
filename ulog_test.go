@@ -2493,8 +2493,8 @@ func Test_SinkFactory_OTLP_GrafanaCloud(t *testing.T) {
 }
 func Test_SinkFile(t *testing.T) {
 	tmpDir := t.TempDir()
-	logFile := filepath.Join(tmpDir, "test.log")
-	sinkFile, err := NewSinkFile(logFile)
+	path := filepath.Join(tmpDir, "test.log")
+	sinkFile, err := NewSinkFile(path)
 	if err != nil {
 		t.Fatalf("NewFileSink failed: %v", err)
 	}
@@ -2510,7 +2510,7 @@ func Test_SinkFile(t *testing.T) {
 	if err := sinkFile.Flush(); err != nil {
 		t.Fatalf("Flush failed: %v", err)
 	}
-	content, err := os.ReadFile(logFile)
+	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("Failed to read file: %v", err)
 	}
@@ -2520,8 +2520,8 @@ func Test_SinkFile(t *testing.T) {
 }
 func Test_SinkFile_CleanupByAge(t *testing.T) {
 	tmpDir := t.TempDir()
-	logFile := filepath.Join(tmpDir, "test.log")
-	sinkFile, err := NewSinkFile(logFile,
+	path := filepath.Join(tmpDir, "test.log")
+	sinkFile, err := NewSinkFile(path,
 		WithFileMaxAge(1),
 		WithFileMaxSize(1),
 	)
@@ -2548,8 +2548,8 @@ func Test_SinkFile_CleanupByAge(t *testing.T) {
 }
 func Test_SinkFile_CleanupByCount(t *testing.T) {
 	tmpDir := t.TempDir()
-	logFile := filepath.Join(tmpDir, "test.log")
-	sinkFile, err := NewSinkFile(logFile,
+	path := filepath.Join(tmpDir, "test.log")
+	sinkFile, err := NewSinkFile(path,
 		WithFileMaxSize(1),
 		WithFileMaxBackups(2),
 	)
@@ -2576,8 +2576,8 @@ func Test_SinkFile_CleanupByCount(t *testing.T) {
 }
 func Test_SinkFile_Concurrent(t *testing.T) {
 	tmpDir := t.TempDir()
-	logFile := filepath.Join(tmpDir, "test.log")
-	sinkFile, err := NewSinkFile(logFile,
+	path := filepath.Join(tmpDir, "test.log")
+	sinkFile, err := NewSinkFile(path,
 		WithFileMaxSize(1),
 		WithFileMaxBackups(5),
 	)
@@ -2635,8 +2635,8 @@ func Test_SinkFile_Concurrent(t *testing.T) {
 }
 func Test_SinkFile_Rotate(t *testing.T) {
 	tmpDir := t.TempDir()
-	logFile := filepath.Join(tmpDir, "test.log")
-	sinkFile, err := NewSinkFile(logFile,
+	path := filepath.Join(tmpDir, "test.log")
+	sinkFile, err := NewSinkFile(path,
 		WithFileMaxBackups(3),
 		WithFileMaxSize(1),
 	)
@@ -2670,8 +2670,8 @@ func Test_SinkFile_Rotate(t *testing.T) {
 func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 	t.Run("Json", func(t *testing.T) {
 		tmpDir := t.TempDir()
-		logFile := filepath.Join(tmpDir, "test.log")
-		sinkFile, err := NewSinkFile(logFile)
+		path := filepath.Join(tmpDir, "test.log")
+		sinkFile, err := NewSinkFile(path)
 		if err != nil {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
@@ -2695,7 +2695,7 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 		if err := sinkFile.Flush(); err != nil {
 			t.Fatalf("Flush failed: %v", err)
 		}
-		content, err := os.ReadFile(logFile)
+		content, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("ReadFile failed: %v", err)
 		}
@@ -2722,8 +2722,8 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 	})
 	t.Run("Text", func(t *testing.T) {
 		tmpDir := t.TempDir()
-		logFile := filepath.Join(tmpDir, "test.log")
-		sinkFile, err := NewSinkFile(logFile)
+		path := filepath.Join(tmpDir, "test.log")
+		sinkFile, err := NewSinkFile(path)
 		if err != nil {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
@@ -2745,7 +2745,7 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 		if err := sinkFile.Flush(); err != nil {
 			t.Fatalf("Flush failed: %v", err)
 		}
-		content, err := os.ReadFile(logFile)
+		content, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("ReadFile failed: %v", err)
 		}
@@ -2765,8 +2765,8 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 	})
 	t.Run("UnsupportedFormat", func(t *testing.T) {
 		tmpDir := t.TempDir()
-		logFile := filepath.Join(tmpDir, "test.log")
-		sinkFile, err := NewSinkFile(logFile)
+		path := filepath.Join(tmpDir, "test.log")
+		sinkFile, err := NewSinkFile(path)
 		if err != nil {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
@@ -2787,8 +2787,8 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 	})
 	t.Run("Rotation", func(t *testing.T) {
 		tmpDir := t.TempDir()
-		logFile := filepath.Join(tmpDir, "test.log")
-		sinkFile, err := NewSinkFile(logFile,
+		path := filepath.Join(tmpDir, "test.log")
+		sinkFile, err := NewSinkFile(path,
 			WithFileMaxSize(1),
 			WithFileMaxBackups(3),
 		)
@@ -2819,8 +2819,8 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 	})
 	t.Run("ViaTelemetry", func(t *testing.T) {
 		tmpDir := t.TempDir()
-		logFile := filepath.Join(tmpDir, "test.log")
-		sinkFile, err := NewSinkFile(logFile)
+		path := filepath.Join(tmpDir, "test.log")
+		sinkFile, err := NewSinkFile(path)
 		if err != nil {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
@@ -2838,7 +2838,7 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 		if err := sinkFile.Flush(); err != nil {
 			t.Fatalf("Flush failed: %v", err)
 		}
-		content, err := os.ReadFile(logFile)
+		content, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("ReadFile failed: %v", err)
 		}
