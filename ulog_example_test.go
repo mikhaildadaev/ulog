@@ -666,6 +666,44 @@ func ExampleSinkHttp() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
+func ExampleSinkHttp_params_batch() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpBatch(100, 5*time.Second),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
 
 // Private functions
 func formatOutput(str string) string {
