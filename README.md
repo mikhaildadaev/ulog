@@ -188,11 +188,11 @@ func main() {
     ctx := context.Background()
     ctx = context.WithValue(ctx, "node_id", "123-abc")
     ctx = context.WithValue(ctx, "trace_id", "abc-123")
+    appReg := ulog.NewStatsRegistry()
+    http.Handle("/appStats", ulog.StatsRegistryHandler(appReg))
     coreStats := ulog.NewStats()
     fileStats := ulog.NewStats()
     httpStats := ulog.NewStats()
-    appReg := ulog.NewStatsRegistry()
-    http.Handle("/appStats", ulog.StatsRegistryHandler(appReg))
     sinkFile, err := ulog.NewSinkFile("logs/app.log",
         ulog.WithFileStats(fileStats),
         ulog.WithFileStatsName(appReg, "file"),
