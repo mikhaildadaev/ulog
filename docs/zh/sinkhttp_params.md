@@ -11,193 +11,873 @@ outline: deep
 ## WithHttpBatch
 批量发送消息：最多 `size` 条消息或每 `flushInterval` 发送一次。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpBatchBytes
 批量大小限制：当批量达到 `maxBytes` 时发送（在 `WithHttpBatch` 的限制之外额外生效）。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
     ulog.WithHttpBatchBytes(1024 * 1024),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpBatchMerger
 使用自定义逻辑将一批数据合并为单个请求体。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
     ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
         // 用户自定义合并逻辑
         return bytes.Join(batch, []byte("\n")), nil
     }),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpCircuitBreaker
 在 `maxFailures` 次错误后断开电路，等待 `timeout` 后恢复。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpCircuitBreaker(10, 10*time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDedupWindow
 在 `window` 时间内忽略重复消息。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDedupWindow(5*time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDedupWindowMaxSize
 去重缓存中的最大条目数。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDedupWindow(5*time.Second),
     ulog.WithHttpDedupWindowMaxSize(50000),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDisabledBatch
 禁用消息批处理（立即发送）。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledBatch(),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDisabledCircuit
 禁用断路器。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledCircuit(),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDisabledKeepAlive
 禁用 HTTP Keep-Alive 连接。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledKeepAlive(),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpFilterData
 按数据类型过滤：`DataLog`、`DataMetric`、`DataTrace`。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFilterData(ulog.DataLog),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpFilterLevel
 按最低级别过滤：`LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFilterLevel(ulog.LevelError),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpFormatter
 自定义格式化函数 `func(attributes, fields) ([]byte, error)`。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
         // 自定义格式化逻辑
         return json.Marshal(fields)
     }),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpHeader
 添加自定义 HTTP 头。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpHeader("Authorization", "Bearer token"),
     ulog.WithHttpHeader("X-Custom", "value"),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpMethod
 HTTP 方法：`POST`、`PUT` 等。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpMethod("POST"),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpRetry
 重试失败的请求，最多 `maxRetries` 次，采用指数退避 `backoff`。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpRetry(3, time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpSampleRate
 对非错误级别的消息进行采样，采样率为 1/`rate`。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpSampleRate(100),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpSampleWindow
 每 `window` 重置采样计数器。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpSampleWindow(1*time.Minute),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpStats
 将自定义的 `Stats` 实例连接到 sink。
 ```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
 stats := ulog.NewStats()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpStats(stats),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpStatsName
 在 `StatsRegistry` 中注册名为 `name` 的接收器（sink）。
 ```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
 reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpStats(stats),
     ulog.WithHttpStatsName(reg, "logs-sink"),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpTimeout
 HTTP 客户端超时：允许完成请求的总时间，包括读取响应体。
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpTimeout(30*time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```

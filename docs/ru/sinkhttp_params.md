@@ -11,193 +11,873 @@ outline: deep
 ## WithHttpBatch
 Пакетная отправка: до `size` сообщений или каждые `flushInterval`.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpBatchBytes
 Ограничение размера батча: отправка, когда батч достигает `maxBytes` (дополнительно к лимитам `WithHttpBatch`).
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
     ulog.WithHttpBatchBytes(1024 * 1024),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpBatchMerger
 Слияние пакета в одно тело запроса пользовательской логикой.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
     ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
         // Пользовательская логика слияния
         return bytes.Join(batch, []byte("\n")), nil
     }),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpCircuitBreaker
 Размыкание цепи после `maxFailures` ошибок, ожидание `timeout` перед восстановлением.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpCircuitBreaker(10, 10*time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDedupWindow
 Игнорирование повторяющихся сообщений в течение `window`.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDedupWindow(5*time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDedupWindowMaxSize
 Максимальное количество записей в кэше дедупликации.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDedupWindow(5*time.Second),
     ulog.WithHttpDedupWindowMaxSize(50000),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDisabledBatch
 Отключение пакетной отправки (отправлять немедленно).
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledBatch(),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDisabledCircuit
 Отключение Circuit Breaker.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledCircuit(),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpDisabledKeepAlive
 Отключение HTTP Keep-Alive соединений.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledKeepAlive(),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpFilterData
 Фильтрация по типу данных: `DataLog`, `DataMetric`, `DataTrace`.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFilterData(ulog.DataLog),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpFilterLevel
 Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFilterLevel(ulog.LevelError),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpFormatter
 Пользовательская функция форматирования `func(attributes, fields) ([]byte, error)`.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
         // Пользовательская логика форматирования
         return json.Marshal(fields)
     }),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpHeader
 Добавление пользовательского HTTP-заголовка.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpHeader("Authorization", "Bearer token"),
     ulog.WithHttpHeader("X-Custom", "value"),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpMethod
 HTTP-метод: `POST`, `PUT` и др.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpMethod("POST"),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpRetry
 Повтор неудачных запросов до `maxRetries` раз с экспоненциальной задержкой `backoff`.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpRetry(3, time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpSampleRate
 Семплирование 1 из `rate` сообщений для не-ошибочных уровней.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpSampleRate(100),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpSampleWindow
 Сброс счётчика семплирования каждые `window`.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpSampleWindow(1*time.Minute),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpStats
 Подключение собственного экземпляра `Stats` к sink'у.
 ```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
 stats := ulog.NewStats()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpStats(stats),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpStatsName
 Регистрация sink'а в `StatsRegistry` под именем `name`.
 ```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
 reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpStats(stats),
     ulog.WithHttpStatsName(reg, "logs-sink"),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
 ## WithHttpTimeout
 Таймаут HTTP-клиента: общее время на выполнение запроса, включая чтение тела ответа.
 ```go
-sinkHttp := ulog.NewSinkHttp("http://localhost:8080/logs",
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, err := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpTimeout(30*time.Second),
 )
-defer sinkHttp.Close()
+if err != nil {
+	fmt.Println("skip:", err)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Print(formatOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("message", "payment failed"),
+	ulog.String("service", "billing"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
