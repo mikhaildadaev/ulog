@@ -440,11 +440,14 @@ func Benchmark_SinkHttp_Multi(b *testing.B) {
 				w.WriteHeader(http.StatusOK)
 			}))
 			defer server.Close()
-			sinkHttp := NewSinkHttp(server.URL,
+			sinkHttp, err := NewSinkHttp(server.URL,
 				WithHttpDisabledBatch(),
 				WithHttpDisabledCircuit(),
 				WithHttpFilterLevel(LevelDebug),
 			)
+			if err != nil {
+				b.Fatal(err)
+			}
 			defer sinkHttp.Close()
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
@@ -483,11 +486,14 @@ func Benchmark_SinkHttp_Single(b *testing.B) {
 				w.WriteHeader(http.StatusOK)
 			}))
 			defer server.Close()
-			sinkHttp := NewSinkHttp(server.URL,
+			sinkHttp, err := NewSinkHttp(server.URL,
 				WithHttpDisabledBatch(),
 				WithHttpDisabledCircuit(),
 				WithHttpFilterLevel(LevelDebug),
 			)
+			if err != nil {
+				b.Fatal(err)
+			}
 			defer sinkHttp.Close()
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
