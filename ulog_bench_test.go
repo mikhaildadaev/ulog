@@ -349,7 +349,7 @@ func Benchmark_SinkFile_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
-			logFile := filepath.Join(tmpDir, "ulog_file_"+format.name+".log")
+			logFile := filepath.Join(tmpDir, "bench_"+format.name+".log")
 			sinkFile, err := NewSinkFile(logFile,
 				WithFileMaxSize(15),
 			)
@@ -398,7 +398,7 @@ func Benchmark_SinkFile_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
-			logFile := filepath.Join(tmpDir, "ulog_file_"+format.name+".log")
+			logFile := filepath.Join(tmpDir, "bench_"+format.name+".log")
 			sinkFile, err := NewSinkFile(logFile,
 				WithFileMaxSize(15),
 			)
