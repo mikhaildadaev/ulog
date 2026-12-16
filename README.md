@@ -190,23 +190,27 @@ func main() {
     ctx = context.WithValue(ctx, "trace_id", "abc-123")
     appReg := ulog.NewStatsRegistry()
     http.Handle("/appStats", ulog.StatsRegistryHandler(appReg))
+    url := "https://collector.example.com/"
     coreStats := ulog.NewStats()
     fileStats := ulog.NewStats()
     httpStats := ulog.NewStats()
-    sinkFile, err := ulog.NewSinkFile("logs/app.log",
+    sinkFile, errFile := ulog.NewSinkFile("logs/app.log",
         ulog.WithFileStats(fileStats),
         ulog.WithFileStatsName(appReg, "file"),
     )
-    if err != nil {
-        log.Fatalf("ulog: cannot open log file: %v", err)
+    if errFile != nil {
+        log.Fatalf("ulog: cannot create file sink: %v", errFile)
     }
     defer sinkFile.Close()
-    sinkHttp := ulog.NewSinkHttp("https://collector.example.com/logs",
+    sinkHttp, errHttp := ulog.NewSinkHttp(url,
         ulog.WithHttpStats(httpStats),
         ulog.WithHttpStatsName(appReg, "http"),
         ulog.WithHttpBatch(100, 5*time.Second),
         ulog.WithHttpFilterData(ulog.DataLog),
     )
+    if errHttp != nil {
+        log.Fatalf("ulog: cannot create http sink: %v", errHttp)
+    }
     defer sinkHttp.Close()
     telemetryAsync := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatJson),
