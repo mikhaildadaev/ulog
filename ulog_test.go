@@ -450,8 +450,9 @@ func Test_Telemetry_Stats(t *testing.T) {
 					WithMode(ModeSync, DefaultWriterNull),
 				)
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := reg.Get("core"); got != sta {
-						t.Errorf("registry.Get(core) = %p, want %p", got, sta)
+					got, ok := reg.Get("core")
+					if !ok || got != sta {
+						t.Errorf("registry.Get(core) = %p, want %p (ok = %v)", got, sta, ok)
 					}
 				}
 				return telemetry, nil, verify, nil
@@ -468,8 +469,9 @@ func Test_Telemetry_Stats(t *testing.T) {
 					WithMode(ModeSync, DefaultWriterNull),
 				)
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := reg.Get("core"); got != sta {
-						t.Errorf("registry.Get(core) = %p, want %p", got, sta)
+					got, ok := reg.Get("core")
+					if !ok || got != sta {
+						t.Errorf("registry.Get(core) = %p, want %p (ok = %v)", got, sta, ok)
 					}
 				}
 				return telemetry, nil, verify, nil
@@ -484,8 +486,9 @@ func Test_Telemetry_Stats(t *testing.T) {
 					WithMode(ModeSync, DefaultWriterNull),
 				)
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := reg.Get("core"); got != DefaultStats() {
-						t.Errorf("registry.Get(core) = %p, want DefaultStats() %p", got, DefaultStats())
+					got, ok := reg.Get("core")
+					if !ok || got != DefaultStats() {
+						t.Errorf("registry.Get(core) = %p, want DefaultStats() %p (ok = %v)", got, DefaultStats(), ok)
 					}
 				}
 				return telemetry, nil, verify, nil
@@ -518,8 +521,9 @@ func Test_Telemetry_Stats(t *testing.T) {
 					WithMode(ModeSync, DefaultWriterNull),
 				)
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := DefaultStatsRegistry().Get(name); got != sta {
-						t.Errorf("DefaultStatsRegistry().Get(%s) = %p, want %p", name, got, sta)
+					got, ok := DefaultStatsRegistry().Get(name)
+					if !ok || got != sta {
+						t.Errorf("DefaultStatsRegistry().Get(%s) = %p, want %p (ok = %v)", name, got, sta, ok)
 					}
 				}
 				cleanup := func() {
@@ -537,8 +541,9 @@ func Test_Telemetry_Stats(t *testing.T) {
 					WithMode(ModeSync, DefaultWriterNull),
 				)
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := DefaultStatsRegistry().Get(name); got != DefaultStats() {
-						t.Errorf("DefaultStatsRegistry().Get(%s) = %p, want DefaultStats() %p", name, got, DefaultStats())
+					got, ok := DefaultStatsRegistry().Get(name)
+					if !ok || got != DefaultStats() {
+						t.Errorf("DefaultStatsRegistry().Get(%s) = %p, want DefaultStats() %p (ok = %v)", name, got, DefaultStats(), ok)
 					}
 				}
 				cleanup := func() {
@@ -561,11 +566,12 @@ func Test_Telemetry_Stats(t *testing.T) {
 					telemetry.SetStatsName(reg, "b")
 				}
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if reg.Get("a") != nil {
+					if _, ok := reg.Get("a"); ok {
 						t.Error("old name 'a' still registered")
 					}
-					if got := reg.Get("b"); got != sta {
-						t.Errorf("registry.Get(b) = %p, want %p", got, sta)
+					got, ok := reg.Get("b")
+					if !ok || got != sta {
+						t.Errorf("registry.Get(b) = %p, want %p (ok = %v)", got, sta, ok)
 					}
 				}
 				return telemetry, action, verify, nil
@@ -587,7 +593,7 @@ func Test_Telemetry_Stats(t *testing.T) {
 					if regA.Len() != 0 {
 						t.Errorf("regA.Len = %d, want 0", regA.Len())
 					}
-					if regB.Get("y") == nil {
+					if _, ok := regB.Get("y"); !ok {
 						t.Error("regB missing 'y'")
 					}
 				}
@@ -629,8 +635,9 @@ func Test_Telemetry_Stats(t *testing.T) {
 					telemetry.SetStats(sta2)
 				}
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := reg.Get("core"); got != sta2 {
-						t.Errorf("registry.Get(core) = %p, want new stats %p", got, sta2)
+					got, ok := reg.Get("core")
+					if !ok || got != sta2 {
+						t.Errorf("registry.Get(core) = %p, want new stats %p (ok = %v)", got, sta2, ok)
 					}
 				}
 				return telemetry, action, verify, nil
@@ -650,8 +657,9 @@ func Test_Telemetry_Stats(t *testing.T) {
 					telemetry.SetStats(nil)
 				}
 				verify := func(t *testing.T, telemetry Telemetry) {
-					if got := reg.Get("core"); got != sta {
-						t.Errorf("registry.Get(core) = %p, want original stats %p after nil no-op", got, sta)
+					got, ok := reg.Get("core")
+					if !ok || got != sta {
+						t.Errorf("registry.Get(core) = %p, want original stats %p (ok = %v)", got, sta, ok)
 					}
 				}
 				return telemetry, action, verify, nil

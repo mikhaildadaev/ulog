@@ -667,8 +667,12 @@ func Test_StatsRegistry_Concurrent(t *testing.T) {
 				sta := NewStats()
 				sta.sentTotal.Store(int64(j))
 				reg.Register(name, sta)
-				_ = reg.Len()
-				_ = reg.Get(name)
+				if n := reg.Len(); n > workers {
+					t.Errorf("Len = %d, want <= %d", n, workers)
+				}
+				if _, ok := reg.Get(name); !ok {
+					t.Errorf("Get(%q) after Register: not found", name)
+				}
 				reg.Unregister(name)
 			}
 		}(i)
@@ -751,8 +755,12 @@ func Test_StatsRegistry_Handler_Concurrent(t *testing.T) {
 	if n := failures.Load(); n != 0 {
 		t.Errorf("%d goroutines failed to find base series", n)
 	}
-	if got := reg.Get("base"); got != sta {
-		t.Error("base series was corrupted by concurrent churn")
+	got, ok := reg.Get("base")
+	if !ok {
+		t.Fatal("base series disappeared after churn")
+	}
+	if got != sta {
+		t.Error("base series pointer changed: corrupted by concurrent churn")
 	}
 	if reg.Len() != 1 {
 		t.Errorf("Len = %d, want 1 after churn", reg.Len())
@@ -796,15 +804,15 @@ func Test_StatsRegistry_Register(t *testing.T) {
 	if reg.Len() != 2 {
 		t.Errorf("Len = %d, want 2", reg.Len())
 	}
-	if reg.Get("a") != sta1 {
-		t.Error("Get(a) != sta1")
+	if got, ok := reg.Get("a"); !ok || got != sta1 {
+		t.Error("Get(a) missing or != sta1")
 	}
 	reg.Unregister("a")
 	if reg.Len() != 1 {
 		t.Errorf("Len = %d, want 1", reg.Len())
 	}
-	if reg.Get("a") != nil {
-		t.Error("Get(a) should be nil")
+	if _, ok := reg.Get("a"); ok {
+		t.Error("Get(a) should not be registered")
 	}
 }
 func Test_StatsRegistry_SinkFile(t *testing.T) {
@@ -824,8 +832,12 @@ func Test_StatsRegistry_SinkFile(t *testing.T) {
 	if reg.Len() != 1 {
 		t.Errorf("registry.Len = %d, want 1", reg.Len())
 	}
-	if reg.Get("file") != sta {
-		t.Error("registry.Get(file) != sta")
+	got, ok := reg.Get("file")
+	if !ok {
+		t.Fatal("registry.Get(file): not registered after NewSinkFile")
+	}
+	if got != sta {
+		t.Error("registry.Get(file): wrong pointer, want sta")
 	}
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
@@ -853,8 +865,12 @@ func Test_StatsRegistry_SinkHttp(t *testing.T) {
 	if reg.Len() != 1 {
 		t.Errorf("registry.Len = %d, want 1", reg.Len())
 	}
-	if reg.Get("test") != sta {
-		t.Error("registry.Get(test) != sta")
+	got, ok := reg.Get("test")
+	if !ok {
+		t.Fatal("registry.Get(test): not registered after NewSinkHttp")
+	}
+	if got != sta {
+		t.Error("registry.Get(test): wrong pointer, want sta")
 	}
 	attrs := writeAttributes{typeData: DataLog, typeLevel: LevelInfo}
 	fields := []Field{String("message", "test")}
