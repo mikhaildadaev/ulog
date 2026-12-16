@@ -150,13 +150,6 @@ type universalTelemetry struct {
 	theme         colorTheme
 	writer        io.Writer
 }
-type writeAttributes struct {
-	caller     string
-	theme      colorTheme
-	typeData   TypeData
-	typeFormat TypeFormat
-	typeLevel  TypeLevel
-}
 type standardTelemetryOptions func(*standardTelemetry)
 type universalTelemetryOptions func(*universalTelemetry)
 
@@ -302,7 +295,7 @@ func escapeJson(buf *bytes.Buffer, s string) {
 		buf.WriteString(s[start:])
 	}
 }
-func formatJson(dataBuf *bytes.Buffer, attributes writeAttributes, fields []Field) {
+func formatJson(dataBuf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
 	timeNow := time.Now()
 	dataBuf.WriteByte('{')
 	formatJsonTime(dataBuf, timeNow)
@@ -358,7 +351,7 @@ func formatJsonTime(dataBuf *bytes.Buffer, timestamp time.Time) {
 	getTime(dataBuf, timestamp)
 	dataBuf.WriteByte('"')
 }
-func formatText(dataBuf *bytes.Buffer, attributes writeAttributes, fields []Field) {
+func formatText(dataBuf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
 	timeNow := time.Now()
 	formatTextTime(dataBuf, timeNow)
 	dataBuf.WriteByte(' ')
@@ -751,7 +744,7 @@ func (universalTelemetry *universalTelemetry) getCaller() string {
 func (universalTelemetry *universalTelemetry) getLevel() TypeLevel {
 	return TypeLevel(universalTelemetry.level.Load())
 }
-func (universalTelemetry *universalTelemetry) route(context context.Context, attributes writeAttributes, fields []Field) {
+func (universalTelemetry *universalTelemetry) route(context context.Context, attributes WriteAttributes, fields []Field) {
 	if universalTelemetry.getLevel() > attributes.typeLevel {
 		return
 	}
