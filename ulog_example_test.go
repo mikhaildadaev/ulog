@@ -19,6 +19,7 @@ package ulog_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -679,6 +680,742 @@ func ExampleSinkHttp_params_batch() {
 	defer server.Close()
 	sinkHttp, err := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpBatch(100, 5*time.Second),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_batchBytes() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpBatch(100, 5*time.Second),
+		ulog.WithHttpBatchBytes(1024*1024),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_batchMerger() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpBatch(100, 5*time.Second),
+		ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
+			// Custom merge logic
+			return bytes.Join(batch, []byte("\n")), nil
+		}),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_circuitBreaker() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpCircuitBreaker(10, 10*time.Second),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_dedupWindow() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpDedupWindow(5*time.Second),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_dedupWindowMaxSize() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpDedupWindow(5*time.Second),
+		ulog.WithHttpDedupWindowMaxSize(50000),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_disabledBatch() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpDisabledBatch(),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_disabledCircuit() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpDisabledCircuit(),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_disabledKeepAlive() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpDisabledKeepAlive(),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_filterData() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpFilterData(ulog.DataLog),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_filterLevel() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpFilterLevel(ulog.LevelError),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_formatter() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpFormatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
+			// Custom formatting logic
+			return json.Marshal(fields)
+		}),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_header() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpHeader("Authorization", "Bearer token"),
+		ulog.WithHttpHeader("X-Custom", "value"),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_method() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpMethod("POST"),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_retry() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpRetry(3, time.Second),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_sampleRate() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpSampleRate(100),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_sampleWindow() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpSampleWindow(1*time.Minute),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_stats() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	stats := ulog.NewStats()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpStats(stats),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_statsName() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	reg := ulog.NewStatsRegistry()
+	stats := ulog.NewStats()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpStats(stats),
+		ulog.WithHttpStatsName(reg, "logs-sink"),
+	)
+	if err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Print(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
+func ExampleSinkHttp_params_timeout() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpTimeout(30*time.Second),
 	)
 	if err != nil {
 		fmt.Println("skip:", err)
