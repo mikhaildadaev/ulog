@@ -21,11 +21,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -64,12 +64,12 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
     ulog.WithHttpBatchBytes(1024 * 1024),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -108,15 +108,15 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
     ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
         // Пользовательская логика слияния
         return bytes.Join(batch, []byte("\n")), nil
     }),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -155,11 +155,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpCircuitBreaker(10, 10*time.Second),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -198,11 +198,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDedupWindow(5*time.Second),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -241,12 +241,12 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDedupWindow(5*time.Second),
     ulog.WithHttpDedupWindowMaxSize(50000),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -285,11 +285,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledBatch(),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -328,11 +328,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledCircuit(),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -371,11 +371,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpDisabledKeepAlive(),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -414,11 +414,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFilterData(ulog.DataLog),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -457,11 +457,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFilterLevel(ulog.LevelError),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -500,14 +500,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
         // Пользовательская логика форматирования
         return json.Marshal(fields)
     }),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -546,12 +546,12 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpHeader("Authorization", "Bearer token"),
     ulog.WithHttpHeader("X-Custom", "value"),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -590,11 +590,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpMethod("POST"),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -633,11 +633,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpRetry(3, time.Second),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -676,11 +676,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpSampleRate(100),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -719,11 +719,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpSampleWindow(1*time.Minute),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -763,11 +763,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 stats := ulog.NewStats()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpStats(stats),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -808,12 +808,12 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 defer server.Close()
 reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpStats(stats),
     ulog.WithHttpStatsName(reg, "logs-sink"),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -852,11 +852,11 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpTimeout(30*time.Second),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(

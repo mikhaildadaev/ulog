@@ -16,11 +16,11 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, err := ulog.NewSinkFile(path,
+sinkFile, errFile := ulog.NewSinkFile(path,
     ulog.WithFileFlushInterval(2*time.Second),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -54,11 +54,11 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, err := ulog.NewSinkFile(path,
+sinkFile, errFile := ulog.NewSinkFile(path,
     ulog.WithFileMaxAge(30),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -92,11 +92,11 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, err := ulog.NewSinkFile(path,
+sinkFile, errFile := ulog.NewSinkFile(path,
     ulog.WithFileMaxBackups(10),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -130,11 +130,11 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, err := ulog.NewSinkFile(path,
+sinkFile, errFile := ulog.NewSinkFile(path,
     ulog.WithFileMaxSize(100),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -169,11 +169,11 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, err := ulog.NewSinkFile(path,
+sinkFile, errFile := ulog.NewSinkFile(path,
     ulog.WithFileStats(stats),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
 	return
 }
 telemetry := ulog.NewTelemetry(
@@ -209,12 +209,12 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, err := ulog.NewSinkFile(path,
+sinkFile, errFile := ulog.NewSinkFile(path,
     ulog.WithFileStats(stats),
     ulog.WithFileStatsName(reg, "logs-sink"),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
 	return
 }
 telemetry := ulog.NewTelemetry(

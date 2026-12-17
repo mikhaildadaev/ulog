@@ -16,13 +16,13 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, err := ulog.NewSinkFile(path,
+sinkFile, errFile := ulog.NewSinkFile(path,
 	ulog.WithFileMaxAge(30),
 	ulog.WithFileMaxBackups(10),
 	ulog.WithFileMaxSize(100),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
 	return
 }
 telemetry := ulog.NewTelemetry(

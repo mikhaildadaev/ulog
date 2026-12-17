@@ -21,13 +21,13 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-sinkHttp, err := ulog.NewSinkHttp(server.URL,
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 	ulog.WithHttpBatch(1, 100*time.Millisecond),
 	ulog.WithHttpTimeout(2*time.Second),
 	ulog.WithHttpRetry(1, 100*time.Millisecond),
 )
-if err != nil {
-	fmt.Println("skip:", err)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 telemetry := ulog.NewTelemetry(

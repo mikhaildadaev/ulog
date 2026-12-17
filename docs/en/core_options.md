@@ -159,41 +159,34 @@ fmt.Println(stats2.SentTotal())
 ## WithStatsName/SetStatsName
 Register the telemetry's current `Stats` instance in a `StatsRegistry` under a name, so that counters of many telemetries can be exposed together — for example through a single HTTP endpoint with `ulog.StatsRegistryHandler(registry)`. The option registers whichever stats the telemetry already has: pass it after `WithStats()` to register the custom instance, or before it — the registration is then replaced by the later `WithStats()`. An empty name skips registration. A `nil` registry falls back to the global registry. `SetStatsName(reg, "")` unregisters the current name without affecting the stats themselves, and `SetStats()` re-registers the new instance under the existing name, so the registry always exposes live counters.
 ```go
-path := "tmp/app.log"
 reg := ulog.NewStatsRegistry()
 // Alternative: expose the whole registry as one Prometheus endpoint
 // http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
-coreStats := ulog.NewStats()
-fileStats := ulog.NewStats()
+stats := ulog.NewStats()
 telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithStats(coreStats),
-    ulog.WithStatsName(reg, "core"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithStats(stats),
+	ulog.WithStatsName(reg, "oldname"),
 )
 defer telemetry.Close()
-sinkFile, err := ulog.NewSinkFile(path,
-    ulog.WithFileStats(fileStats),
-    ulog.WithFileStatsName(reg, "file"),
-)
-if err != nil {
-    log.Fatalf("ulog: cannot open log file: %v", err)
-}
-defer sinkFile.Close()
 telemetry.Info(ulog.DataLog,
-    ulog.String("message", "first"),
+	ulog.String("message", "first"),
 )
-telemetry.SetStatsName(reg, "renamed")
+telemetry.SetStatsName(reg, "newname")
 telemetry.Info(ulog.DataLog,
-    ulog.String("message", "second"),
+	ulog.String("message", "second"),
 )
-stats, ok := reg.Get("renamed")
-fmt.Println(ok && stats == coreStats)
 fmt.Println(reg.Len())
+statsOld, okOld := reg.Get("oldname")
+fmt.Println(okOld && statsOld == stats)
+statsNew, okNew := reg.Get("newname")
+fmt.Println(okNew && statsNew == stats)
 ```
 **Result:**
 ```text
+1
+false
 true
-2
 ```
 
 ## WithTheme/SetTheme

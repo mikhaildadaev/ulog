@@ -159,41 +159,34 @@ fmt.Println(stats2.SentTotal())
 ## WithStatsName/SetStatsName
 将遥测当前的 `Stats` 实例以名称注册到 `StatsRegistry` 中，从而可以把多个遥测的计数器一起暴露出来——例如通过单个 HTTP 端点 ulog.`StatsRegistryHandler(registry)`。该选项注册遥测已持有的指标：在 `WithStats()` 之后传递它以注册自定义实例，或在它之前传递——此时注册会被随后的 `WithStats()` 覆盖。空名称会跳过注册；nil 注册表会回退到全局注册表。`SetStatsName(reg, "")` 只注销当前名称而不影响指标本身；`SetStats()` 会在保留现有名称的前提下重新注册新实例，因此注册表暴露的始终是活跃的计数器。
 ```go
-path := "tmp/app.log"
 reg := ulog.NewStatsRegistry()
 // Alternative: expose the whole registry as one Prometheus endpoint
 // http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
-coreStats := ulog.NewStats()
-fileStats := ulog.NewStats()
+stats := ulog.NewStats()
 telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithStats(coreStats),
-    ulog.WithStatsName(reg, "core"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithStats(stats),
+	ulog.WithStatsName(reg, "oldname"),
 )
 defer telemetry.Close()
-sinkFile, err := ulog.NewSinkFile(path,
-    ulog.WithFileStats(fileStats),
-    ulog.WithFileStatsName(reg, "file"),
-)
-if err != nil {
-    log.Fatalf("ulog: cannot open log file: %v", err)
-}
-defer sinkFile.Close()
 telemetry.Info(ulog.DataLog,
-    ulog.String("message", "first"),
+	ulog.String("message", "first"),
 )
-telemetry.SetStatsName(reg, "renamed")
+telemetry.SetStatsName(reg, "newname")
 telemetry.Info(ulog.DataLog,
-    ulog.String("message", "second"),
+	ulog.String("message", "second"),
 )
-stats, ok := reg.Get("renamed")
-fmt.Println(ok && stats == coreStats)
 fmt.Println(reg.Len())
+statsOld, okOld := reg.Get("oldname")
+fmt.Println(okOld && statsOld == stats)
+statsNew, okNew := reg.Get("newname")
+fmt.Println(okNew && statsNew == stats)
 ```
 **Result:**
 ```text
+1
+false
 true
-2
 ```
 
 ## WithTheme/SetTheme
