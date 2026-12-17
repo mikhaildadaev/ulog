@@ -31,7 +31,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mikhaildadaev/ulog"
+	"github.com/mikhaildadaev/ulog/v2"
 )
 
 func ExampleNewTelemetry() {
