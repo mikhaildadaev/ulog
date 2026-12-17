@@ -40,7 +40,7 @@ type TypeTheme int
 // Public constants
 const (
 	Author  = "Mikhail Dadaev"
-	Version = "2.0.0"
+	Version = "2.0.1"
 )
 const (
 	DataLog TypeData = iota
