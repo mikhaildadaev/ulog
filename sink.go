@@ -1,10 +1,12 @@
 // ULOG (Universal Logger Observability Gateway)
 // Copyright (C) 2026 Mikhail Dadaev
 //
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU Affero General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// This program is dual-licensed: you may redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License, version 3
+// only, as published by the Free Software Foundation, or obtain a separate
+// commercial license — see the LICENSE and README files for details.
 //
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
