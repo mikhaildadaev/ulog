@@ -22,7 +22,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -140,12 +139,12 @@ func ExampleTelemetry_options_extractor() {
 	output := formatOutput(buf.String())
 	fmt.Print(output)
 	// Output:
-	//{"level":"info","type":"log","message":"user login","node_id":"123-abc"}
-	//{"level":"info","type":"metric","name":"logins","value":1.0,"node_id":"123-abc"}
-	//{"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"node_id":"123-abc"}
-	//{"level":"info","type":"log","message":"user login","trace_id":"abc-123"}
-	//{"level":"info","type":"metric","name":"logins","value":1.0,"trace_id":"abc-123"}
-	//{"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"trace_id":"abc-123"}
+	// {"level":"info","type":"log","message":"user login","node_id":"123-abc"}
+	// {"level":"info","type":"metric","name":"logins","value":1.0,"node_id":"123-abc"}
+	// {"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"node_id":"123-abc"}
+	// {"level":"info","type":"log","message":"user login","trace_id":"abc-123"}
+	// {"level":"info","type":"metric","name":"logins","value":1.0,"trace_id":"abc-123"}
+	// {"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"trace_id":"abc-123"}
 }
 func ExampleTelemetry_options_format() {
 	buf := &bytes.Buffer{}
@@ -190,10 +189,10 @@ func ExampleTelemetry_options_level() {
 	output := formatOutput(buf.String())
 	fmt.Print(output)
 	// Output:
-	//{"level":"debug","type":"log","message":"debug message"}
-	//{"level":"error","type":"log","message":"error message"}
-	//{"level":"info","type":"log","message":"info message"}
-	//{"level":"warn","type":"log","message":"warn message"}
+	// {"level":"debug","type":"log","message":"debug message"}
+	// {"level":"error","type":"log","message":"error message"}
+	// {"level":"info","type":"log","message":"info message"}
+	// {"level":"warn","type":"log","message":"warn message"}
 }
 func ExampleTelemetry_options_mode() {
 	buf := &bytes.Buffer{}
@@ -236,37 +235,32 @@ func ExampleTelemetry_options_stats() {
 	// 1
 }
 func ExampleTelemetry_options_statsName() {
-	path := "tmp/app.log"
 	reg := ulog.NewStatsRegistry()
-	coreStats := ulog.NewStats()
-	fileStats := ulog.NewStats()
+	// Alternative: expose the whole registry as one Prometheus endpoint
+	// http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
+	stats := ulog.NewStats()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithStats(coreStats),
-		ulog.WithStatsName(reg, "core"),
+		ulog.WithStats(stats),
+		ulog.WithStatsName(reg, "oldname"),
 	)
 	defer telemetry.Close()
-	sinkFile, err := ulog.NewSinkFile(path,
-		ulog.WithFileStats(fileStats),
-		ulog.WithFileStatsName(reg, "file"),
-	)
-	if err != nil {
-		log.Fatalf("ulog: cannot open log file: %v", err)
-	}
-	defer sinkFile.Close()
 	telemetry.Info(ulog.DataLog,
 		ulog.String("message", "first"),
 	)
-	telemetry.SetStatsName(reg, "renamed")
+	telemetry.SetStatsName(reg, "newname")
 	telemetry.Info(ulog.DataLog,
 		ulog.String("message", "second"),
 	)
-	stats, ok := reg.Get("renamed")
-	fmt.Println(ok && stats == coreStats)
 	fmt.Println(reg.Len())
+	statsOld, okOld := reg.Get("oldname")
+	fmt.Println(okOld && statsOld == stats)
+	statsNew, okNew := reg.Get("newname")
+	fmt.Println(okNew && statsNew == stats)
 	// Output:
-	//true
-	//2
+	// 1
+	// false
+	// true
 }
 func ExampleTelemetry_options_theme() {
 	buf := &bytes.Buffer{}
@@ -286,8 +280,8 @@ func ExampleTelemetry_options_theme() {
 	output := formatOutput(buf.String())
 	fmt.Print(output)
 	// Output:
-	//[INFO] type="log" message="dark message"
-	//[INFO] type="log" message="light message"
+	// [INFO] type="log" message="dark message"
+	// [INFO] type="log" message="light message"
 }
 func ExampleTelemetry_types_datas() {
 	buf := &bytes.Buffer{}
@@ -311,9 +305,9 @@ func ExampleTelemetry_types_datas() {
 	output := formatOutput(buf.String())
 	fmt.Print(output)
 	// Output:
-	//{"level":"info","type":"log","message":"user login"}
-	//{"level":"info","type":"metric","name":"logins","value":1.0}
-	//{"level":"info","type":"trace","span_id":"def","name":"login","duration":150}
+	// {"level":"info","type":"log","message":"user login"}
+	// {"level":"info","type":"metric","name":"logins","value":1.0}
+	// {"level":"info","type":"trace","span_id":"def","name":"login","duration":150}
 }
 func ExampleTelemetry_types_fields() {
 	buf := &bytes.Buffer{}
@@ -373,22 +367,22 @@ func ExampleTelemetry_types_fields() {
 	output := formatOutput(buf.String())
 	fmt.Print(output)
 	// Output:
-	//{"level":"info","type":"log","bool":true}
-	//{"level":"info","type":"log","bools":[true,false]}
-	//{"level":"info","type":"log","duration":"5s"}
-	//{"level":"info","type":"log","durations":["5s","10s"]}
-	//{"level":"info","type":"log","error":"err"}
-	//{"level":"info","type":"log","errors":["err1","err2"]}
-	//{"level":"info","type":"log","float64":3.14159}
-	//{"level":"info","type":"log","floats64":[1.5,2.5]}
-	//{"level":"info","type":"log","int":42}
-	//{"level":"info","type":"log","ints":[10,20]}
-	//{"level":"info","type":"log","int64":1234567890}
-	//{"level":"info","type":"log","ints64":[1234567890,9876543210]}
-	//{"level":"info","type":"log","string":"str"}
-	//{"level":"info","type":"log","strings":["str1","str2"]}
-	//{"level":"info","type":"log","time":"2026-04-22T12:00:00.000000+00:00"}
-	//{"level":"info","type":"log","times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]}
+	// {"level":"info","type":"log","bool":true}
+	// {"level":"info","type":"log","bools":[true,false]}
+	// {"level":"info","type":"log","duration":"5s"}
+	// {"level":"info","type":"log","durations":["5s","10s"]}
+	// {"level":"info","type":"log","error":"err"}
+	// {"level":"info","type":"log","errors":["err1","err2"]}
+	// {"level":"info","type":"log","float64":3.14159}
+	// {"level":"info","type":"log","floats64":[1.5,2.5]}
+	// {"level":"info","type":"log","int":42}
+	// {"level":"info","type":"log","ints":[10,20]}
+	// {"level":"info","type":"log","int64":1234567890}
+	// {"level":"info","type":"log","ints64":[1234567890,9876543210]}
+	// {"level":"info","type":"log","string":"str"}
+	// {"level":"info","type":"log","strings":["str1","str2"]}
+	// {"level":"info","type":"log","time":"2026-04-22T12:00:00.000000+00:00"}
+	// {"level":"info","type":"log","times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]}
 }
 func ExampleSinkFile() {
 	path := "tmp/app.log"
@@ -396,13 +390,13 @@ func ExampleSinkFile() {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, err := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(path,
 		ulog.WithFileMaxAge(30),
 		ulog.WithFileMaxBackups(10),
 		ulog.WithFileMaxSize(100),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errFile != nil {
+		fmt.Println("skip:", errFile)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -431,11 +425,11 @@ func ExampleSinkFile_params_flushInterval() {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, err := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(path,
 		ulog.WithFileFlushInterval(2*time.Second),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errFile != nil {
+		fmt.Println("skip:", errFile)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -464,11 +458,11 @@ func ExampleSinkFile_params_maxAge() {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, err := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(path,
 		ulog.WithFileMaxAge(30),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errFile != nil {
+		fmt.Println("skip:", errFile)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -497,11 +491,11 @@ func ExampleSinkFile_params_maxBackups() {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, err := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(path,
 		ulog.WithFileMaxBackups(10),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errFile != nil {
+		fmt.Println("skip:", errFile)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -530,11 +524,11 @@ func ExampleSinkFile_params_maxSize() {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, err := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(path,
 		ulog.WithFileMaxSize(100),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errFile != nil {
+		fmt.Println("skip:", errFile)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -564,11 +558,11 @@ func ExampleSinkFile_params_stats() {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, err := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(path,
 		ulog.WithFileStats(stats),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errFile != nil {
+		fmt.Println("skip:", errFile)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -599,12 +593,12 @@ func ExampleSinkFile_params_statsName() {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, err := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(path,
 		ulog.WithFileStats(stats),
 		ulog.WithFileStatsName(reg, "logs-sink"),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errFile != nil {
+		fmt.Println("skip:", errFile)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -638,13 +632,13 @@ func ExampleSinkHttp() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpBatch(1, 100*time.Millisecond),
 		ulog.WithHttpTimeout(2*time.Second),
 		ulog.WithHttpRetry(1, 100*time.Millisecond),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -678,11 +672,11 @@ func ExampleSinkHttp_params_batch() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpBatch(100, 5*time.Second),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -716,12 +710,12 @@ func ExampleSinkHttp_params_batchBytes() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpBatch(100, 5*time.Second),
 		ulog.WithHttpBatchBytes(1024*1024),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -755,15 +749,15 @@ func ExampleSinkHttp_params_batchMerger() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpBatch(100, 5*time.Second),
 		ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
 			// Custom merge logic
 			return bytes.Join(batch, []byte("\n")), nil
 		}),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -797,11 +791,11 @@ func ExampleSinkHttp_params_circuitBreaker() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpCircuitBreaker(10, 10*time.Second),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -835,11 +829,11 @@ func ExampleSinkHttp_params_dedupWindow() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpDedupWindow(5*time.Second),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -873,12 +867,12 @@ func ExampleSinkHttp_params_dedupWindowMaxSize() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpDedupWindow(5*time.Second),
 		ulog.WithHttpDedupWindowMaxSize(50000),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -912,11 +906,11 @@ func ExampleSinkHttp_params_disabledBatch() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpDisabledBatch(),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -950,11 +944,11 @@ func ExampleSinkHttp_params_disabledCircuit() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpDisabledCircuit(),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -988,11 +982,11 @@ func ExampleSinkHttp_params_disabledKeepAlive() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpDisabledKeepAlive(),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1026,11 +1020,11 @@ func ExampleSinkHttp_params_filterData() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpFilterData(ulog.DataLog),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1064,11 +1058,11 @@ func ExampleSinkHttp_params_filterLevel() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpFilterLevel(ulog.LevelError),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1102,14 +1096,14 @@ func ExampleSinkHttp_params_formatter() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpFormatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
 			// Custom formatting logic
 			return json.Marshal(fields)
 		}),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1143,12 +1137,12 @@ func ExampleSinkHttp_params_header() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpHeader("Authorization", "Bearer token"),
 		ulog.WithHttpHeader("X-Custom", "value"),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1182,11 +1176,11 @@ func ExampleSinkHttp_params_method() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpMethod("POST"),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1220,11 +1214,11 @@ func ExampleSinkHttp_params_retry() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpRetry(3, time.Second),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1258,11 +1252,11 @@ func ExampleSinkHttp_params_sampleRate() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpSampleRate(100),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1296,11 +1290,11 @@ func ExampleSinkHttp_params_sampleWindow() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpSampleWindow(1*time.Minute),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1335,11 +1329,11 @@ func ExampleSinkHttp_params_stats() {
 	}))
 	defer server.Close()
 	stats := ulog.NewStats()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpStats(stats),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1375,12 +1369,12 @@ func ExampleSinkHttp_params_statsName() {
 	defer server.Close()
 	reg := ulog.NewStatsRegistry()
 	stats := ulog.NewStats()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpStats(stats),
 		ulog.WithHttpStatsName(reg, "logs-sink"),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
@@ -1414,11 +1408,11 @@ func ExampleSinkHttp_params_timeout() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	sinkHttp, err := ulog.NewSinkHttp(server.URL,
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpTimeout(30*time.Second),
 	)
-	if err != nil {
-		fmt.Println("skip:", err)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	telemetry := ulog.NewTelemetry(
