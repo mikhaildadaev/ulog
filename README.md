@@ -182,6 +182,7 @@ import (
     "os"
     "os/signal"
     "time"
+    "syscall"
     "github.com/mikhaildadaev/ulog/v2"
 )
 func main() {
@@ -194,7 +195,7 @@ func main() {
     coreStats := ulog.NewStats()
     fileStats := ulog.NewStats()
     httpStats := ulog.NewStats()
-    sinkFile, errFile := ulog.NewSinkFile("logs/app.log",
+    sinkFile, errFile := ulog.NewSinkFile("tmp/app.log",
         ulog.WithFileStats(fileStats),
         ulog.WithFileStatsName(appReg, "file"),
     )
@@ -273,15 +274,15 @@ func main() {
     defer telemetry.Close()
     telemetryLog := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
     telemetryLog.Print("error from standard logger")
-    go func() {
-        log.Println("listening on :8080 (appStats, /stats)")
-        if err := http.ListenAndServe(":8080", nil); err != nil {
-            log.Printf("http server: %v", err)
-        }
-    }()
-    c := make(chan os.Signal, 1)
-    signal.Notify(c, os.Interrupt)
-    <-c
+	go func() {
+		log.Println("listening on :8080 (appStats)")
+		if err := http.ListenAndServe(":8080", nil); err != nil {
+			log.Printf("http server: %v", err)
+		}
+	}()
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+	<-c
 }
 ```
 
