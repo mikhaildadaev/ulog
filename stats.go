@@ -42,12 +42,13 @@ type Stats struct {
 	sentTotal         atomic.Int64
 	startTime         atomic.Int64
 	// Batch
-	batchBufferSize       atomic.Int64
-	batchFlushesTotal     atomic.Int64
-	batchMergeFailedTotal atomic.Int64
-	batchSizeMax          atomic.Int64
-	batchSizeMin          atomic.Int64
-	batchSizeTotal        atomic.Int64
+	batchBufferSize           atomic.Int64
+	batchFlushesTotal         atomic.Int64
+	batchMergeFailedTotal     atomic.Int64
+	batchOverflowDroppedTotal atomic.Int64
+	batchSizeMax              atomic.Int64
+	batchSizeMin              atomic.Int64
+	batchSizeTotal            atomic.Int64
 	// Circuit breaker
 	circuitBlockedTotal atomic.Int64
 	circuitClosesTotal  atomic.Int64
@@ -79,12 +80,13 @@ type StatsSnapshot struct {
 	SentTotal         int64
 	StartTime         time.Time
 	// Batch
-	BatchBufferSize       int64
-	BatchFlushesTotal     int64
-	BatchMergeFailedTotal int64
-	BatchSizeMax          int64
-	BatchSizeMin          int64
-	BatchSizeTotal        int64
+	BatchBufferSize           int64
+	BatchFlushesTotal         int64
+	BatchMergeFailedTotal     int64
+	BatchOverflowDroppedTotal int64
+	BatchSizeMax              int64
+	BatchSizeMin              int64
+	BatchSizeTotal            int64
 	// Circuit breaker
 	CircuitBlockedTotal int64
 	CircuitClosesTotal  int64
@@ -144,31 +146,32 @@ func StatsRegistryHandler(statsRegistry *StatsRegistry) http.Handler {
 }
 
 // Public methods
-func (stats *Stats) AsyncDroppedTotal() int64      { return stats.asyncDroppedTotal.Load() }
-func (stats *Stats) FailedTotal() int64            { return stats.failedTotal.Load() }
-func (stats *Stats) RateLimitedTotal() int64       { return stats.rateLimitedTotal.Load() }
-func (stats *Stats) RetriedTotal() int64           { return stats.retriedTotal.Load() }
-func (stats *Stats) SentBytes() int64              { return stats.sentBytes.Load() }
-func (stats *Stats) SentTotal() int64              { return stats.sentTotal.Load() }
-func (stats *Stats) StartTime() time.Time          { return time.Unix(0, stats.startTime.Load()) }
-func (stats *Stats) BatchBufferSize() int64        { return stats.batchBufferSize.Load() }
-func (stats *Stats) BatchFlushesTotal() int64      { return stats.batchFlushesTotal.Load() }
-func (stats *Stats) BatchMergeFailedTotal() int64  { return stats.batchMergeFailedTotal.Load() }
-func (stats *Stats) BatchSizeMax() int64           { return stats.batchSizeMax.Load() }
-func (stats *Stats) BatchSizeMin() int64           { return stats.batchSizeMinValue() }
-func (stats *Stats) BatchSizeTotal() int64         { return stats.batchSizeTotal.Load() }
-func (stats *Stats) CircuitBlockedTotal() int64    { return stats.circuitBlockedTotal.Load() }
-func (stats *Stats) CircuitClosesTotal() int64     { return stats.circuitClosesTotal.Load() }
-func (stats *Stats) CircuitOpensTotal() int64      { return stats.circuitOpensTotal.Load() }
-func (stats *Stats) CircuitState() int32           { return stats.circuitState.Load() }
-func (stats *Stats) DedupCacheSize() int64         { return stats.dedupCacheSize.Load() }
-func (stats *Stats) DedupEvictionsTotal() int64    { return stats.dedupEvictionsTotal.Load() }
-func (stats *Stats) DedupHitsTotal() int64         { return stats.dedupHitsTotal.Load() }
-func (stats *Stats) DedupMissesTotal() int64       { return stats.dedupMissesTotal.Load() }
-func (stats *Stats) FilteredDataTotal() int64      { return stats.filteredDataTotal.Load() }
-func (stats *Stats) FormatterRejectedTotal() int64 { return stats.formatterRejectedTotal.Load() }
-func (stats *Stats) SampledOutTotal() int64        { return stats.sampledOutTotal.Load() }
-func (stats *Stats) SampledTotal() int64           { return stats.sampledTotal.Load() }
+func (stats *Stats) AsyncDroppedTotal() int64         { return stats.asyncDroppedTotal.Load() }
+func (stats *Stats) FailedTotal() int64               { return stats.failedTotal.Load() }
+func (stats *Stats) RateLimitedTotal() int64          { return stats.rateLimitedTotal.Load() }
+func (stats *Stats) RetriedTotal() int64              { return stats.retriedTotal.Load() }
+func (stats *Stats) SentBytes() int64                 { return stats.sentBytes.Load() }
+func (stats *Stats) SentTotal() int64                 { return stats.sentTotal.Load() }
+func (stats *Stats) StartTime() time.Time             { return time.Unix(0, stats.startTime.Load()) }
+func (stats *Stats) BatchBufferSize() int64           { return stats.batchBufferSize.Load() }
+func (stats *Stats) BatchFlushesTotal() int64         { return stats.batchFlushesTotal.Load() }
+func (stats *Stats) BatchMergeFailedTotal() int64     { return stats.batchMergeFailedTotal.Load() }
+func (stats *Stats) BatchOverflowDroppedTotal() int64 { return stats.batchOverflowDroppedTotal.Load() }
+func (stats *Stats) BatchSizeMax() int64              { return stats.batchSizeMax.Load() }
+func (stats *Stats) BatchSizeMin() int64              { return stats.batchSizeMinValue() }
+func (stats *Stats) BatchSizeTotal() int64            { return stats.batchSizeTotal.Load() }
+func (stats *Stats) CircuitBlockedTotal() int64       { return stats.circuitBlockedTotal.Load() }
+func (stats *Stats) CircuitClosesTotal() int64        { return stats.circuitClosesTotal.Load() }
+func (stats *Stats) CircuitOpensTotal() int64         { return stats.circuitOpensTotal.Load() }
+func (stats *Stats) CircuitState() int32              { return stats.circuitState.Load() }
+func (stats *Stats) DedupCacheSize() int64            { return stats.dedupCacheSize.Load() }
+func (stats *Stats) DedupEvictionsTotal() int64       { return stats.dedupEvictionsTotal.Load() }
+func (stats *Stats) DedupHitsTotal() int64            { return stats.dedupHitsTotal.Load() }
+func (stats *Stats) DedupMissesTotal() int64          { return stats.dedupMissesTotal.Load() }
+func (stats *Stats) FilteredDataTotal() int64         { return stats.filteredDataTotal.Load() }
+func (stats *Stats) FormatterRejectedTotal() int64    { return stats.formatterRejectedTotal.Load() }
+func (stats *Stats) SampledOutTotal() int64           { return stats.sampledOutTotal.Load() }
+func (stats *Stats) SampledTotal() int64              { return stats.sampledTotal.Load() }
 func (stats *Stats) Snapshot() StatsSnapshot {
 	return StatsSnapshot{
 		AsyncDroppedTotal: stats.asyncDroppedTotal.Load(),
@@ -179,12 +182,13 @@ func (stats *Stats) Snapshot() StatsSnapshot {
 		SentTotal:         stats.sentTotal.Load(),
 		StartTime:         stats.StartTime(),
 		// Batch
-		BatchBufferSize:       stats.batchBufferSize.Load(),
-		BatchFlushesTotal:     stats.batchFlushesTotal.Load(),
-		BatchMergeFailedTotal: stats.batchMergeFailedTotal.Load(),
-		BatchSizeMax:          stats.batchSizeMax.Load(),
-		BatchSizeMin:          stats.batchSizeMinValue(),
-		BatchSizeTotal:        stats.batchSizeTotal.Load(),
+		BatchBufferSize:           stats.batchBufferSize.Load(),
+		BatchFlushesTotal:         stats.batchFlushesTotal.Load(),
+		BatchMergeFailedTotal:     stats.batchMergeFailedTotal.Load(),
+		BatchOverflowDroppedTotal: stats.batchOverflowDroppedTotal.Load(),
+		BatchSizeMax:              stats.batchSizeMax.Load(),
+		BatchSizeMin:              stats.batchSizeMinValue(),
+		BatchSizeTotal:            stats.batchSizeTotal.Load(),
 		// Circuit breaker
 		CircuitBlockedTotal: stats.circuitBlockedTotal.Load(),
 		CircuitClosesTotal:  stats.circuitClosesTotal.Load(),
@@ -309,6 +313,7 @@ var statsDescriptions = []statsDescription{
 	{"ulog_batch_buffer_size", "Current batch buffer size.", "gauge", func(stats *Stats) int64 { return stats.batchBufferSize.Load() }},
 	{"ulog_batch_flushes_total", "Total batch flushes.", "counter", func(stats *Stats) int64 { return stats.batchFlushesTotal.Load() }},
 	{"ulog_batch_merge_failed_total", "Total batch merge failures.", "counter", func(stats *Stats) int64 { return stats.batchMergeFailedTotal.Load() }},
+	{"ulog_batch_overflow_dropped_total", "Total log entries dropped due to batch buffer overflow.", "counter", func(stats *Stats) int64 { return stats.batchOverflowDroppedTotal.Load() }},
 	{"ulog_batch_size_max", "Max batch size seen.", "gauge", func(stats *Stats) int64 { return stats.batchSizeMax.Load() }},
 	{"ulog_batch_size_min", "Min batch size seen.", "gauge", func(stats *Stats) int64 { return stats.batchSizeMinValue() }},
 	{"ulog_batch_size_total", "Total entries in batches.", "counter", func(stats *Stats) int64 { return stats.batchSizeTotal.Load() }},
@@ -368,19 +373,20 @@ func escapeLabelValue(v string) string {
 }
 
 // Private methods
-func (*noCopy) Lock()                           {}
-func (*noCopy) Unlock()                         {}
-func (stats *Stats) incAsyncDropped()           { stats.asyncDroppedTotal.Add(1) }
-func (stats *Stats) incFailed()                 { stats.failedTotal.Add(1) }
-func (stats *Stats) incRateLimited()            { stats.rateLimitedTotal.Add(1) }
-func (stats *Stats) incRetried()                { stats.retriedTotal.Add(1) }
-func (stats *Stats) addSentBytes(n int64)       { stats.sentBytes.Add(n) }
-func (stats *Stats) incSent()                   { stats.sentTotal.Add(1) }
-func (stats *Stats) incSentN(n int64)           { stats.sentTotal.Add(n) }
-func (stats *Stats) setBatchBufferSize(n int64) { stats.batchBufferSize.Store(n) }
-func (stats *Stats) incBatchFlushes()           { stats.batchFlushesTotal.Add(1) }
-func (stats *Stats) incBatchMergeFailed()       { stats.batchMergeFailedTotal.Add(1) }
-func (stats *Stats) addBatchSizeTotal(n int64)  { stats.batchSizeTotal.Add(n) }
+func (*noCopy) Lock()                              {}
+func (*noCopy) Unlock()                            {}
+func (stats *Stats) incAsyncDropped()              { stats.asyncDroppedTotal.Add(1) }
+func (stats *Stats) incFailed()                    { stats.failedTotal.Add(1) }
+func (stats *Stats) incRateLimited()               { stats.rateLimitedTotal.Add(1) }
+func (stats *Stats) incRetried()                   { stats.retriedTotal.Add(1) }
+func (stats *Stats) addSentBytes(n int64)          { stats.sentBytes.Add(n) }
+func (stats *Stats) incSent()                      { stats.sentTotal.Add(1) }
+func (stats *Stats) incSentN(n int64)              { stats.sentTotal.Add(n) }
+func (stats *Stats) setBatchBufferSize(n int64)    { stats.batchBufferSize.Store(n) }
+func (stats *Stats) incBatchFlushes()              { stats.batchFlushesTotal.Add(1) }
+func (stats *Stats) incBatchMergeFailed()          { stats.batchMergeFailedTotal.Add(1) }
+func (stats *Stats) incBatchOverflowDroppedTotal() { stats.batchOverflowDroppedTotal.Add(1) }
+func (stats *Stats) addBatchSizeTotal(n int64)     { stats.batchSizeTotal.Add(n) }
 func (stats *Stats) batchSizeMinValue() int64 {
 	v := stats.batchSizeMin.Load()
 	if v == batchSizeMinInit {
@@ -412,6 +418,7 @@ func (stats *Stats) reset() {
 	stats.batchBufferSize.Store(0)
 	stats.batchFlushesTotal.Store(0)
 	stats.batchMergeFailedTotal.Store(0)
+	stats.batchOverflowDroppedTotal.Store(0)
 	stats.batchSizeMax.Store(0)
 	stats.batchSizeMin.Store(batchSizeMinInit)
 	stats.batchSizeTotal.Store(0)
