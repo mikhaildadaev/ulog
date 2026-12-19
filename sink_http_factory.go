@@ -796,6 +796,7 @@ func getKafkaData(attributes WriteAttributes, fields []Field) (kafkaData, error)
 	now := time.Now()
 	value := make(map[string]any, len(fields)+3)
 	for _, field := range fields {
+		normalizedValue := getUniversalFieldValue(field)
 		if field.typeValue == FieldString {
 			if p, ok := getKafkaDataKeyPriority(field.nameKey); ok && p < keyPriority {
 				normalized, normErr := normalize(field.nameKey, field.valueString)
@@ -803,13 +804,13 @@ func getKafkaData(attributes WriteAttributes, fields []Field) (kafkaData, error)
 					DefaultStats().incFormatterRejected()
 					keyPriority = p
 				} else {
+					normalizedValue = normalized
 					key = normalized
 					keyPriority = p
 				}
 			}
 		}
-		v := getUniversalFieldValue(field)
-		value[field.nameKey] = v
+		value[field.nameKey] = normalizedValue
 	}
 	value["_level"] = getLevelText(attributes.typeLevel)
 	value["_timestamp"] = now.Format(time.RFC3339Nano)
