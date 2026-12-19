@@ -115,3 +115,26 @@ Sync MultiThread（约 31,000 B/op）与 Sync SingleThread（约 9,000 B/op）�
 
 *在 Intel Core i9-9880H (2.30 GHz) 上测试。*
 :::
+
+### SinkS3 Performance
+使用 `httptest.Server` 测量 `SinkS3` 内部开销的基准测试数据，无网络延迟。
+
+#### MultiThread
+| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|----------------------|------------|--------------|---------------|--------|
+| Async | **AllSupportLevels** | 1.1M       | 1,114        | 2,246         | 6      |
+| Sync  | **AllSupportLevels** | 770.7K     | 1,525        | 2,550         | 8      |
+
+#### SingleThread
+| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|----------------------|------------|--------------|---------------|--------|
+| Async | **AllSupportLevels** | 668.2K     | 1,690        | 2,295         | 6      |
+| Sync  | **AllSupportLevels** | 579.1K     | 2,090        | 2,574         | 8      |
+
+::: tip **注**
+使用 `httptest.Server` 模拟 S3 endpoint。测量完整开销：JSON 格式化、上下文提取、SigV4 签名、HTTP PUT、批处理 flush。在真实环境中，延迟主要由网络 I/O 和 S3 提供商的延迟决定（通常高 10–100 倍）。这些数字仅反映 `ulog` 的内部开销。
+
+S3 sink 使用 **batching**（默认 `WithS3Batch(1000, 5s)`）——记录会累积并通过一次 PUT 发送。这就是为什么 `SinkS3` 比没有 batching 的 `SinkHttp` 快得多。
+
+*在 Intel Core i9-9880H (2.30 GHz) 上测试。*
+:::

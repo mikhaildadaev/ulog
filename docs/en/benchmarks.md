@@ -114,3 +114,26 @@ Do not compare these numbers with the Core or SinkFile tables: those measure the
 
 *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 :::
+
+### SinkS3 Performance
+Benchmark data that measures the internal costs of `SinkS3` using `httptest.Server` without network latency.
+
+#### MultiThread
+| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|----------------------|------------|--------------|---------------|--------|
+| Async | **AllSupportLevels** | 1.1M       | 1,114        | 2,246         | 6      |
+| Sync  | **AllSupportLevels** | 770.7K     | 1,525        | 2,550         | 8      |
+
+#### SingleThread
+| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|----------------------|------------|--------------|---------------|--------|
+| Async | **AllSupportLevels** | 668.2K     | 1,690        | 2,295         | 6      |
+| Sync  | **AllSupportLevels** | 579.1K     | 2,090        | 2,574         | 8      |
+
+::: tip **Note**
+Uses `httptest.Server` to simulate S3 endpoint. Measures full overhead: JSON formatting, context extraction, SigV4 signing, HTTP PUT, batch flush. In a real environment, the delay is mainly determined by network I/O and S3 provider latency (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`.
+
+S3 sink uses **batching** (`WithS3Batch(1000, 5s)` by default) — records are accumulated and sent in one PUT. This is why `SinkS3` is much faster than `SinkHttp` without batching.
+
+*Benchmarked on Intel Core i9-9880H (2.30 GHz).*
+:::
