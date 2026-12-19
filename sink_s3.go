@@ -1,0 +1,734 @@
+// ULOG (Universal Logger Observability Gateway)
+// Copyright (C) 2026 Mikhail Dadaev
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// This program is dual-licensed: you may redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License, version 3
+// only, as published by the Free Software Foundation, or obtain a separate
+// commercial license — see the LICENSE and README files for details.
+
+package ulog
+
+import (
+	"bytes"
+	"compress/gzip"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Public variables
+var (
+	ErrS3BucketNotFound = errors.New("s3 bucket not found")
+	ErrS3Config         = errors.New("s3 invalid config")
+	ErrS3Unauthorized   = errors.New("s3 unauthorized")
+)
+
+// Public structures
+type SinkS3 struct {
+	batchBuffer        [][]byte
+	batchBytes         int
+	batchChan          chan struct{}
+	batchFlushChan     chan struct{}
+	batchMerger        func([][]byte) ([]byte, error)
+	batchMutex         sync.Mutex
+	batchSize          int
+	batchTicker        *time.Ticker
+	batchTickerUpdate  chan *time.Ticker
+	circuitEnabled     bool
+	circuitFailures    atomic.Int32
+	circuitLastFailure atomic.Int64
+	circuitMaxFailures int
+	circuitMutex       sync.Mutex
+	circuitState       atomic.Int32
+	circuitTimeout     time.Duration
+	client             *http.Client
+	closed             bool
+	filterData         TypeData
+	filterLevel        TypeLevel
+	formatter          func(attributes WriteAttributes, fields []Field) ([]byte, error)
+	mutex              sync.Mutex
+	once               sync.Once
+	retryBackoff       time.Duration
+	retryMax           int
+	s3                 *s3Data
+	stats              *Stats
+	statsName          string
+	statsRegistry      *StatsRegistry
+	wg                 sync.WaitGroup
+}
+
+// Public constructors
+func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, params ...s3Params) (*SinkS3, error) {
+	if endpoint == "" {
+		return nil, fmt.Errorf("%w: endpoint is required", ErrS3Config)
+	}
+	if region == "" {
+		return nil, fmt.Errorf("%w: region is required", ErrS3Config)
+	}
+	if bucket == "" {
+		return nil, fmt.Errorf("%w: bucket is required", ErrS3Config)
+	}
+	if accessKey == "" {
+		return nil, fmt.Errorf("%w: accessKey is required", ErrS3Config)
+	}
+	if secretKey == "" {
+		return nil, fmt.Errorf("%w: secretKey is required", ErrS3Config)
+	}
+	endpoint = strings.TrimRight(endpoint, "/")
+	sinkS3 := &SinkS3{
+		batchBytes:         4 * 1024 * 1024,
+		batchChan:          make(chan struct{}),
+		batchFlushChan:     make(chan struct{}, 1),
+		batchSize:          1000,
+		batchTickerUpdate:  make(chan *time.Ticker),
+		circuitEnabled:     true,
+		circuitMaxFailures: 5,
+		circuitTimeout:     30 * time.Second,
+		client:             &http.Client{Timeout: 10 * time.Second},
+		filterData:         DataLog,
+		filterLevel:        LevelInfo,
+		formatter:          defaultFormatter,
+		retryBackoff:       200 * time.Millisecond,
+		retryMax:           3,
+		stats:              DefaultStats(),
+		s3: &s3Data{
+			accessKey:   accessKey,
+			bucket:      bucket,
+			endpoint:    endpoint,
+			gzipEnabled: true,
+			pathStyle:   true,
+			region:      region,
+			secretKey:   secretKey,
+		},
+	}
+	sinkS3.circuitState.Store(circuitStateClosed)
+	sinkS3.circuitFailures.Store(0)
+	for _, param := range params {
+		param(sinkS3)
+	}
+	if sinkS3.s3 == nil {
+		sinkS3.s3 = &s3Data{}
+	}
+	if sinkS3.statsRegistry != nil && sinkS3.statsName != "" {
+		sinkS3.statsRegistry.Register(sinkS3.statsName, sinkS3.stats)
+	}
+	sinkS3.batchMutex.Lock()
+	if sinkS3.batchTicker == nil {
+		sinkS3.batchTicker = time.NewTicker(5 * time.Second)
+	}
+	sinkS3.batchMutex.Unlock()
+	sinkS3.wg.Add(1)
+	go func() {
+		defer sinkS3.wg.Done()
+		sinkS3.batchLoop()
+	}()
+	return sinkS3, nil
+}
+
+// Public functions
+func WithS3Batch(size int, interval time.Duration) s3Params {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.batchMutex.Lock()
+		if size > 0 {
+			sinkS3.batchSize = size
+		}
+		var newTicker *time.Ticker
+		if interval > 0 {
+			oldTicker := sinkS3.batchTicker
+			newTicker = time.NewTicker(interval)
+			sinkS3.batchTicker = newTicker
+			if oldTicker != nil {
+				oldTicker.Stop()
+			}
+		}
+		sinkS3.batchMutex.Unlock()
+		if newTicker != nil {
+			select {
+			case sinkS3.batchTickerUpdate <- newTicker:
+			default:
+			}
+		}
+	}
+}
+func WithS3BatchBytes(bytes int) s3Params {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.batchBytes = bytes
+	}
+}
+func WithS3CircuitBreaker(max int, timeout time.Duration) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if max > 0 {
+			sinkS3.circuitMaxFailures = max
+		}
+		if timeout > 0 {
+			sinkS3.circuitTimeout = timeout
+		}
+	}
+}
+func WithS3DisabledCircuit() s3Params {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.circuitEnabled = false
+		sinkS3.circuitState.Store(circuitStateClosed)
+		sinkS3.stats.setCircuitState(circuitStateClosed)
+	}
+}
+func WithS3FilterData(typeData TypeData) s3Params {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.filterData = typeData
+	}
+}
+func WithS3FilterLevel(level TypeLevel) s3Params {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.filterLevel = level
+	}
+}
+func WithS3Formatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if formatter != nil {
+			sinkS3.formatter = formatter
+		}
+	}
+}
+func WithS3Gzip(v bool) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if sinkS3.s3 == nil {
+			sinkS3.s3 = &s3Data{}
+		}
+		sinkS3.s3.gzipEnabled = v
+	}
+}
+func WithS3PathStyle(v bool) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if sinkS3.s3 == nil {
+			sinkS3.s3 = &s3Data{}
+		}
+		sinkS3.s3.pathStyle = v
+	}
+}
+func WithS3Prefix(prefix string) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if sinkS3.s3 == nil {
+			sinkS3.s3 = &s3Data{}
+		}
+		sinkS3.s3.prefix = strings.Trim(prefix, "/")
+	}
+}
+func WithS3Retry(max int, base time.Duration) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if max >= 0 {
+			sinkS3.retryMax = max
+		}
+		if base > 0 {
+			sinkS3.retryBackoff = base
+		}
+	}
+}
+func WithS3SessionToken(token string) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if sinkS3.s3 == nil {
+			sinkS3.s3 = &s3Data{}
+		}
+		sinkS3.s3.sessionToken = token
+	}
+}
+func WithS3Stats(stats *Stats) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if stats != nil {
+			sinkS3.stats = stats
+		}
+	}
+}
+func WithS3StatsName(statsRegistry *StatsRegistry, statsName string) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if statsName == "" {
+			return
+		}
+		if statsRegistry == nil {
+			statsRegistry = DefaultStatsRegistry()
+		}
+		sinkS3.statsName = statsName
+		sinkS3.statsRegistry = statsRegistry
+	}
+}
+func WithS3Timeout(d time.Duration) s3Params {
+	return func(sinkS3 *SinkS3) {
+		if d > 0 {
+			sinkS3.client.Timeout = d
+		}
+	}
+}
+
+// Public methods
+func (sinkS3 *SinkS3) Close() error {
+	var err error
+	sinkS3.once.Do(func() {
+		if flushErr := sinkS3.flush(); flushErr != nil {
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 Close flush failed, %v \n", flushErr)
+		}
+		sinkS3.mutex.Lock()
+		if sinkS3.closed {
+			sinkS3.mutex.Unlock()
+			return
+		}
+		sinkS3.closed = true
+		sinkS3.mutex.Unlock()
+		sinkS3.batchMutex.Lock()
+		ticker := sinkS3.batchTicker
+		sinkS3.batchTicker = nil
+		sinkS3.batchMutex.Unlock()
+		if ticker != nil {
+			ticker.Stop()
+		}
+		close(sinkS3.batchChan)
+		done := make(chan struct{})
+		go func() {
+			sinkS3.wg.Wait()
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(maxWaitHttp):
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3.Close() timeout waiting for wg \n")
+		}
+		sinkS3.client.CloseIdleConnections()
+		if sinkS3.statsRegistry != nil && sinkS3.statsName != "" {
+			sinkS3.statsRegistry.Unregister(sinkS3.statsName)
+		}
+	})
+	return err
+}
+func (sinkS3 *SinkS3) Write(p []byte) (n int, err error) {
+	return sinkS3.sendWithRetry(p)
+}
+func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
+	if attributes.typeLevel < sinkS3.filterLevel {
+		return 0, nil
+	}
+	if attributes.typeData != sinkS3.filterData {
+		sinkS3.stats.incFilteredData()
+		return 0, nil
+	}
+	body, err := sinkS3.formatter(attributes, fields)
+	if err != nil {
+		return 0, fmt.Errorf("ulog: SinkS3 formatter error: %w", err)
+	}
+	sinkS3.batchMutex.Lock()
+	if len(sinkS3.batchBuffer) >= maxBatchBufferSize {
+		fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 batch buffer full, dropping oldest entry \n")
+		sinkS3.batchBuffer = sinkS3.batchBuffer[1:]
+	}
+	sinkS3.batchBuffer = append(sinkS3.batchBuffer, body)
+	needFlush := false
+	if sinkS3.batchBytes > 0 {
+		if currentSize := sinkS3.batchBufferSize(); currentSize >= sinkS3.batchBytes {
+			needFlush = true
+		}
+	}
+	if !needFlush && len(sinkS3.batchBuffer) >= sinkS3.batchSize {
+		needFlush = true
+	}
+	sinkS3.stats.setBatchBufferSize(int64(len(sinkS3.batchBuffer)))
+	sinkS3.batchMutex.Unlock()
+	if needFlush {
+		select {
+		case sinkS3.batchFlushChan <- struct{}{}:
+		default:
+		}
+	}
+	return len(body), nil
+}
+
+// Private structures
+type s3Data struct {
+	accessKey    string
+	bucket       string
+	endpoint     string
+	gzipEnabled  bool
+	pathStyle    bool
+	prefix       string
+	region       string
+	secretKey    string
+	sessionToken string
+}
+type s3Params func(*SinkS3)
+
+// Private functions
+func canonicalHeaders(req *http.Request) (string, string) {
+	headers := map[string]string{
+		"host":                 req.URL.Host,
+		"x-amz-content-sha256": req.Header.Get("X-Amz-Content-Sha256"),
+		"x-amz-date":           req.Header.Get("X-Amz-Date"),
+	}
+	if t := req.Header.Get("X-Amz-Security-Token"); t != "" {
+		headers["x-amz-security-token"] = t
+	}
+	keys := make([]string, 0, len(headers))
+	for k := range headers {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for _, k := range keys {
+		b.WriteString(k)
+		b.WriteString(":")
+		b.WriteString(strings.TrimSpace(headers[k]))
+		b.WriteString("\n")
+	}
+	return b.String(), strings.Join(keys, ";")
+}
+func escapeS3Key(key string) string {
+	parts := strings.Split(key, "/")
+	for i, p := range parts {
+		parts[i] = url.PathEscape(p)
+	}
+	return strings.Join(parts, "/")
+}
+func hmacSHA256(key []byte, data string) []byte {
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte(data))
+	return m.Sum(nil)
+}
+func signS3Request(req *http.Request, payload []byte, cfg *s3Data) {
+	if cfg == nil {
+		return
+	}
+	now := time.Now().UTC()
+	amzDate := now.Format("20060102T150405Z")
+	date := now.Format("20060102")
+	payloadHash := sha256Hex(payload)
+	req.Header.Set("X-Amz-Date", amzDate)
+	req.Header.Set("X-Amz-Content-Sha256", payloadHash)
+	if cfg.sessionToken != "" {
+		req.Header.Set("X-Amz-Security-Token", cfg.sessionToken)
+	}
+	canonicalURI := req.URL.EscapedPath()
+	if canonicalURI == "" {
+		canonicalURI = "/"
+	}
+	canonicalQuery := req.URL.Query().Encode()
+	canonicalHeaders, signedHeaders := canonicalHeaders(req)
+	canonicalRequest := strings.Join([]string{
+		req.Method, canonicalURI, canonicalQuery, canonicalHeaders, signedHeaders, payloadHash,
+	}, "\n")
+	credentialScope := date + "/" + cfg.region + "/s3/aws4_request"
+	stringToSign := strings.Join([]string{
+		"AWS4-HMAC-SHA256", amzDate, credentialScope, sha256Hex([]byte(canonicalRequest)),
+	}, "\n")
+	signingKey := hmacSHA256(
+		hmacSHA256(hmacSHA256(hmacSHA256([]byte("AWS4"+cfg.secretKey), date), cfg.region), "s3"),
+		"aws4_request")
+	signature := hex.EncodeToString(hmacSHA256(signingKey, stringToSign))
+	auth := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
+		cfg.accessKey, credentialScope, signedHeaders, signature)
+	req.Header.Set("Authorization", auth)
+}
+func sha256Hex(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
+}
+
+// Private methods
+func (sinkS3 *SinkS3) batchBufferSize() int {
+	n := 0
+	for _, b := range sinkS3.batchBuffer {
+		n += len(b)
+	}
+	return n
+}
+func (sinkS3 *SinkS3) batchLoop() {
+	sinkS3.batchMutex.Lock()
+	ticker := sinkS3.batchTicker
+	sinkS3.batchMutex.Unlock()
+	for {
+		select {
+		case <-sinkS3.batchChan:
+			sinkS3.flushLogged()
+			return
+		default:
+		}
+		var tickerC <-chan time.Time
+		if ticker != nil {
+			tickerC = ticker.C
+		}
+		select {
+		case <-tickerC:
+			sinkS3.flushLogged()
+		case <-sinkS3.batchFlushChan:
+			sinkS3.flushLogged()
+		case newTicker := <-sinkS3.batchTickerUpdate:
+			ticker = newTicker
+		case <-sinkS3.batchChan:
+			sinkS3.flushLogged()
+			return
+		}
+	}
+}
+func (sinkS3 *SinkS3) circuitAllow() bool {
+	if !sinkS3.circuitEnabled {
+		return true
+	}
+	state := sinkS3.circuitState.Load()
+	switch state {
+	case circuitStateClosed:
+		return true
+	case circuitStateOpen:
+		lastFailure := sinkS3.circuitLastFailure.Load()
+		if time.Now().UnixNano()-lastFailure <= sinkS3.circuitTimeout.Nanoseconds() {
+			return false
+		}
+		sinkS3.circuitMutex.Lock()
+		defer sinkS3.circuitMutex.Unlock()
+		if sinkS3.circuitState.Load() != circuitStateOpen {
+			return false
+		}
+		sinkS3.circuitState.Store(circuitStateHalfOpen)
+		sinkS3.stats.setCircuitState(circuitStateHalfOpen)
+		return true
+	case circuitStateHalfOpen:
+		return true
+	default:
+		return true
+	}
+}
+func (sinkS3 *SinkS3) circuitRecord(success bool) {
+	if !sinkS3.circuitEnabled {
+		return
+	}
+	state := sinkS3.circuitState.Load()
+	switch state {
+	case circuitStateClosed:
+		if !success {
+			failures := sinkS3.circuitFailures.Add(1)
+			sinkS3.circuitLastFailure.Store(time.Now().UnixNano())
+			if int(failures) >= sinkS3.circuitMaxFailures {
+				sinkS3.circuitMutex.Lock()
+				if sinkS3.circuitState.Load() == circuitStateClosed {
+					sinkS3.circuitState.Store(circuitStateOpen)
+					sinkS3.circuitFailures.Store(0)
+					sinkS3.stats.incCircuitOpens()
+					sinkS3.stats.setCircuitState(circuitStateOpen)
+				}
+				sinkS3.circuitMutex.Unlock()
+			}
+		} else {
+			sinkS3.circuitMutex.Lock()
+			if sinkS3.circuitState.Load() == circuitStateClosed {
+				sinkS3.circuitFailures.Store(0)
+			}
+			sinkS3.circuitMutex.Unlock()
+		}
+	case circuitStateHalfOpen:
+		sinkS3.circuitMutex.Lock()
+		defer sinkS3.circuitMutex.Unlock()
+		if success {
+			sinkS3.circuitState.Store(circuitStateClosed)
+			sinkS3.circuitFailures.Store(0)
+			sinkS3.stats.incCircuitCloses()
+			sinkS3.stats.setCircuitState(circuitStateClosed)
+		} else {
+			sinkS3.circuitState.Store(circuitStateOpen)
+			sinkS3.circuitLastFailure.Store(time.Now().UnixNano())
+			sinkS3.stats.incCircuitOpens()
+			sinkS3.stats.setCircuitState(circuitStateOpen)
+		}
+	}
+}
+func (sinkS3 *SinkS3) flush() error {
+	sinkS3.batchMutex.Lock()
+	if len(sinkS3.batchBuffer) == 0 {
+		sinkS3.batchMutex.Unlock()
+		return nil
+	}
+	batch := make([][]byte, len(sinkS3.batchBuffer))
+	copy(batch, sinkS3.batchBuffer)
+	sinkS3.batchBuffer = sinkS3.batchBuffer[:0]
+	sinkS3.stats.setBatchBufferSize(0)
+	sinkS3.batchMutex.Unlock()
+	var body []byte
+	if sinkS3.batchMerger != nil {
+		merged, err := sinkS3.batchMerger(batch)
+		if err != nil {
+			sinkS3.stats.incBatchMergeFailed()
+			return fmt.Errorf("batch merge failed: %w", err)
+		}
+		body = merged
+	} else if len(batch) == 1 {
+		body = bytes.TrimRight(batch[0], "\n")
+	} else {
+		parts := make([][]byte, len(batch))
+		for i, b := range batch {
+			parts[i] = bytes.TrimRight(b, "\n")
+		}
+		body = bytes.Join(parts, []byte{'\n'})
+	}
+	key := sinkS3.objectKey(len(batch))
+	if sinkS3.s3 != nil && sinkS3.s3.gzipEnabled {
+		var gz bytes.Buffer
+		zw := gzip.NewWriter(&gz)
+		if _, err := zw.Write(body); err != nil {
+			sinkS3.stats.incFailed()
+			return err
+		}
+		if err := zw.Close(); err != nil {
+			sinkS3.stats.incFailed()
+			return err
+		}
+		body = gz.Bytes()
+		key += ".gz"
+	}
+	if _, err := sinkS3.putWithRetry(key, body); err != nil {
+		return err
+	}
+	sinkS3.stats.incSentN(int64(len(batch)))
+	sinkS3.stats.addSentBytes(int64(len(body)))
+	sinkS3.stats.incBatchFlushes()
+	return nil
+}
+func (sinkS3 *SinkS3) flushLogged() {
+	if err := sinkS3.flush(); err != nil {
+		if sinkS3.isClosed() {
+			return
+		}
+		fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 flush failed, %v \n", err)
+	}
+}
+func (sinkS3 *SinkS3) isClosed() bool {
+	sinkS3.mutex.Lock()
+	defer sinkS3.mutex.Unlock()
+	return sinkS3.closed
+}
+func (sinkS3 *SinkS3) objectKey(entries int) string {
+	now := time.Now().UTC()
+	base := fmt.Sprintf("%04d/%02d/%02d/%02d/%d-%d",
+		now.Year(), now.Month(), now.Day(), now.Hour(),
+		now.UnixNano(), entries)
+	if sinkS3.s3 != nil && sinkS3.s3.prefix != "" {
+		return sinkS3.s3.prefix + "/" + base + ".jsonl"
+	}
+	return base + ".jsonl"
+}
+func (sinkS3 *SinkS3) objectURL(key string) string {
+	escaped := escapeS3Key(key)
+	if sinkS3.s3 != nil && sinkS3.s3.pathStyle {
+		return fmt.Sprintf("%s/%s/%s", sinkS3.s3.endpoint, sinkS3.s3.bucket, escaped)
+	}
+	if sinkS3.s3 == nil {
+		return escaped
+	}
+	u, _ := url.Parse(sinkS3.s3.endpoint)
+	u.Host = sinkS3.s3.bucket + "." + u.Host
+	return fmt.Sprintf("%s/%s", strings.TrimRight(u.String(), "/"), escaped)
+}
+func (sinkS3 *SinkS3) putOnce(key string, body []byte) error {
+	u := sinkS3.objectURL(key)
+	req, err := http.NewRequest(http.MethodPut, u, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/octet-stream")
+	if sinkS3.s3 != nil && sinkS3.s3.gzipEnabled {
+		req.Header.Set("Content-Encoding", "gzip")
+	}
+	signS3Request(req, body, sinkS3.s3)
+	resp, err := sinkS3.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+	}()
+	switch {
+	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+		return nil
+	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
+		return ErrS3Unauthorized
+	case resp.StatusCode == http.StatusNotFound:
+		return ErrS3BucketNotFound
+	default:
+		return fmt.Errorf("ulog: SinkS3 HTTP error: %s", resp.Status)
+	}
+}
+func (sinkS3 *SinkS3) putWithRetry(key string, body []byte) (int, error) {
+	var lastErr error
+	for i := 0; i <= sinkS3.retryMax; i++ {
+		if sinkS3.isClosed() {
+			return 0, errSinkHttpClosed
+		}
+		if !sinkS3.circuitAllow() {
+			sinkS3.stats.incCircuitBlocked()
+			return 0, errSinkHttpCircuitBreakerOpen
+		}
+		err := sinkS3.putOnce(key, body)
+		sinkS3.circuitRecord(err == nil)
+		if err == nil {
+			return len(body), nil
+		}
+		lastErr = err
+		sinkS3.stats.incFailed()
+		if i == sinkS3.retryMax {
+			break
+		}
+		sinkS3.stats.incRetried()
+		shift := i
+		if shift > 30 {
+			shift = 30
+		}
+		sleep := sinkS3.retryBackoff * time.Duration(1<<shift)
+		if sleep > maxBackoffSleep {
+			sleep = maxBackoffSleep
+		}
+		time.Sleep(sleep)
+	}
+	return 0, fmt.Errorf("ulog: SinkS3 put failed: %w", lastErr)
+}
+func (sinkS3 *SinkS3) sendWithRetry(body []byte) (n int, err error) {
+	if sinkS3.isClosed() {
+		return 0, errSinkHttpClosed
+	}
+	var lastErr error
+	for i := 0; i <= sinkS3.retryMax; i++ {
+		if sinkS3.isClosed() {
+			return 0, errSinkHttpClosed
+		}
+		if !sinkS3.circuitAllow() {
+			sinkS3.stats.incCircuitBlocked()
+			return 0, errSinkHttpCircuitBreakerOpen
+		}
+		err := sinkS3.putOnce(sinkS3.objectKey(1), body)
+		sinkS3.circuitRecord(err == nil)
+		if err == nil {
+			sinkS3.stats.incSent()
+			sinkS3.stats.addSentBytes(int64(len(body)))
+			return len(body), nil
+		}
+		lastErr = err
+		sinkS3.stats.incFailed()
+		if i == sinkS3.retryMax {
+			break
+		}
+		sinkS3.stats.incRetried()
+		shift := i
+		if shift > 30 {
+			shift = 30
+		}
+		sleep := sinkS3.retryBackoff * time.Duration(1<<shift)
+		if sleep > maxBackoffSleep {
+			sleep = maxBackoffSleep
+		}
+		time.Sleep(sleep)
+	}
+	return 0, fmt.Errorf("ulog: SinkS3 send failed: %w", lastErr)
+}
