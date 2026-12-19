@@ -3689,8 +3689,8 @@ func Test_SinkS3_Circuit(t *testing.T) {
 	}))
 	defer server.Close()
 	sinkS3, errS3 := NewSinkS3(server.URL, "us-east-1", "my-bucket", "AKID", "SECRET",
-		WithS3Batch(1, 0),
-		WithS3CircuitBreaker(2, 100*time.Millisecond),
+		WithS3Batch(1, 1*time.Millisecond),
+		WithS3CircuitBreaker(2, 10*time.Second),
 		WithS3Gzip(false),
 		WithS3Retry(0, 0),
 	)
@@ -3703,7 +3703,7 @@ func Test_SinkS3_Circuit(t *testing.T) {
 			WriteAttributes{typeData: DataLog, typeLevel: LevelError},
 			[]Field{String("message", "cb-test")},
 		)
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(200 * time.Millisecond)
 	}
 	deadline := time.Now().Add(2 * time.Second)
 	for sinkS3.stats.CircuitState() != circuitStateOpen {
