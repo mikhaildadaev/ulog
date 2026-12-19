@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func Benchmark_Telemetry_Debug_Multi(b *testing.B) {
@@ -504,6 +505,98 @@ func Benchmark_SinkHttp_Single(b *testing.B) {
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkHttp, format.bufSize)
+			if b.N == 1 {
+				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+			}
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+			}
+		})
+	}
+}
+func Benchmark_SinkS3_Multi(b *testing.B) {
+	ctx := context.Background()
+	ctx = context.WithValue(ctx, "node_id", "123-abc")
+	ctx = context.WithValue(ctx, "trace_id", "abc-123")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.Copy(io.Discard, r.Body)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	formats := []struct {
+		name       string
+		mode       TypeMode
+		writer     io.Writer
+		bufferSize int
+	}{
+		{"Async", ModeAsync, nil, defaultBufferSize},
+		{"Sync", ModeSync, nil, 0},
+	}
+	for _, format := range formats {
+		b.Run(format.name, func(b *testing.B) {
+			sinkS3, err := NewSinkS3(
+				server.URL, "us-east-1", "my-bucket", "AKID", "SECRET",
+				WithS3Batch(1000, 5*time.Second),
+				WithS3Gzip(false),
+			)
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer sinkS3.Close()
+			telemetry := NewTelemetry(
+				WithExtractor("node_id", "trace_id"),
+				WithFormat(FormatJson),
+			)
+			defer telemetry.Close()
+			telemetry.SetMode(format.mode, sinkS3, format.bufferSize)
+			if b.N == 1 {
+				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+			}
+			b.ResetTimer()
+			b.RunParallel(func(pb *testing.PB) {
+				for pb.Next() {
+					telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				}
+			})
+		})
+	}
+}
+func Benchmark_SinkS3_Single(b *testing.B) {
+	ctx := context.Background()
+	ctx = context.WithValue(ctx, "node_id", "123-abc")
+	ctx = context.WithValue(ctx, "trace_id", "abc-123")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.Copy(io.Discard, r.Body)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	formats := []struct {
+		name       string
+		mode       TypeMode
+		writer     io.Writer
+		bufferSize int
+	}{
+		{"Async", ModeAsync, nil, defaultBufferSize},
+		{"Sync", ModeSync, nil, 0},
+	}
+	for _, format := range formats {
+		b.Run(format.name, func(b *testing.B) {
+			sinkS3, err := NewSinkS3(
+				server.URL, "us-east-1", "my-bucket", "AKID", "SECRET",
+				WithS3Batch(1000, 5*time.Second),
+				WithS3Gzip(false),
+			)
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer sinkS3.Close()
+			telemetry := NewTelemetry(
+				WithExtractor("node_id", "trace_id"),
+				WithFormat(FormatJson),
+			)
+			defer telemetry.Close()
+			telemetry.SetMode(format.mode, sinkS3, format.bufferSize)
 			if b.N == 1 {
 				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
 			}
