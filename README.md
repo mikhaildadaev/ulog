@@ -32,6 +32,8 @@ go test -race ./...
 - **16 Field Types** — `Bool`, `Bools`, `Duration`, `Durations`, `Error`, `Errors`, `Float64`, `Floats64`, `Int`, `Ints`, `Int64`, `Ints64`, `String`, `Strings`, `Time`, `Times`.
 - **SinkFile** — Non-blocking atomic rotation with `gzip`.
 - **SinkHttp** — `Batching`, `Circuit Breaker`, `Deduplication`, `Retry`, `Sampling`.
+- **SinkS3** — S3-compatible object storage (`AWS S3`, `MinIO`, `Cloudflare R2`, `Supabase`, `Yandex Object Storage`, `Backblaze B2`): `Batching`, `Circuit Breaker`, `Gzip`, `Retry`, `SigV4`.
+- **TeeSink** — Fan-out: send the same record to multiple sinks (`SinkFile`, `SinkHttp`, `SinkS3`, ...) from a single `Telemetry`.
 - **8 Integrations** — `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeChat`.
 - **OTLP/HTTP (JSON)** — `OpenTelemetry` data models for Loki, Prometheus and Tempo.
 
@@ -44,6 +46,7 @@ go test -race ./...
 - **File rotation**: checks size on each write; rotation triggered by first write exceeding limit
 - **HTTP batching**: messages may be lost if application crashes before flush
 - **Kafka sink**: uses REST Proxy API (not native Kafka protocol) — requires Confluent REST Proxy
+- **S3 sink**: uses SigV4 (AWS Signature Version 4) — compatible with S3-compatible storages (AWS, MinIO, R2, Supabase, Yandex, B2). Not compatible with non-S3 storages (Azure Blob, GCS JSON API). Path-style addressing by default.
 - **Labels & cardinality**: across all sinks, indexable keys (Loki labels, Prometheus series labels, Tempo tags) are fixed at configuration time. Record fields are never promoted to indexable labels — query them via field filters (logQL), or send pre-aggregated values through the Prometheus sink instead. This keeps cardinality bounded.
 - **Context extraction**: only works with values stored via `context.WithValue()`
 - **Zero dependencies**: by design; no external libraries for features like Kafka native protocol
@@ -161,6 +164,29 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 >
 > *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 
+### SinkS3 Performance
+Benchmark data that measures the internal costs of `SinkS3` using `httptest.Server` without network latency.
+
+#### MultiThread
+| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|----------------------|------------|--------------|---------------|--------|
+| Async | **AllSupportLevels** | 1.1M       | 1,114        | 2,246         | 6      |
+| Sync  | **AllSupportLevels** | 770.7K     | 1,525        | 2,550         | 8      |
+
+#### SingleThread
+| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|----------------------|------------|--------------|---------------|--------|
+| Async | **AllSupportLevels** | 668.2K     | 1,690        | 2,295         | 6      |
+| Sync  | **AllSupportLevels** | 579.1K     | 2,090        | 2,574         | 8      |
+
+> **Note**
+>
+> Uses `httptest.Server` to simulate S3 endpoint. Measures full overhead: JSON formatting, context extraction, SigV4 signing, HTTP PUT, batch flush. In a real environment, the delay is mainly determined by network I/O and S3 provider latency (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`.
+>
+> S3 sink uses **batching** (`WithS3Batch(1000, 5s)` by default) — records are accumulated and sent in one PUT. This is why `SinkS3` is much faster than `SinkHttp` without batching.
+>
+> *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
+
 ## Stats
 > **Info**
 >
@@ -170,6 +196,7 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 - **Core** (`Telemetry`, `asyncWriter`) — counts async buffer drops (`ulog_async_dropped_total`).
 - **SinkHttp** — delivery: sent/failed/retried, batching, circuit breaker, dedup, filtering, sampling.
 - **SinkFile** — file writes: sent/failed, bytes written.
+- **SinkS3** — delivery: sent/failed/retried, batching, circuit breaker, filtering, bytes written.
 
 By default all layers share one internal `Stats` object — the aggregate view. For per-layer statistics, create separate `Stats` explicitly.
 
@@ -195,6 +222,7 @@ func main() {
     coreStats := ulog.NewStats()
     fileStats := ulog.NewStats()
     httpStats := ulog.NewStats()
+    s3Stats := ulog.NewStats()
     sinkFile, errFile := ulog.NewSinkFile("tmp/app.log",
         ulog.WithFileStats(fileStats),
         ulog.WithFileStatsName(appReg, "file"),
@@ -204,20 +232,32 @@ func main() {
     }
     defer sinkFile.Close()
     sinkHttp, errHttp := ulog.NewSinkHttp(url,
-        ulog.WithHttpStats(httpStats),
-        ulog.WithHttpStatsName(appReg, "http"),
         ulog.WithHttpBatch(100, 5*time.Second),
         ulog.WithHttpFilterData(ulog.DataLog),
+        ulog.WithHttpStats(httpStats),
+        ulog.WithHttpStatsName(appReg, "http"),
     )
     if errHttp != nil {
         log.Fatalf("ulog: cannot create http sink: %v", errHttp)
     }
     defer sinkHttp.Close()
+    sinkS3, errS3 := ulog.NewSinkS3("https://s3.us-east-1.amazonaws.com", "us-east-1", "bucket", "ACCESSKEY", "SECRETKEY",
+        ulog.WithS3Batch(1000, 5*time.Second),
+        ulog.WithS3Prefix("logs"),
+        ulog.WithS3Stats(s3Stats),
+        ulog.WithS3StatsName(appReg, "s3"),
+    )
+    if errS3 != nil {
+        log.Fatalf("ulog: cannot create s3 sink: %v", errS3)
+    }
+    defer sinkS3.Close()
+    teeSink := ulog.NewTeeSink(sinkFile, sinkHttp, sinkS3)
+    defer teeSink.Close()
     telemetryAsync := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatJson),
+        ulog.WithMode(ulog.ModeAsync, teeSink, 10000),
         ulog.WithStats(coreStats),
         ulog.WithStatsName(appReg, "core"),
-        ulog.WithMode(ulog.ModeAsync, os.Stdout, 10000),
     )
     defer telemetryAsync.Close()
     telemetryAsync.Debug(ulog.DataLog, 
@@ -259,7 +299,7 @@ func main() {
     )
     telemetrySync := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatText),
-        ulog.WithMode(ulog.ModeSync, os.Stdout),
+        ulog.WithMode(ulog.ModeSync, teeSink),
         ulog.WithTheme(ulog.ThemeDark),
     )
     defer telemetrySync.Close()
@@ -288,4 +328,3 @@ func main() {
 
 ## Roadmap
 - **Cloud** — Alibaba Cloud Log Service, AWS CloudWatch, Google Cloud Logging.
-- **Enterprise** — S3 for long-term log archival with automatic compression.
