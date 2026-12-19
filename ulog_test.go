@@ -3534,20 +3534,21 @@ func Test_SinkHttp_Sampling(t *testing.T) {
 	}
 }
 func Test_SinkS3(t *testing.T) {
-	var wg sync.WaitGroup
-	wg.Add(1)
+	var mu sync.Mutex
 	var gotAuth, gotPath string
 	var gotBody []byte
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer wg.Done()
+		mu.Lock()
 		gotAuth = r.Header.Get("Authorization")
 		gotPath = r.URL.Path
-		var err error
-		gotBody, err = io.ReadAll(r.Body)
+		body, err := io.ReadAll(r.Body)
 		if err != nil {
+			mu.Unlock()
 			t.Errorf("failed to read body: %v", err)
 			return
 		}
+		gotBody = body
+		mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
@@ -3570,7 +3571,21 @@ func Test_SinkS3(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WriteWithAttributes: %v", err)
 	}
-	wg.Wait()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		mu.Lock()
+		done := len(gotBody) > 0
+		mu.Unlock()
+		if done {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("timeout waiting for S3 PUT")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
 	if !strings.HasPrefix(gotAuth, "AWS4-HMAC-SHA256 Credential=AKID/") {
 		t.Errorf("unexpected Authorization: %q", gotAuth)
 	}
@@ -3684,27 +3699,46 @@ func Test_SinkS3_Circuit(t *testing.T) {
 	}
 	defer sinkS3.Close()
 	for i := 0; i < 2; i++ {
-		_, _ = sinkS3.Write([]byte(`{"message":"cb-test"}`))
+		_, _ = sinkS3.WriteWithAttributes(
+			WriteAttributes{typeData: DataLog, typeLevel: LevelError},
+			[]Field{String("message", "cb-test")},
+		)
+		time.Sleep(100 * time.Millisecond)
 	}
-	_, err := sinkS3.Write([]byte(`{"message":"cb-test"}`))
-	if err == nil {
-		t.Error("expected circuit breaker error, got nil")
+	deadline := time.Now().Add(2 * time.Second)
+	for sinkS3.stats.CircuitState() != circuitStateOpen {
+		if time.Now().After(deadline) {
+			t.Fatalf("circuit did not open, state=%d", sinkS3.stats.CircuitState())
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	before := sinkS3.stats.CircuitBlockedTotal()
+	_, _ = sinkS3.WriteWithAttributes(
+		WriteAttributes{typeData: DataLog, typeLevel: LevelError},
+		[]Field{String("message", "cb-test")},
+	)
+	deadline = time.Now().Add(2 * time.Second)
+	for sinkS3.stats.CircuitBlockedTotal() == before {
+		if time.Now().After(deadline) {
+			t.Fatalf("circuit did not block, blocked=%d", sinkS3.stats.CircuitBlockedTotal())
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 func Test_SinkS3_Gzip(t *testing.T) {
-	var wg sync.WaitGroup
-	wg.Add(1)
+	var mu sync.Mutex
 	var gotBody []byte
 	var gotPath string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer wg.Done()
-		gotPath = r.URL.Path
-		var err error
-		gotBody, err = io.ReadAll(r.Body)
+		body, err := io.ReadAll(r.Body)
 		if err != nil {
 			t.Errorf("failed to read body: %v", err)
 			return
 		}
+		mu.Lock()
+		gotPath = r.URL.Path
+		gotBody = body
+		mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
@@ -3723,7 +3757,21 @@ func Test_SinkS3_Gzip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WriteWithAttributes: %v", err)
 	}
-	wg.Wait()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		mu.Lock()
+		done := len(gotBody) > 0
+		mu.Unlock()
+		if done {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("timeout waiting for S3 PUT")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
 	if !strings.HasSuffix(gotPath, ".jsonl.gz") {
 		t.Errorf("expected .jsonl.gz, got %q", gotPath)
 	}
