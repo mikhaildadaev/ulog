@@ -310,7 +310,30 @@ func (sinkS3 *SinkS3) Close() error {
 	return err
 }
 func (sinkS3 *SinkS3) Write(p []byte) (n int, err error) {
-	return sinkS3.sendWithRetry(p)
+	sinkS3.batchMutex.Lock()
+	if len(sinkS3.batchBuffer) >= maxBatchBufferSize {
+		fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 batch buffer full, dropping oldest entry \n")
+		sinkS3.batchBuffer = sinkS3.batchBuffer[1:]
+	}
+	sinkS3.batchBuffer = append(sinkS3.batchBuffer, p)
+	needFlush := false
+	if sinkS3.batchBytes > 0 {
+		if currentSize := sinkS3.batchBufferSize(); currentSize >= sinkS3.batchBytes {
+			needFlush = true
+		}
+	}
+	if !needFlush && len(sinkS3.batchBuffer) >= sinkS3.batchSize {
+		needFlush = true
+	}
+	sinkS3.stats.setBatchBufferSize(int64(len(sinkS3.batchBuffer)))
+	sinkS3.batchMutex.Unlock()
+	if needFlush {
+		select {
+		case sinkS3.batchFlushChan <- struct{}{}:
+		default:
+		}
+	}
+	return len(p), nil
 }
 func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkS3.filterLevel {
@@ -693,42 +716,4 @@ func (sinkS3 *SinkS3) putWithRetry(key string, body []byte) (int, error) {
 		time.Sleep(sleep)
 	}
 	return 0, fmt.Errorf("ulog: SinkS3 put failed: %w", lastErr)
-}
-func (sinkS3 *SinkS3) sendWithRetry(body []byte) (n int, err error) {
-	if sinkS3.isClosed() {
-		return 0, errSinkHttpClosed
-	}
-	var lastErr error
-	for i := 0; i <= sinkS3.retryMax; i++ {
-		if sinkS3.isClosed() {
-			return 0, errSinkHttpClosed
-		}
-		if !sinkS3.circuitAllow() {
-			sinkS3.stats.incCircuitBlocked()
-			return 0, errSinkHttpCircuitBreakerOpen
-		}
-		err := sinkS3.putOnce(sinkS3.objectKey(1), body)
-		sinkS3.circuitRecord(err == nil)
-		if err == nil {
-			sinkS3.stats.incSent()
-			sinkS3.stats.addSentBytes(int64(len(body)))
-			return len(body), nil
-		}
-		lastErr = err
-		sinkS3.stats.incFailed()
-		if i == sinkS3.retryMax {
-			break
-		}
-		sinkS3.stats.incRetried()
-		shift := i
-		if shift > 30 {
-			shift = 30
-		}
-		sleep := sinkS3.retryBackoff * time.Duration(1<<shift)
-		if sleep > maxBackoffSleep {
-			sleep = maxBackoffSleep
-		}
-		time.Sleep(sleep)
-	}
-	return 0, fmt.Errorf("ulog: SinkS3 send failed: %w", lastErr)
 }
