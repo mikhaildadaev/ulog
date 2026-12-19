@@ -314,12 +314,12 @@ func main() {
     defer telemetry.Close()
     telemetryLog := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
     telemetryLog.Print("error from standard logger")
-	go func() {
-		log.Println("listening on :8080 (appStats)")
-		if err := http.ListenAndServe(":8080", nil); err != nil {
-			log.Printf("http server: %v", err)
-		}
-	}()
+    go func() {
+        log.Println("listening on :8080 (appStats)")
+        if err := http.ListenAndServe(":8080", nil); err != nil {
+            log.Printf("http server: %v", err)
+        }
+    }()
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
 	<-c
