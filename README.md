@@ -233,7 +233,6 @@ func main() {
     defer sinkFile.Close()
     sinkHttp, errHttp := ulog.NewSinkHttp(url,
         ulog.WithHttpBatch(100, 5*time.Second),
-        ulog.WithHttpFilterData(ulog.DataLog),
         ulog.WithHttpStats(httpStats),
         ulog.WithHttpStatsName(appReg, "http"),
     )
