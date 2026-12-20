@@ -9,7 +9,7 @@ outline: deep
 :::
 
 ## NewSinkHttp
-创建一个 HTTP 接收器，用于将日志发送到远程端点，内置 `Batch`, `Timeout`, `Retry`。
+创建一个 HTTP 接收器，用于将日志发送到远程端点，内置 `Batch`, `Retry`, `Timeout`。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -23,8 +23,8 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 	ulog.WithHttpBatch(100, 5*time.Second),
-	ulog.WithHttpTimeout(2*time.Second),
 	ulog.WithHttpRetry(1, 100*time.Millisecond),
+	ulog.WithHttpTimeout(2*time.Second),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
