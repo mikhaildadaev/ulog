@@ -25,6 +25,7 @@ import (
 	"io"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // Public structures
@@ -190,6 +191,11 @@ var (
 	errTeeSinkWrite = errors.New("ulog: TeeSink write errors")
 )
 
+// Private structures
+type rateLimitError struct {
+	retryAfter time.Duration
+}
+
 // Private functions
 func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error) {
 	buf := &bytes.Buffer{}
@@ -203,4 +209,7 @@ func (teeSink *TeeSink) snapshot() []Sink {
 		return *snap
 	}
 	return nil
+}
+func (rateLimitError *rateLimitError) Error() string {
+	return fmt.Sprintf("rate limited, retry after %v", rateLimitError.retryAfter)
 }

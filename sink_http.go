@@ -462,9 +462,6 @@ var fieldExtractor = map[TypeField]func(Field) any{
 }
 
 // Private structures
-type rateLimitError struct {
-	retryAfter time.Duration
-}
 type httpParams func(*SinkHttp)
 
 // Private methods
@@ -915,13 +912,17 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 			}()
 			sendErr = sinkHttp.send(body)
 		}()
+		if errors.Is(sendErr, errSinkHttpClosed) {
+			return 0, sendErr
+		}
 		sinkHttp.circuitRecord(sendErr == nil)
 		if sendErr == nil {
 			return len(body), nil
 		}
 		lastErr = sendErr
 		sinkHttp.stats.incFailed()
-		if _, ok := sendErr.(*rateLimitError); ok {
+		var rateErr *rateLimitError
+		if errors.As(sendErr, &rateErr) {
 			sinkHttp.stats.incRateLimited()
 		}
 		if i == sinkHttp.retryMax {
@@ -942,9 +943,6 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 			sleepDuration = maxBackoffSleep
 		}
 		time.Sleep(sleepDuration)
-	}
-	if sinkHttp.retryMax == 0 {
-		return 0, fmt.Errorf("ulog: SinkHttp send failed: %w", lastErr)
 	}
 	return 0, fmt.Errorf("ulog: SinkHttp send failed after %d retries: %w", sinkHttp.retryMax, lastErr)
 }
@@ -973,18 +971,14 @@ func (sinkHttp *SinkHttp) tryStartProbe() bool {
 	return false
 }
 func (sinkHttp *SinkHttp) writeBody(body []byte) (int, error) {
-	if sinkHttp.batchSize.Load() > 0 {
-		sinkHttp.writeData(body)
-		return len(body), nil
+	if sinkHttp.batchSize.Load() == 0 {
+		n, err := sinkHttp.sendWithRetry(body)
+		if err == nil {
+			sinkHttp.stats.incSent()
+			sinkHttp.stats.addSentBytes(int64(len(body)))
+		}
+		return n, err
 	}
-	n, err := sinkHttp.sendWithRetry(body)
-	if err == nil {
-		sinkHttp.stats.incSent()
-		sinkHttp.stats.addSentBytes(int64(len(body)))
-	}
-	return n, err
-}
-func (sinkHttp *SinkHttp) writeData(body []byte) {
 	sinkHttp.batchMutex.Lock()
 	if len(sinkHttp.batchBuffer) >= maxBatchBufferSize {
 		sinkHttp.batchBytesCurrent -= len(sinkHttp.batchBuffer[0])
@@ -994,8 +988,7 @@ func (sinkHttp *SinkHttp) writeData(body []byte) {
 	sinkHttp.batchBuffer = append(sinkHttp.batchBuffer, body)
 	sinkHttp.batchBytesCurrent += len(body)
 	needFlush := false
-	batchBytesLimit := sinkHttp.batchBytes.Load()
-	if batchBytesLimit > 0 && int64(sinkHttp.batchBytesCurrent) >= batchBytesLimit {
+	if limit := sinkHttp.batchBytes.Load(); limit > 0 && int64(sinkHttp.batchBytesCurrent) >= limit {
 		needFlush = true
 	}
 	if !needFlush && len(sinkHttp.batchBuffer) >= int(sinkHttp.batchSize.Load()) {
@@ -1009,8 +1002,5 @@ func (sinkHttp *SinkHttp) writeData(body []byte) {
 		default:
 		}
 	}
-}
-
-func (rateLimitError *rateLimitError) Error() string {
-	return fmt.Sprintf("rate limited, retry after %v", rateLimitError.retryAfter)
+	return len(body), nil
 }
