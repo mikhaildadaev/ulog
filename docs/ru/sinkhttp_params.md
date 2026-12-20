@@ -410,8 +410,8 @@ telemetry.Error(ulog.DataLog,
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithHttpFilterData
-Фильтрация по типу данных: `DataLog`, `DataMetric`, `DataTrace`.
+## WithHttpFilterLevel
+Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -424,7 +424,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpFilterData(ulog.DataLog),
+    ulog.WithHttpFilterLevel(ulog.LevelError),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
@@ -454,8 +454,8 @@ telemetry.Error(ulog.DataLog,
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithHttpFilterLevel
-Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
+## WithHttpFilterType
+Фильтрация по типу данных: `DataLog`, `DataMetric`, `DataTrace`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -468,7 +468,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpFilterLevel(ulog.LevelError),
+    ulog.WithHttpFilterType(ulog.DataLog),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)

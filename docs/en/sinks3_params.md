@@ -78,8 +78,8 @@ Disable HTTP Keep-Alive connections.
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithS3FilterData
-Filter by data type: `DataLog`, `DataMetric`, `DataTrace`.
+## WithS3FilterLevel
+Filter by minimum level: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
 ```go
 
 ```
@@ -88,8 +88,8 @@ Filter by data type: `DataLog`, `DataMetric`, `DataTrace`.
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithS3FilterLevel
-Filter by minimum level: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
+## WithS3FilterType
+Filter by data type: `DataLog`, `DataMetric`, `DataTrace`.
 ```go
 
 ```

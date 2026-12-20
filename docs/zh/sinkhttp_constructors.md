@@ -65,8 +65,8 @@ telemetry.Error(ulog.DataLog,
 | [`WithHttpDisabledBatch()`](/zh/sinkhttp_params#withhttpdisabledbatch)                       | Disable message batching (send immediately)                                            | `false`       |
 | [`WithHttpDisabledCircuit()`](/zh/sinkhttp_params#withhttpdisabledcircuit)                   | Disable Circuit Breaker                                                                | `false`       |
 | [`WithHttpDisabledKeepAlive()`](/zh/sinkhttp_params#withhttpdisabledkeepalive)               | Disable HTTP Keep-Alive connections                                                    | `false`       |
-| [`WithHttpFilterData(type)`](/zh/sinkhttp_params#withhttpfilterdata)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                              | `DataLog`     |
 | [`WithHttpFilterLevel(level)`](/zh/sinkhttp_params#withhttpfilterlevel)                      | Filter by minimum level: `LevelDebug`,`LevelError`,`LevelFatal`,`LevelInfo`,`LevelWarn`| `LevelInfo`   |
+| [`WithHttpFilterType(type)`](/zh/sinkhttp_params#withhttpfiltertype)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                              | `DataLog`     |
 | [`WithHttpFormatter(fn)`](/zh/sinkhttp_params#withhttpformatter)                             | Custom formatter function `func(attributes, fields) ([]byte, error)`                   | (JSON format) |
 | [`WithHttpHeader(key, value)`](/zh/sinkhttp_params#withhttpheader)                           | Add custom HTTP header                                                                 |               |
 | [`WithHttpMethod(method)`](/zh/sinkhttp_params#withhttpmethod)                               | HTTP method: `POST`, `PUT`, etc.                                                       | `POST`        |

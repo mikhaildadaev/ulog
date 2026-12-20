@@ -78,8 +78,8 @@ outline: deep
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithS3FilterData
-Фильтрация по типу данных: `DataLog`, `DataMetric`, `DataTrace`.
+## WithS3FilterLevel
+Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
 ```go
 
 ```
@@ -88,8 +88,8 @@ outline: deep
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithS3FilterLevel
-Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
+## WithS3FilterType
+Фильтрация по типу данных: `DataLog`, `DataMetric`, `DataTrace`.
 ```go
 
 ```

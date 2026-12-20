@@ -78,8 +78,8 @@ outline: deep
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithS3FilterData
-按数据类型过滤：`DataLog`、`DataMetric`、`DataTrace`。
+## WithS3FilterLevel
+按最低级别过滤：`LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`。
 ```go
 
 ```
@@ -88,8 +88,8 @@ outline: deep
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithS3FilterLevel
-按最低级别过滤：`LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`。
+## WithS3FilterType
+按数据类型过滤：`DataLog`、`DataMetric`、`DataTrace`。
 ```go
 
 ```

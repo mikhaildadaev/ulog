@@ -64,8 +64,8 @@ telemetry.Error(ulog.DataLog,
 | [`WithS3DisabledBatch()`](/ru/sinks3_params#withs3disabledbatch)                       | Disable message batching (send immediately)                                             | `false`       |
 | [`WithS3DisabledCircuit()`](/ru/sinks3_params#withs3disabledcircuit)                   | Disable Circuit Breaker                                                                 | `false`       |
 | [`WithS3DisabledKeepAlive()`](/ru/sinks3_params#withs3disabledkeepalive)               | Disable HTTP Keep-Alive connections                                                     | `false`       |
-| [`WithS3FilterData(type)`](/ru/sinks3_params#withs3filterdata)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                               | `DataLog`     |
 | [`WithS3FilterLevel(level)`](/ru/sinks3_params#withs3filterlevel)                      | Filter by minimum level: `LevelDebug`,`LevelError`,`LevelFatal`,`LevelInfo`,`LevelWarn` | `LevelInfo`   |
+| [`WithS3FilterType(type)`](/ru/sinks3_params#withs3filtertype)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                               | `DataLog`     |
 | [`WithS3Formatter(fn)`](/ru/sinks3_params#withs3formatter)                             | Custom formatter function `func(attributes, fields) ([]byte, error)`                    | (JSON format) |
 | [`WithS3Gzip(bool)`](/ru/sinks3_params#withs3gzip)                                     | Compress objects with gzip before upload                                                | `true`        |
 | [`WithS3PathStyle(bool)`](/ru/sinks3_params#withs3pathstyle)                           | Use path-style addressing (endpoint/bucket) instead of virtual-hosted (bucket.endpoint) | `true`        |
