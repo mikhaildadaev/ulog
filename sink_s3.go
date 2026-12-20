@@ -47,24 +47,24 @@ var (
 // Public structures
 type SinkS3 struct {
 	batchBuffer                  [][]byte
-	batchBytes                   int
+	batchBytes                   atomic.Int64
 	batchBytesCurrent            int
 	batchChan                    chan struct{}
 	batchFlushChan               chan struct{}
 	batchMerger                  func([][]byte) ([]byte, error)
 	batchMutex                   sync.Mutex
-	batchSize                    int
+	batchSize                    atomic.Int32
 	batchTicker                  *time.Ticker
 	batchTickerUpdate            chan *time.Ticker
-	circuitEnabled               bool
+	circuitEnabled               atomic.Bool
 	circuitFailures              atomic.Int32
+	circuitFailuresMax           atomic.Int32
 	circuitHalfOpenProbeInFlight atomic.Bool
 	circuitHalfOpenProbeStart    atomic.Int64
-	circuitMaxFailures           int
 	circuitLastFailure           atomic.Int64
 	circuitMutex                 sync.Mutex
 	circuitState                 atomic.Int32
-	circuitTimeout               time.Duration
+	circuitTimeout               atomic.Int64
 	client                       *http.Client
 	closed                       bool
 	filterData                   TypeData
@@ -100,15 +100,10 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, params ...
 	}
 	endpoint = strings.TrimRight(endpoint, "/")
 	sinkS3 := &SinkS3{
-		batchBytes:         4 * 1024 * 1024,
-		batchChan:          make(chan struct{}),
-		batchFlushChan:     make(chan struct{}, 1),
-		batchSize:          1000,
-		batchTicker:        time.NewTicker(5 * time.Second),
-		batchTickerUpdate:  make(chan *time.Ticker, 1),
-		circuitEnabled:     true,
-		circuitMaxFailures: 5,
-		circuitTimeout:     30 * time.Second,
+		batchChan:         make(chan struct{}),
+		batchFlushChan:    make(chan struct{}, 1),
+		batchTicker:       time.NewTicker(5 * time.Second),
+		batchTickerUpdate: make(chan *time.Ticker, 1),
 		client: &http.Client{
 			Timeout: 10 * time.Second,
 			Transport: &http.Transport{
@@ -135,17 +130,22 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, params ...
 		},
 		stats: DefaultStats(),
 	}
-	sinkS3.circuitState.Store(circuitStateClosed)
+	sinkS3.batchBytes.Store(4 * 1024 * 1024)
+	sinkS3.batchSize.Store(1000)
+	sinkS3.circuitEnabled.Store(true)
 	sinkS3.circuitFailures.Store(0)
+	sinkS3.circuitFailuresMax.Store(5)
 	sinkS3.circuitHalfOpenProbeInFlight.Store(false)
 	sinkS3.circuitHalfOpenProbeStart.Store(0)
+	sinkS3.circuitState.Store(circuitStateClosed)
+	sinkS3.circuitTimeout.Store(int64(30 * time.Second))
 	for _, param := range params {
 		param(sinkS3)
 	}
 	if sinkS3.statsRegistry != nil && sinkS3.statsName != "" {
 		sinkS3.statsRegistry.Register(sinkS3.statsName, sinkS3.stats)
 	}
-	if sinkS3.circuitEnabled {
+	if sinkS3.circuitEnabled.Load() {
 		sinkS3.wg.Add(1)
 		go func() {
 			defer sinkS3.wg.Done()
@@ -165,7 +165,7 @@ func WithS3Batch(size int, interval time.Duration) s3Params {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.batchMutex.Lock()
 		if size > 0 {
-			sinkS3.batchSize = size
+			sinkS3.batchSize.Store(int32(size))
 		}
 		var newTicker *time.Ticker
 		if interval > 0 {
@@ -189,16 +189,16 @@ func WithS3Batch(size int, interval time.Duration) s3Params {
 }
 func WithS3BatchBytes(bytes int) s3Params {
 	return func(sinkS3 *SinkS3) {
-		sinkS3.batchBytes = bytes
+		sinkS3.batchBytes.Store(int64(bytes))
 	}
 }
-func WithS3CircuitBreaker(max int, timeout time.Duration) s3Params {
+func WithS3CircuitBreaker(failuresMax int, timeout time.Duration) s3Params {
 	return func(sinkS3 *SinkS3) {
-		if max > 0 {
-			sinkS3.circuitMaxFailures = max
+		if failuresMax > 0 {
+			sinkS3.circuitFailuresMax.Store(int32(failuresMax))
 		}
 		if timeout > 0 {
-			sinkS3.circuitTimeout = timeout
+			sinkS3.circuitTimeout.Store(int64(timeout))
 		}
 		sinkS3.circuitHalfOpenProbeInFlight.Store(false)
 		sinkS3.circuitHalfOpenProbeStart.Store(0)
@@ -206,10 +206,10 @@ func WithS3CircuitBreaker(max int, timeout time.Duration) s3Params {
 }
 func WithS3DisabledCircuit() s3Params {
 	return func(sinkS3 *SinkS3) {
-		sinkS3.circuitEnabled = false
-		sinkS3.circuitState.Store(circuitStateClosed)
+		sinkS3.circuitEnabled.Store(false)
 		sinkS3.circuitHalfOpenProbeInFlight.Store(false)
 		sinkS3.circuitHalfOpenProbeStart.Store(0)
+		sinkS3.circuitState.Store(circuitStateClosed)
 		sinkS3.stats.setCircuitState(circuitStateClosed)
 	}
 }
@@ -478,7 +478,7 @@ func (sinkS3 *SinkS3) batchLoop() {
 	}
 }
 func (sinkS3 *SinkS3) circuitAllow() bool {
-	if !sinkS3.circuitEnabled {
+	if !sinkS3.circuitEnabled.Load() {
 		return true
 	}
 	state := sinkS3.circuitState.Load()
@@ -487,7 +487,7 @@ func (sinkS3 *SinkS3) circuitAllow() bool {
 		return true
 	case circuitStateOpen:
 		lastFailure := sinkS3.circuitLastFailure.Load()
-		if time.Now().UnixNano()-lastFailure <= sinkS3.circuitTimeout.Nanoseconds() {
+		if time.Now().UnixNano()-lastFailure <= sinkS3.circuitTimeout.Load() {
 			return false
 		}
 		sinkS3.circuitMutex.Lock()
@@ -508,7 +508,7 @@ func (sinkS3 *SinkS3) circuitAllow() bool {
 		}
 		if sinkS3.circuitHalfOpenProbeInFlight.Load() {
 			probeStart := sinkS3.circuitHalfOpenProbeStart.Load()
-			if probeStart > 0 && time.Now().UnixNano()-probeStart > sinkS3.circuitTimeout.Nanoseconds() {
+			if probeStart > 0 && time.Now().UnixNano()-probeStart > sinkS3.circuitTimeout.Load() {
 				sinkS3.circuitHalfOpenProbeInFlight.Store(false)
 				fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 circuit half-open probe timed out, resetting \n")
 			} else {
@@ -521,7 +521,7 @@ func (sinkS3 *SinkS3) circuitAllow() bool {
 	}
 }
 func (sinkS3 *SinkS3) circuitProbeWatchdog() {
-	interval := sinkS3.circuitTimeout / 2
+	interval := time.Duration(sinkS3.circuitTimeout.Load()) / 2
 	if interval < 10*time.Millisecond {
 		interval = 10 * time.Millisecond
 	}
@@ -530,7 +530,7 @@ func (sinkS3 *SinkS3) circuitProbeWatchdog() {
 	for {
 		select {
 		case <-ticker.C:
-			if !sinkS3.circuitEnabled {
+			if !sinkS3.circuitEnabled.Load() {
 				continue
 			}
 			if sinkS3.circuitState.Load() != circuitStateHalfOpen {
@@ -543,7 +543,7 @@ func (sinkS3 *SinkS3) circuitProbeWatchdog() {
 			if probeStart == 0 {
 				continue
 			}
-			if time.Now().UnixNano()-probeStart <= sinkS3.circuitTimeout.Nanoseconds() {
+			if time.Now().UnixNano()-probeStart <= sinkS3.circuitTimeout.Load() {
 				continue
 			}
 			sinkS3.circuitMutex.Lock()
@@ -558,7 +558,7 @@ func (sinkS3 *SinkS3) circuitProbeWatchdog() {
 	}
 }
 func (sinkS3 *SinkS3) circuitRecord(success bool) {
-	if !sinkS3.circuitEnabled {
+	if !sinkS3.circuitEnabled.Load() {
 		return
 	}
 	state := sinkS3.circuitState.Load()
@@ -567,7 +567,7 @@ func (sinkS3 *SinkS3) circuitRecord(success bool) {
 		if !success {
 			failures := sinkS3.circuitFailures.Add(1)
 			sinkS3.circuitLastFailure.Store(time.Now().UnixNano())
-			if int(failures) >= sinkS3.circuitMaxFailures {
+			if failures >= sinkS3.circuitFailuresMax.Load() {
 				sinkS3.circuitMutex.Lock()
 				if sinkS3.circuitState.Load() == circuitStateClosed {
 					sinkS3.circuitState.Store(circuitStateOpen)
@@ -775,10 +775,11 @@ func (sinkS3 *SinkS3) writeData(body []byte) {
 	sinkS3.batchBuffer = append(sinkS3.batchBuffer, body)
 	sinkS3.batchBytesCurrent += len(body)
 	needFlush := false
-	if sinkS3.batchBytes > 0 && sinkS3.batchBytesCurrent >= sinkS3.batchBytes {
+	batchBytesLimit := sinkS3.batchBytes.Load()
+	if batchBytesLimit > 0 && int64(sinkS3.batchBytesCurrent) >= batchBytesLimit {
 		needFlush = true
 	}
-	if !needFlush && len(sinkS3.batchBuffer) >= sinkS3.batchSize {
+	if !needFlush && len(sinkS3.batchBuffer) >= int(sinkS3.batchSize.Load()) {
 		needFlush = true
 	}
 	sinkS3.stats.setBatchBufferSize(int64(len(sinkS3.batchBuffer)))

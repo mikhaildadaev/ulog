@@ -35,24 +35,24 @@ import (
 // Public structures
 type SinkHttp struct {
 	batchBuffer                  [][]byte
-	batchBytes                   int
+	batchBytes                   atomic.Int64
 	batchBytesCurrent            int
 	batchChan                    chan struct{}
 	batchFlushChan               chan struct{}
 	batchMerger                  func([][]byte) ([]byte, error)
 	batchMutex                   sync.Mutex
-	batchSize                    int
+	batchSize                    atomic.Int32
 	batchTicker                  *time.Ticker
 	batchTickerUpdate            chan *time.Ticker
-	circuitEnabled               bool
+	circuitEnabled               atomic.Bool
 	circuitFailures              atomic.Int32
+	circuitFailuresMax           atomic.Int32
 	circuitHalfOpenProbeInFlight atomic.Bool
 	circuitHalfOpenProbeStart    atomic.Int64
-	circuitMaxFailures           int
 	circuitLastFailure           atomic.Int64
 	circuitMutex                 sync.Mutex
 	circuitState                 atomic.Int32
-	circuitTimeout               time.Duration
+	circuitTimeout               atomic.Int64
 	client                       *http.Client
 	closed                       bool
 	dedupCache                   sync.Map
@@ -85,15 +85,10 @@ type SinkHttp struct {
 // Public constructors
 func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 	sinkHttp := &SinkHttp{
-		batchBytes:         1 * 1024 * 1024,
-		batchChan:          make(chan struct{}),
-		batchFlushChan:     make(chan struct{}, 1),
-		batchSize:          100,
-		batchTicker:        time.NewTicker(5 * time.Second),
-		batchTickerUpdate:  make(chan *time.Ticker, 1),
-		circuitEnabled:     true,
-		circuitMaxFailures: 10,
-		circuitTimeout:     10 * time.Second,
+		batchChan:         make(chan struct{}),
+		batchFlushChan:    make(chan struct{}, 1),
+		batchTicker:       time.NewTicker(5 * time.Second),
+		batchTickerUpdate: make(chan *time.Ticker, 1),
 		client: &http.Client{
 			Timeout: 10 * time.Second,
 			Transport: &http.Transport{
@@ -115,10 +110,15 @@ func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 		retryMax:          3,
 		stats:             DefaultStats(),
 	}
-	sinkHttp.circuitState.Store(circuitStateClosed)
+	sinkHttp.batchBytes.Store(1 * 1024 * 1024)
+	sinkHttp.batchSize.Store(100)
+	sinkHttp.circuitEnabled.Store(true)
 	sinkHttp.circuitFailures.Store(0)
+	sinkHttp.circuitFailuresMax.Store(10)
 	sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 	sinkHttp.circuitHalfOpenProbeStart.Store(0)
+	sinkHttp.circuitState.Store(circuitStateClosed)
+	sinkHttp.circuitTimeout.Store(int64(10 * time.Second))
 	sinkHttp.sampleRate.Store(1)
 	for _, param := range params {
 		param(sinkHttp)
@@ -134,7 +134,7 @@ func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 			sinkHttp.cleanupDedupCache(stopChan)
 		}()
 	}
-	if sinkHttp.circuitEnabled {
+	if sinkHttp.circuitEnabled.Load() {
 		sinkHttp.wg.Add(1)
 		go func() {
 			defer sinkHttp.wg.Done()
@@ -161,7 +161,7 @@ func WithHttpBatch(size int, flushInterval time.Duration) httpParams {
 			sinkHttp.batchTicker = newTicker
 		}
 		if size > 0 {
-			sinkHttp.batchSize = size
+			sinkHttp.batchSize.Store(int32(size))
 		}
 		hasBuffered := len(sinkHttp.batchBuffer) > 0
 		sinkHttp.batchMutex.Unlock()
@@ -186,7 +186,7 @@ func WithHttpBatch(size int, flushInterval time.Duration) httpParams {
 }
 func WithHttpBatchBytes(bytes int) httpParams {
 	return func(sinkHttp *SinkHttp) {
-		sinkHttp.batchBytes = bytes
+		sinkHttp.batchBytes.Store(int64(bytes))
 	}
 }
 func WithHttpBatchMerger(merger func(batch [][]byte) ([]byte, error)) httpParams {
@@ -194,15 +194,15 @@ func WithHttpBatchMerger(merger func(batch [][]byte) ([]byte, error)) httpParams
 		sinkHttp.batchMerger = merger
 	}
 }
-func WithHttpCircuitBreaker(maxFailures int, timeout time.Duration) httpParams {
+func WithHttpCircuitBreaker(failuresMax int, timeout time.Duration) httpParams {
 	return func(sinkHttp *SinkHttp) {
-		sinkHttp.circuitEnabled = true
-		sinkHttp.circuitMaxFailures = maxFailures
+		sinkHttp.circuitEnabled.Store(true)
+		sinkHttp.circuitFailuresMax.Store(int32(failuresMax))
 		sinkHttp.circuitState.Store(circuitStateClosed)
-		sinkHttp.stats.setCircuitState(circuitStateClosed)
-		sinkHttp.circuitTimeout = timeout
 		sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 		sinkHttp.circuitHalfOpenProbeStart.Store(0)
+		sinkHttp.circuitTimeout.Store(int64(timeout))
+		sinkHttp.stats.setCircuitState(circuitStateClosed)
 	}
 }
 func WithHttpDedupWindow(window time.Duration) httpParams {
@@ -220,7 +220,7 @@ func WithHttpDisabledBatch() httpParams {
 		sinkHttp.batchMutex.Lock()
 		oldTicker := sinkHttp.batchTicker
 		sinkHttp.batchTicker = nil
-		sinkHttp.batchSize = 0
+		sinkHttp.batchSize.Store(0)
 		sinkHttp.batchMutex.Unlock()
 		if oldTicker != nil {
 			oldTicker.Stop()
@@ -238,7 +238,7 @@ func WithHttpDisabledCircuit() httpParams {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.circuitMutex.Lock()
 		defer sinkHttp.circuitMutex.Unlock()
-		sinkHttp.circuitEnabled = false
+		sinkHttp.circuitEnabled.Store(false)
 		sinkHttp.circuitState.Store(circuitStateClosed)
 		sinkHttp.stats.setCircuitState(circuitStateClosed)
 		sinkHttp.circuitFailures.Store(0)
@@ -496,7 +496,7 @@ func (sinkHttp *SinkHttp) batchLoop() {
 	}
 }
 func (sinkHttp *SinkHttp) circuitAllow() bool {
-	if !sinkHttp.circuitEnabled {
+	if !sinkHttp.circuitEnabled.Load() {
 		return true
 	}
 	state := sinkHttp.circuitState.Load()
@@ -505,7 +505,7 @@ func (sinkHttp *SinkHttp) circuitAllow() bool {
 		return true
 	case circuitStateOpen:
 		lastFailure := sinkHttp.circuitLastFailure.Load()
-		if time.Now().UnixNano()-lastFailure <= sinkHttp.circuitTimeout.Nanoseconds() {
+		if time.Now().UnixNano()-lastFailure <= sinkHttp.circuitTimeout.Load() {
 			return false
 		}
 		sinkHttp.circuitMutex.Lock()
@@ -526,7 +526,7 @@ func (sinkHttp *SinkHttp) circuitAllow() bool {
 		}
 		if sinkHttp.circuitHalfOpenProbeInFlight.Load() {
 			probeStart := sinkHttp.circuitHalfOpenProbeStart.Load()
-			if probeStart > 0 && time.Now().UnixNano()-probeStart > sinkHttp.circuitTimeout.Nanoseconds() {
+			if probeStart > 0 && time.Now().UnixNano()-probeStart > sinkHttp.circuitTimeout.Load() {
 				sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 				fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp circuit half-open probe timed out, resetting \n")
 			} else {
@@ -539,7 +539,7 @@ func (sinkHttp *SinkHttp) circuitAllow() bool {
 	}
 }
 func (sinkHttp *SinkHttp) circuitProbeWatchdog() {
-	interval := sinkHttp.circuitTimeout / 2
+	interval := time.Duration(sinkHttp.circuitTimeout.Load()) / 2
 	if interval < 10*time.Millisecond {
 		interval = 10 * time.Millisecond
 	}
@@ -548,7 +548,7 @@ func (sinkHttp *SinkHttp) circuitProbeWatchdog() {
 	for {
 		select {
 		case <-ticker.C:
-			if !sinkHttp.circuitEnabled {
+			if !sinkHttp.circuitEnabled.Load() {
 				continue
 			}
 			if sinkHttp.circuitState.Load() != circuitStateHalfOpen {
@@ -561,7 +561,7 @@ func (sinkHttp *SinkHttp) circuitProbeWatchdog() {
 			if probeStart == 0 {
 				continue
 			}
-			if time.Now().UnixNano()-probeStart <= sinkHttp.circuitTimeout.Nanoseconds() {
+			if time.Now().UnixNano()-probeStart <= sinkHttp.circuitTimeout.Load() {
 				continue
 			}
 			sinkHttp.circuitMutex.Lock()
@@ -576,7 +576,7 @@ func (sinkHttp *SinkHttp) circuitProbeWatchdog() {
 	}
 }
 func (sinkHttp *SinkHttp) circuitRecord(success bool) {
-	if !sinkHttp.circuitEnabled {
+	if !sinkHttp.circuitEnabled.Load() {
 		return
 	}
 	state := sinkHttp.circuitState.Load()
@@ -585,7 +585,7 @@ func (sinkHttp *SinkHttp) circuitRecord(success bool) {
 		if !success {
 			failures := sinkHttp.circuitFailures.Add(1)
 			sinkHttp.circuitLastFailure.Store(time.Now().UnixNano())
-			if int(failures) >= sinkHttp.circuitMaxFailures {
+			if failures >= sinkHttp.circuitFailuresMax.Load() {
 				sinkHttp.circuitMutex.Lock()
 				if sinkHttp.circuitState.Load() == circuitStateClosed {
 					sinkHttp.circuitState.Store(circuitStateOpen)
@@ -710,14 +710,14 @@ func (sinkHttp *SinkHttp) flush() error {
 	sinkHttp.batchBytesCurrent = 0
 	sinkHttp.stats.setBatchBufferSize(0)
 	sinkHttp.batchMutex.Unlock()
-	if sinkHttp.batchBytes > 0 {
+	if limit := sinkHttp.batchBytes.Load(); limit > 0 {
 		size := 0
 		for _, part := range batch {
 			size += len(part)
 		}
-		if size > sinkHttp.batchBytes {
+		if int64(size) > limit {
 			sinkHttp.stats.incBatchMergeFailed()
-			return fmt.Errorf("batch size %d exceeds limit %d", size, sinkHttp.batchBytes)
+			return fmt.Errorf("batch size %d exceeds limit %d", size, limit)
 		}
 	}
 	sinkHttp.stats.incBatchFlushes()
@@ -972,7 +972,7 @@ func (sinkHttp *SinkHttp) tryStartProbe() bool {
 	return false
 }
 func (sinkHttp *SinkHttp) writeBody(body []byte) (int, error) {
-	if sinkHttp.batchSize > 0 {
+	if sinkHttp.batchSize.Load() > 0 {
 		sinkHttp.writeData(body)
 		return len(body), nil
 	}
@@ -993,10 +993,11 @@ func (sinkHttp *SinkHttp) writeData(body []byte) {
 	sinkHttp.batchBuffer = append(sinkHttp.batchBuffer, body)
 	sinkHttp.batchBytesCurrent += len(body)
 	needFlush := false
-	if sinkHttp.batchBytes > 0 && sinkHttp.batchBytesCurrent >= sinkHttp.batchBytes {
+	batchBytesLimit := sinkHttp.batchBytes.Load()
+	if batchBytesLimit > 0 && int64(sinkHttp.batchBytesCurrent) >= batchBytesLimit {
 		needFlush = true
 	}
-	if !needFlush && len(sinkHttp.batchBuffer) >= sinkHttp.batchSize {
+	if !needFlush && len(sinkHttp.batchBuffer) >= int(sinkHttp.batchSize.Load()) {
 		needFlush = true
 	}
 	sinkHttp.stats.setBatchBufferSize(int64(len(sinkHttp.batchBuffer)))
