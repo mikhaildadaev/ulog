@@ -77,7 +77,7 @@ func ExampleNewTelemetry() {
 		ulog.String("span_id", "span-456"),
 	)
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","message":"info text","node_id":"123-abc","trace_id":"abc-123"}
 	// {"level":"info","type":"metric","name":"payments","value":99.99,"node_id":"123-abc","trace_id":"abc-123"}
@@ -94,11 +94,11 @@ func ExampleNewTelemetryLog() {
 	)
 	defer telemetry.Close()
 	telemetryLog := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
-	telemetryLog.Print("this will be logged as ERROR")
+	telemetryLog.Println("this will be logged as ERROR")
 	telemetryLog.Printf("user %s failed to login", "john")
 	telemetryLog.Println("another error message")
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// [ERROR] type="log" message="this will be logged as ERROR"
 	// [ERROR] type="log" message="user john failed to login"
@@ -140,7 +140,7 @@ func ExampleTelemetry_options_extractor() {
 		ulog.Int64("duration", 150),
 	)
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","message":"user login","node_id":"123-abc"}
 	// {"level":"info","type":"metric","name":"logins","value":1.0,"node_id":"123-abc"}
@@ -164,7 +164,7 @@ func ExampleTelemetry_options_format() {
 		ulog.String("message", "text message"),
 	)
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","message":"json message"}
 	// [INFO] type="log" message="text message"
@@ -190,7 +190,7 @@ func ExampleTelemetry_options_level() {
 		ulog.String("message", "warn message"),
 	)
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// {"level":"debug","type":"log","message":"debug message"}
 	// {"level":"error","type":"log","message":"error message"}
@@ -211,7 +211,7 @@ func ExampleTelemetry_options_mode() {
 		ulog.String("message", "sync message"),
 	)
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","message":"async message"}
 	// {"level":"info","type":"log","message":"sync message"}
@@ -281,7 +281,7 @@ func ExampleTelemetry_options_theme() {
 		ulog.String("message", "light message"),
 	)
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// [INFO] type="log" message="dark message"
 	// [INFO] type="log" message="light message"
@@ -306,7 +306,7 @@ func ExampleTelemetry_types_datas() {
 		ulog.Int64("duration", 150),
 	)
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","message":"user login"}
 	// {"level":"info","type":"metric","name":"logins","value":1.0}
@@ -368,7 +368,7 @@ func ExampleTelemetry_types_fields() {
 		ulog.Times("times", []time.Time{time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC), time.Date(2025, 4, 22, 12, 0, 0, 0, time.UTC)}),
 	)
 	output := formatOutput(buf.String())
-	fmt.Print(output)
+	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","bool":true}
 	// {"level":"info","type":"log","bools":[true,false]}
@@ -413,7 +413,7 @@ func ExampleSinkFile() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Print(formatOutput(string(data)))
+		fmt.Println(formatOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -447,7 +447,7 @@ func ExampleSinkFile_params_flushInterval() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Print(formatOutput(string(data)))
+		fmt.Println(formatOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -481,7 +481,7 @@ func ExampleSinkFile_params_maxAge() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Print(formatOutput(string(data)))
+		fmt.Println(formatOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -515,7 +515,7 @@ func ExampleSinkFile_params_maxBackups() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Print(formatOutput(string(data)))
+		fmt.Println(formatOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -549,7 +549,7 @@ func ExampleSinkFile_params_maxSize() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Print(formatOutput(string(data)))
+		fmt.Println(formatOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -584,7 +584,7 @@ func ExampleSinkFile_params_stats() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Print(formatOutput(string(data)))
+		fmt.Println(formatOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -621,7 +621,7 @@ func ExampleSinkFile_params_statsName() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Print(formatOutput(string(data)))
+		fmt.Println(formatOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -659,7 +659,7 @@ func ExampleSinkHttp() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -698,7 +698,7 @@ func ExampleSinkHttp_params_batch() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -738,7 +738,7 @@ func ExampleSinkHttp_params_batchBytes() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -781,7 +781,7 @@ func ExampleSinkHttp_params_batchMerger() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -820,7 +820,7 @@ func ExampleSinkHttp_params_circuitBreaker() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -859,7 +859,7 @@ func ExampleSinkHttp_params_dedupWindow() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -899,7 +899,7 @@ func ExampleSinkHttp_params_dedupWindowMaxSize() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -913,7 +913,7 @@ func ExampleSinkHttp_params_dedupWindowMaxSize() {
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
 func ExampleSinkHttp_params_disabledBatch() {
-	received := make(chan string, 1)
+	received := make(chan string, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
@@ -936,11 +936,14 @@ func ExampleSinkHttp_params_disabledBatch() {
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
 	defer func() {
-		select {
-		case body := <-received:
-			fmt.Print(formatOutput(body))
-		case <-time.After(2 * time.Second):
-			fmt.Println("skip: no request received")
+		for i := 0; i < 2; i++ {
+			select {
+			case body := <-received:
+				fmt.Println(formatOutput(body))
+			case <-time.After(2 * time.Second):
+				fmt.Println("skip: no request received")
+				return
+			}
 		}
 	}()
 	defer telemetry.Close()
@@ -948,8 +951,13 @@ func ExampleSinkHttp_params_disabledBatch() {
 		ulog.String("message", "payment failed"),
 		ulog.String("service", "billing"),
 	)
+	telemetry.Warn(ulog.DataLog,
+		ulog.String("message", "retry exceeded"),
+		ulog.String("service", "billing"),
+	)
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"warn","type":"log","message":"retry exceeded","service":"billing"}
 }
 func ExampleSinkHttp_params_disabledCircuit() {
 	received := make(chan string, 1)
@@ -977,7 +985,7 @@ func ExampleSinkHttp_params_disabledCircuit() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1016,7 +1024,7 @@ func ExampleSinkHttp_params_disabledKeepAlive() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1055,7 +1063,7 @@ func ExampleSinkHttp_params_filterData() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1094,7 +1102,7 @@ func ExampleSinkHttp_params_filterLevel() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1136,7 +1144,7 @@ func ExampleSinkHttp_params_formatter() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1176,7 +1184,7 @@ func ExampleSinkHttp_params_header() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1215,7 +1223,7 @@ func ExampleSinkHttp_params_method() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1254,7 +1262,7 @@ func ExampleSinkHttp_params_retry() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1293,7 +1301,7 @@ func ExampleSinkHttp_params_sampleRate() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1332,7 +1340,7 @@ func ExampleSinkHttp_params_sampleWindow() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1372,7 +1380,7 @@ func ExampleSinkHttp_params_stats() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1414,7 +1422,7 @@ func ExampleSinkHttp_params_statsName() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1453,7 +1461,7 @@ func ExampleSinkHttp_params_timeout() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1490,7 +1498,7 @@ func ExampleSinkS3() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1530,7 +1538,7 @@ func ExampleSinkS3_params_batch() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1571,7 +1579,7 @@ func ExampleSinkS3_params_batchBytes() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1615,7 +1623,7 @@ func ExampleSinkS3_params_batchMerger() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1660,7 +1668,7 @@ func ExampleSinkS3_params_circuitBreaker() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1678,7 +1686,54 @@ func ExampleSinkS3_params_circuitBreaker() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-
+func ExampleSinkS3_params_disabledBatch() {
+	received := make(chan string, 2)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3DisabledBatch(),
+		ulog.WithS3Gzip(false),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	defer sinkS3.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer func() {
+		for i := 0; i < 2; i++ {
+			select {
+			case body := <-received:
+				fmt.Println(formatOutput(body))
+			case <-time.After(2 * time.Second):
+				fmt.Println("skip: no request received")
+				return
+			}
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	telemetry.Warn(ulog.DataLog,
+		ulog.String("message", "retry exceeded"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"warn","type":"log","message":"retry exceeded","service":"billing"}
+}
 func ExampleSinkS3_params_disabledCircuit() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1701,7 +1756,7 @@ func ExampleSinkS3_params_disabledCircuit() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1719,7 +1774,46 @@ func ExampleSinkS3_params_disabledCircuit() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-
+func ExampleSinkS3_params_disabledKeepAlive() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3DisabledKeepAlive(),
+		ulog.WithS3Gzip(false),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(formatOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer sinkS3.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("message", "payment failed"),
+		ulog.String("service", "billing"),
+	)
+	// Output:
+	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+}
 func ExampleSinkS3_params_filterData() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1742,7 +1836,7 @@ func ExampleSinkS3_params_filterData() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1782,7 +1876,7 @@ func ExampleSinkS3_params_filterLevel() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1826,7 +1920,7 @@ func ExampleSinkS3_params_formatter() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1878,7 +1972,7 @@ func ExampleSinkS3_params_gzip() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1918,7 +2012,7 @@ func ExampleSinkS3_params_pathStyle() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1958,7 +2052,7 @@ func ExampleSinkS3_params_prefix() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1999,7 +2093,7 @@ func ExampleSinkS3_params_retry() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2039,7 +2133,7 @@ func ExampleSinkS3_params_sessionToken() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2081,7 +2175,7 @@ func ExampleSinkS3_params_stats() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2125,7 +2219,7 @@ func ExampleSinkS3_params_statsName() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2165,7 +2259,7 @@ func ExampleSinkS3_params_timeout() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Print(formatOutput(body))
+			fmt.Println(formatOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
