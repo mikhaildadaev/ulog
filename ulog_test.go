@@ -2627,9 +2627,9 @@ func Test_SinkHttpFactory_Wechat(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkWechat, errWechat := NewSinkWechat(server.URL)
+	sinkWechat, errWechat := NewSinkWeChat(server.URL)
 	if errWechat != nil {
-		t.Fatalf("NewSinkWechat: %v", errWechat)
+		t.Fatalf("NewSinkWeChat: %v", errWechat)
 	}
 	fields := []Field{
 		String("message", "test"),
