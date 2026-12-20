@@ -474,7 +474,7 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
-func NewSinkWechat(webhookURL string, params ...httpParams) (*SinkWechat, error) {
+func NewSinkWeChat(webhookURL string, params ...httpParams) (*SinkWechat, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
