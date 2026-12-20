@@ -121,6 +121,19 @@ export default defineConfig({
                         link: '/en/sinkhttp_params' 
                       }
                     ]
+                  },
+                  {
+                    text: 'SinkS3',
+                    items: [
+                      { 
+                        text: 'Constructors', 
+                        link: '/en/sinks3_constructors' 
+                      },
+                      { 
+                        text: 'Params', 
+                        link: '/en/sinks3_params' 
+                      }
+                    ]
                   }
                 ] 
               }
@@ -265,6 +278,19 @@ export default defineConfig({
                         link: '/ru/sinkhttp_params' 
                       }
                     ] 
+                  },
+                  { 
+                    text: 'SinkS3',
+                    items: [
+                      { 
+                        text: 'Конструкторы', 
+                        link: '/ru/sinks3_constructors' 
+                      },
+                      { 
+                        text: 'Параметры', 
+                        link: '/ru/sinks3_params' 
+                      }
+                    ] 
                   }
                 ]
               }
@@ -407,6 +433,19 @@ export default defineConfig({
                       { 
                         text: '参数', 
                         link: '/zh/sinkhttp_params' 
+                      }
+                    ] 
+                  },
+                  { 
+                    text: 'SinkS3',
+                    items: [
+                      { 
+                        text: '构造函数', 
+                        link: '/zh/sinks3_constructors' 
+                      },
+                      { 
+                        text: '参数', 
+                        link: '/zh/sinks3_params' 
                       }
                     ] 
                   }
