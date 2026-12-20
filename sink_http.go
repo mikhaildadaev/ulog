@@ -62,8 +62,8 @@ type SinkHttp struct {
 	dedupStopChan                chan struct{}
 	dedupWindow                  time.Duration
 	endPoint                     string
-	filterData                   TypeData
 	filterLevel                  TypeLevel
+	filterType                   TypeData
 	formatter                    func(attributes WriteAttributes, fields []Field) ([]byte, error)
 	headers                      map[string]string
 	method                       string
@@ -101,8 +101,8 @@ func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 		dedupCacheMaxSize: 100000,
 		dedupStopChan:     make(chan struct{}),
 		endPoint:          endPoint,
-		filterData:        defaultType,
 		filterLevel:       defaultLevel,
+		filterType:        defaultType,
 		formatter:         defaultFormatter,
 		headers:           make(map[string]string),
 		method:            "POST",
@@ -259,14 +259,14 @@ func WithHttpDisabledKeepAlive() httpParams {
 		}
 	}
 }
-func WithHttpFilterData(typeData TypeData) httpParams {
-	return func(sinkHttp *SinkHttp) {
-		sinkHttp.filterData = typeData
-	}
-}
 func WithHttpFilterLevel(level TypeLevel) httpParams {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.filterLevel = level
+	}
+}
+func WithHttpFilterType(typeData TypeData) httpParams {
+	return func(sinkHttp *SinkHttp) {
+		sinkHttp.filterType = typeData
 	}
 }
 func WithHttpFormatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) httpParams {
@@ -393,7 +393,7 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields
 	if attributes.typeLevel < sinkHttp.filterLevel {
 		return 0, nil
 	}
-	if attributes.typeData != sinkHttp.filterData {
+	if attributes.typeData != sinkHttp.filterType {
 		sinkHttp.stats.incFilteredData()
 		return 0, nil
 	}

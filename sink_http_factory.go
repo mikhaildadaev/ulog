@@ -196,8 +196,8 @@ type SinksOTLP struct {
 func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...httpParams) (*SinkDiscord, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
-		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
+		WithHttpFilterType(DataLog),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getUniversalAlertData(fields)
 			if err != nil {
@@ -220,8 +220,8 @@ func NewSinkKafka(endPoint string, params ...httpParams) (*SinkKafka, error) {
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchBytes(800 * 1024),
 		WithHttpBatchMerger(mergeKafkaBatch),
-		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelInfo),
+		WithHttpFilterType(DataLog),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getKafkaData(attributes, fields)
 			if err != nil {
@@ -245,8 +245,8 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeLokiBatch),
-		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelInfo),
+		WithHttpFilterType(DataLog),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			otlp := formatOpenTelemetryAttributes(fields, skipKeysLoki...)
 			data, err := getLokiData(fields)
@@ -293,7 +293,7 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, 
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergePrometheusBatch),
-		WithHttpFilterData(DataMetric),
+		WithHttpFilterType(DataMetric),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			otlp := formatOpenTelemetryAttributes(fields, skipKeysPrometheus...)
 			data, err := getPrometheusData(fields)
@@ -372,8 +372,8 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, 
 func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) (*SinkSlack, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
-		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
+		WithHttpFilterType(DataLog),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getUniversalAlertData(fields)
 			if err != nil {
@@ -395,8 +395,8 @@ func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, para
 func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) (*SinkTelegram, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
-		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
+		WithHttpFilterType(DataLog),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getUniversalAlertData(fields)
 			if err != nil {
@@ -417,7 +417,7 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeTempoBatch),
-		WithHttpFilterData(DataTrace),
+		WithHttpFilterType(DataTrace),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			otlp := formatOpenTelemetryAttributes(fields, skipKeysTempo...)
 			data, err := getTempoData(fields)
@@ -477,8 +477,8 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 func NewSinkWechat(webhookURL string, params ...httpParams) (*SinkWechat, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
-		WithHttpFilterData(DataLog),
 		WithHttpFilterLevel(LevelError),
+		WithHttpFilterType(DataLog),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			data, err := getUniversalAlertData(fields)
 			if err != nil {

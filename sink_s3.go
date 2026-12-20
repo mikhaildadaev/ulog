@@ -60,8 +60,8 @@ type SinkS3 struct {
 	circuitTimeout               atomic.Int64
 	client                       *http.Client
 	closed                       bool
-	filterData                   TypeData
 	filterLevel                  TypeLevel
+	filterType                   TypeData
 	formatter                    func(attributes WriteAttributes, fields []Field) ([]byte, error)
 	mutex                        sync.Mutex
 	once                         sync.Once
@@ -108,8 +108,8 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, params ...
 				ResponseHeaderTimeout: 15 * time.Second,
 			},
 		},
-		filterData:   DataLog,
-		filterLevel:  LevelInfo,
+		filterLevel:  defaultLevel,
+		filterType:   defaultType,
 		formatter:    defaultFormatter,
 		retryBackoff: 200 * time.Millisecond,
 		retryMax:     3,
@@ -254,14 +254,14 @@ func WithS3DisabledKeepAlive() s3Params {
 		}
 	}
 }
-func WithS3FilterData(typeData TypeData) s3Params {
-	return func(sinkS3 *SinkS3) {
-		sinkS3.filterData = typeData
-	}
-}
 func WithS3FilterLevel(level TypeLevel) s3Params {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.filterLevel = level
+	}
+}
+func WithS3FilterType(typeData TypeData) s3Params {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.filterType = typeData
 	}
 }
 func WithS3Formatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) s3Params {
@@ -387,7 +387,7 @@ func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []F
 	if attributes.typeLevel < sinkS3.filterLevel {
 		return 0, nil
 	}
-	if attributes.typeData != sinkS3.filterData {
+	if attributes.typeData != sinkS3.filterType {
 		sinkS3.stats.incFilteredData()
 		return 0, nil
 	}
