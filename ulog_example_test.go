@@ -1037,7 +1037,7 @@ func ExampleSinkHttp_params_disabledKeepAlive() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_filterData() {
+func ExampleSinkHttp_params_filterLevel() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1049,7 +1049,7 @@ func ExampleSinkHttp_params_filterData() {
 	}))
 	defer server.Close()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-		ulog.WithHttpFilterData(ulog.DataLog),
+		ulog.WithHttpFilterLevel(ulog.LevelError),
 	)
 	if errHttp != nil {
 		fmt.Println("skip:", errHttp)
@@ -1076,7 +1076,7 @@ func ExampleSinkHttp_params_filterData() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_filterLevel() {
+func ExampleSinkHttp_params_filterType() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1088,7 +1088,7 @@ func ExampleSinkHttp_params_filterLevel() {
 	}))
 	defer server.Close()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-		ulog.WithHttpFilterLevel(ulog.LevelError),
+		ulog.WithHttpFilterType(ulog.DataLog),
 	)
 	if errHttp != nil {
 		fmt.Println("skip:", errHttp)
@@ -1814,7 +1814,7 @@ func ExampleSinkS3_params_disabledKeepAlive() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_filterData() {
+func ExampleSinkS3_params_filterLevel() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1826,7 +1826,7 @@ func ExampleSinkS3_params_filterData() {
 	}))
 	defer server.Close()
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
-		ulog.WithS3FilterData(ulog.DataLog),
+		ulog.WithS3FilterLevel(ulog.LevelError),
 		ulog.WithS3Gzip(false),
 	)
 	if errS3 != nil {
@@ -1854,7 +1854,7 @@ func ExampleSinkS3_params_filterData() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_filterLevel() {
+func ExampleSinkS3_params_filterType() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1866,7 +1866,7 @@ func ExampleSinkS3_params_filterLevel() {
 	}))
 	defer server.Close()
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
-		ulog.WithS3FilterLevel(ulog.LevelError),
+		ulog.WithS3FilterType(ulog.DataLog),
 		ulog.WithS3Gzip(false),
 	)
 	if errS3 != nil {
