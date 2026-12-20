@@ -216,6 +216,11 @@ var (
 )
 
 // Private structures
+type backupInfo struct {
+	path    string
+	modTime time.Time
+	statted bool
+}
 type fileParams func(*SinkFile)
 
 // Private methods
@@ -234,14 +239,27 @@ func (sinkFile *SinkFile) cleanup() error {
 	if len(files) == 0 {
 		return nil
 	}
-	sort.Slice(files, func(i, j int) bool {
-		infoI, _ := os.Stat(files[i])
-		infoJ, _ := os.Stat(files[j])
-		if infoI == nil || infoJ == nil {
+	infos := make([]backupInfo, 0, len(files))
+	for _, file := range files {
+		info, statErr := os.Stat(file)
+		if statErr != nil {
+			infos = append(infos, backupInfo{path: file, statted: false})
+			continue
+		}
+		infos = append(infos, backupInfo{path: file, modTime: info.ModTime(), statted: true})
+	}
+	sort.Slice(infos, func(i, j int) bool {
+		if infos[i].statted != infos[j].statted {
+			return infos[i].statted
+		}
+		if !infos[i].statted {
 			return false
 		}
-		return infoI.ModTime().After(infoJ.ModTime())
+		return infos[i].modTime.After(infos[j].modTime)
 	})
+	for i := range infos {
+		files[i] = infos[i].path
+	}
 	if sinkFile.maxBackups > 0 && len(files) > sinkFile.maxBackups {
 		for _, file := range files[sinkFile.maxBackups:] {
 			if err := os.Remove(file); err != nil {
@@ -275,6 +293,10 @@ func (fileSink *SinkFile) compress(filename string) error {
 		return err
 	}
 	defer src.Close()
+	var origModTime time.Time
+	if info, statErr := src.Stat(); statErr == nil {
+		origModTime = info.ModTime()
+	}
 	tmpName := filename + ".gz.tmp"
 	dst, err := os.Create(tmpName)
 	if err != nil {
@@ -305,6 +327,11 @@ func (fileSink *SinkFile) compress(filename string) error {
 	if err = os.Rename(tmpName, gzName); err != nil {
 		os.Remove(tmpName)
 		return err
+	}
+	if !origModTime.IsZero() {
+		if chErr := os.Chtimes(gzName, origModTime, origModTime); chErr != nil {
+			fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile failed to preserve mtime for %s: %v\n", gzName, chErr)
+		}
 	}
 	err = os.Remove(filename)
 	if os.IsNotExist(err) {
@@ -346,8 +373,14 @@ func (sinkFile *SinkFile) rotate() error {
 		return nil
 	}
 	defer sinkFile.rotating.Store(false)
+	if sinkFile.closing.Load() {
+		return nil
+	}
 	sinkFile.mutex.Lock()
 	defer sinkFile.mutex.Unlock()
+	if sinkFile.closing.Load() {
+		return nil
+	}
 	if sinkFile.bufWriter != nil {
 		if err := sinkFile.bufWriter.Flush(); err != nil {
 			fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile failed to flush before rotation: %v \n", err)
@@ -412,6 +445,7 @@ func (sinkFile *SinkFile) writeData(data []byte) (int, error) {
 	sinkFile.mutex.Lock()
 	if sinkFile.file == nil || sinkFile.bufWriter == nil {
 		sinkFile.mutex.Unlock()
+		sinkFile.stats.incFailed()
 		return 0, errSinkFileClosed
 	}
 	n, err := sinkFile.bufWriter.Write(data)
