@@ -190,6 +190,13 @@ var (
 	errTeeSinkWrite = errors.New("ulog: TeeSink write errors")
 )
 
+// Private functions
+func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error) {
+	buf := &bytes.Buffer{}
+	formatJson(buf, attributes, fields)
+	return buf.Bytes(), nil
+}
+
 // Private methods
 func (teeSink *TeeSink) snapshot() []Sink {
 	if snap := teeSink.pointer.Load(); snap != nil {

@@ -191,17 +191,23 @@ func WithHttpBatchBytes(bytes int) httpParams {
 }
 func WithHttpBatchMerger(merger func(batch [][]byte) ([]byte, error)) httpParams {
 	return func(sinkHttp *SinkHttp) {
-		sinkHttp.batchMerger = merger
+		if merger != nil {
+			sinkHttp.batchMerger = merger
+		}
 	}
 }
 func WithHttpCircuitBreaker(failuresMax int, timeout time.Duration) httpParams {
 	return func(sinkHttp *SinkHttp) {
+		if failuresMax > 0 {
+			sinkHttp.circuitFailuresMax.Store(int32(failuresMax))
+		}
+		if timeout > 0 {
+			sinkHttp.circuitTimeout.Store(int64(timeout))
+		}
 		sinkHttp.circuitEnabled.Store(true)
-		sinkHttp.circuitFailuresMax.Store(int32(failuresMax))
 		sinkHttp.circuitState.Store(circuitStateClosed)
 		sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 		sinkHttp.circuitHalfOpenProbeStart.Store(0)
-		sinkHttp.circuitTimeout.Store(int64(timeout))
 		sinkHttp.stats.setCircuitState(circuitStateClosed)
 	}
 }
@@ -265,7 +271,9 @@ func WithHttpFilterLevel(level TypeLevel) httpParams {
 }
 func WithHttpFormatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) httpParams {
 	return func(sinkHttp *SinkHttp) {
-		sinkHttp.formatter = formatter
+		if formatter != nil {
+			sinkHttp.formatter = formatter
+		}
 	}
 }
 func WithHttpHeader(key, value string) httpParams {
@@ -276,25 +284,6 @@ func WithHttpHeader(key, value string) httpParams {
 func WithHttpMethod(method string) httpParams {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.method = method
-	}
-}
-func WithHttpStats(stats *Stats) httpParams {
-	return func(sinkHttp *SinkHttp) {
-		if stats != nil {
-			sinkHttp.stats = stats
-		}
-	}
-}
-func WithHttpStatsName(statsRegistry *StatsRegistry, statsName string) httpParams {
-	return func(sinkHttp *SinkHttp) {
-		if statsName == "" {
-			return
-		}
-		if statsRegistry == nil {
-			statsRegistry = DefaultStatsRegistry()
-		}
-		sinkHttp.statsName = statsName
-		sinkHttp.statsRegistry = statsRegistry
 	}
 }
 func WithHttpRetry(maxRetries int, backoff time.Duration) httpParams {
@@ -323,6 +312,25 @@ func WithHttpSampleWindow(window time.Duration) httpParams {
 			sinkHttp.sampleWindowStart.Store(time.Now().UnixNano())
 			sinkHttp.sampleCounter.Store(0)
 		}
+	}
+}
+func WithHttpStats(stats *Stats) httpParams {
+	return func(sinkHttp *SinkHttp) {
+		if stats != nil {
+			sinkHttp.stats = stats
+		}
+	}
+}
+func WithHttpStatsName(statsRegistry *StatsRegistry, statsName string) httpParams {
+	return func(sinkHttp *SinkHttp) {
+		if statsName == "" {
+			return
+		}
+		if statsRegistry == nil {
+			statsRegistry = DefaultStatsRegistry()
+		}
+		sinkHttp.statsName = statsName
+		sinkHttp.statsRegistry = statsRegistry
 	}
 }
 func WithHttpTimeout(timeout time.Duration) httpParams {
@@ -458,13 +466,6 @@ type rateLimitError struct {
 	retryAfter time.Duration
 }
 type httpParams func(*SinkHttp)
-
-// Private functions
-func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error) {
-	buf := &bytes.Buffer{}
-	formatJson(buf, attributes, fields)
-	return buf.Bytes(), nil
-}
 
 // Private methods
 func (sinkHttp *SinkHttp) batchLoop() {
@@ -720,7 +721,6 @@ func (sinkHttp *SinkHttp) flush() error {
 			return fmt.Errorf("batch size %d exceeds limit %d", size, limit)
 		}
 	}
-	sinkHttp.stats.incBatchFlushes()
 	sinkHttp.stats.addBatchSizeTotal(int64(len(batch)))
 	atomicMaxInt64(&sinkHttp.stats.batchSizeMax, int64(len(batch)))
 	atomicMinInt64(&sinkHttp.stats.batchSizeMin, int64(len(batch)))
@@ -746,6 +746,7 @@ func (sinkHttp *SinkHttp) flush() error {
 	}
 	sinkHttp.stats.incSentN(int64(len(batch)))
 	sinkHttp.stats.addSentBytes(int64(len(body)))
+	sinkHttp.stats.incBatchFlushes()
 	return nil
 }
 func (sinkHttp *SinkHttp) flushLogged() {
