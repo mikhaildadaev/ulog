@@ -433,20 +433,21 @@ func Test_Stats_Reset(t *testing.T) {
 	sta.batchBufferSize.Store(7)
 	sta.batchFlushesTotal.Store(8)
 	sta.batchMergeFailedTotal.Store(9)
-	sta.batchSizeMax.Store(10)
-	sta.batchSizeMin.Store(11)
-	sta.batchSizeTotal.Store(12)
-	sta.circuitBlockedTotal.Store(13)
-	sta.circuitClosesTotal.Store(14)
-	sta.circuitOpensTotal.Store(15)
-	sta.circuitState.Store(16)
-	sta.dedupCacheSize.Store(17)
-	sta.dedupEvictionsTotal.Store(18)
-	sta.dedupHitsTotal.Store(19)
-	sta.dedupMissesTotal.Store(20)
-	sta.filteredDataTotal.Store(21)
-	sta.sampledOutTotal.Store(22)
-	sta.sampledTotal.Store(23)
+	sta.batchOverflowDroppedTotal.Store(10)
+	sta.batchSizeMax.Store(11)
+	sta.batchSizeMin.Store(12)
+	sta.batchSizeTotal.Store(13)
+	sta.circuitBlockedTotal.Store(14)
+	sta.circuitClosesTotal.Store(15)
+	sta.circuitOpensTotal.Store(16)
+	sta.circuitState.Store(17)
+	sta.dedupCacheSize.Store(18)
+	sta.dedupEvictionsTotal.Store(19)
+	sta.dedupHitsTotal.Store(20)
+	sta.dedupMissesTotal.Store(21)
+	sta.filteredDataTotal.Store(22)
+	sta.sampledOutTotal.Store(23)
+	sta.sampledTotal.Store(24)
 	sta.reset()
 	snap := sta.Snapshot()
 	checks := []struct {
@@ -462,6 +463,7 @@ func Test_Stats_Reset(t *testing.T) {
 		{"BatchBufferSize", snap.BatchBufferSize},
 		{"BatchFlushesTotal", snap.BatchFlushesTotal},
 		{"BatchMergeFailedTotal", snap.BatchMergeFailedTotal},
+		{"BatchOverflowDroppedTotal", snap.BatchOverflowDroppedTotal},
 		{"BatchSizeMax", snap.BatchSizeMax},
 		{"BatchSizeTotal", snap.BatchSizeTotal},
 		{"CircuitBlockedTotal", snap.CircuitBlockedTotal},
@@ -514,46 +516,48 @@ func Test_Stats_Snapshot(t *testing.T) {
 	sta.batchBufferSize.Store(7)
 	sta.batchFlushesTotal.Store(8)
 	sta.batchMergeFailedTotal.Store(9)
-	sta.batchSizeMax.Store(10)
-	sta.batchSizeMin.Store(11)
-	sta.batchSizeTotal.Store(12)
-	sta.circuitBlockedTotal.Store(13)
-	sta.circuitClosesTotal.Store(14)
-	sta.circuitOpensTotal.Store(15)
-	sta.circuitState.Store(16)
-	sta.dedupCacheSize.Store(17)
-	sta.dedupEvictionsTotal.Store(18)
-	sta.dedupHitsTotal.Store(19)
-	sta.dedupMissesTotal.Store(20)
-	sta.filteredDataTotal.Store(21)
-	sta.sampledOutTotal.Store(22)
-	sta.sampledTotal.Store(23)
+	sta.batchOverflowDroppedTotal.Store(10)
+	sta.batchSizeMax.Store(11)
+	sta.batchSizeMin.Store(12)
+	sta.batchSizeTotal.Store(13)
+	sta.circuitBlockedTotal.Store(14)
+	sta.circuitClosesTotal.Store(15)
+	sta.circuitOpensTotal.Store(16)
+	sta.circuitState.Store(17)
+	sta.dedupCacheSize.Store(18)
+	sta.dedupEvictionsTotal.Store(19)
+	sta.dedupHitsTotal.Store(20)
+	sta.dedupMissesTotal.Store(21)
+	sta.filteredDataTotal.Store(22)
+	sta.sampledOutTotal.Store(23)
+	sta.sampledTotal.Store(24)
 	start := sta.StartTime()
 	snap := sta.Snapshot()
 	want := StatsSnapshot{
-		AsyncDroppedTotal:     1,
-		FailedTotal:           2,
-		RateLimitedTotal:      3,
-		RetriedTotal:          4,
-		SentBytes:             5,
-		SentTotal:             6,
-		BatchBufferSize:       7,
-		BatchFlushesTotal:     8,
-		BatchMergeFailedTotal: 9,
-		BatchSizeMax:          10,
-		BatchSizeMin:          11,
-		BatchSizeTotal:        12,
-		CircuitBlockedTotal:   13,
-		CircuitClosesTotal:    14,
-		CircuitOpensTotal:     15,
-		CircuitState:          16,
-		DedupCacheSize:        17,
-		DedupEvictionsTotal:   18,
-		DedupHitsTotal:        19,
-		DedupMissesTotal:      20,
-		FilteredDataTotal:     21,
-		SampledOutTotal:       22,
-		SampledTotal:          23,
+		AsyncDroppedTotal:         1,
+		FailedTotal:               2,
+		RateLimitedTotal:          3,
+		RetriedTotal:              4,
+		SentBytes:                 5,
+		SentTotal:                 6,
+		BatchBufferSize:           7,
+		BatchFlushesTotal:         8,
+		BatchMergeFailedTotal:     9,
+		BatchOverflowDroppedTotal: 10,
+		BatchSizeMax:              11,
+		BatchSizeMin:              12,
+		BatchSizeTotal:            13,
+		CircuitBlockedTotal:       14,
+		CircuitClosesTotal:        15,
+		CircuitOpensTotal:         16,
+		CircuitState:              17,
+		DedupCacheSize:            18,
+		DedupEvictionsTotal:       19,
+		DedupHitsTotal:            20,
+		DedupMissesTotal:          21,
+		FilteredDataTotal:         22,
+		SampledOutTotal:           23,
+		SampledTotal:              24,
 	}
 	if !snap.StartTime.Equal(start) {
 		t.Errorf("Snapshot StartTime mismatch:\n got: %v\nwant: %v", snap.StartTime, start)
@@ -575,20 +579,21 @@ func Test_Stats_Write_AllNames(t *testing.T) {
 	sta.batchBufferSize.Store(7)
 	sta.batchFlushesTotal.Store(8)
 	sta.batchMergeFailedTotal.Store(9)
-	sta.batchSizeMax.Store(10)
-	sta.batchSizeMin.Store(11)
-	sta.batchSizeTotal.Store(12)
-	sta.circuitBlockedTotal.Store(13)
-	sta.circuitClosesTotal.Store(14)
-	sta.circuitOpensTotal.Store(15)
-	sta.circuitState.Store(16)
-	sta.dedupCacheSize.Store(17)
-	sta.dedupEvictionsTotal.Store(18)
-	sta.dedupHitsTotal.Store(19)
-	sta.dedupMissesTotal.Store(20)
-	sta.filteredDataTotal.Store(21)
-	sta.sampledOutTotal.Store(22)
-	sta.sampledTotal.Store(23)
+	sta.batchOverflowDroppedTotal.Store(10)
+	sta.batchSizeMax.Store(11)
+	sta.batchSizeMin.Store(12)
+	sta.batchSizeTotal.Store(13)
+	sta.circuitBlockedTotal.Store(14)
+	sta.circuitClosesTotal.Store(15)
+	sta.circuitOpensTotal.Store(16)
+	sta.circuitState.Store(17)
+	sta.dedupCacheSize.Store(18)
+	sta.dedupEvictionsTotal.Store(19)
+	sta.dedupHitsTotal.Store(20)
+	sta.dedupMissesTotal.Store(21)
+	sta.filteredDataTotal.Store(22)
+	sta.sampledOutTotal.Store(23)
+	sta.sampledTotal.Store(24)
 	var sb strings.Builder
 	sta.Write(&sb)
 	out := sb.String()
@@ -605,20 +610,21 @@ func Test_Stats_Write_AllNames(t *testing.T) {
 		{"ulog_batch_buffer_size", 7},
 		{"ulog_batch_flushes_total", 8},
 		{"ulog_batch_merge_failed_total", 9},
-		{"ulog_batch_size_max", 10},
-		{"ulog_batch_size_min", 11},
-		{"ulog_batch_size_total", 12},
-		{"ulog_circuit_blocked_total", 13},
-		{"ulog_circuit_closes_total", 14},
-		{"ulog_circuit_opens_total", 15},
-		{"ulog_circuit_state", 16},
-		{"ulog_dedup_cache_size", 17},
-		{"ulog_dedup_evictions_total", 18},
-		{"ulog_dedup_hits_total", 19},
-		{"ulog_dedup_misses_total", 20},
-		{"ulog_filtered_data_total", 21},
-		{"ulog_sampled_out_total", 22},
-		{"ulog_sampled_total", 23},
+		{"ulog_batch_overflow_dropped_total", 10},
+		{"ulog_batch_size_max", 11},
+		{"ulog_batch_size_min", 12},
+		{"ulog_batch_size_total", 13},
+		{"ulog_circuit_blocked_total", 14},
+		{"ulog_circuit_closes_total", 15},
+		{"ulog_circuit_opens_total", 16},
+		{"ulog_circuit_state", 17},
+		{"ulog_dedup_cache_size", 18},
+		{"ulog_dedup_evictions_total", 19},
+		{"ulog_dedup_hits_total", 20},
+		{"ulog_dedup_misses_total", 21},
+		{"ulog_filtered_data_total", 22},
+		{"ulog_sampled_out_total", 23},
+		{"ulog_sampled_total", 24},
 	}
 	for _, c := range checks {
 		expected := c.name + " " + strconv.FormatInt(c.want, 10) + "\n"
