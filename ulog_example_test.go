@@ -2277,6 +2277,262 @@ func ExampleSinkS3_params_timeout() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
+func ExampleNewSinkDiscord() {
+	webhookURL := os.Getenv("DISCORD_WEBHOOK")
+	if webhookURL == "" {
+		return
+	}
+	sinkDiscord, errDiscord := ulog.NewSinkDiscord(webhookURL, "ULOG Test Bot", "", true)
+	if errDiscord != nil {
+		return
+	}
+	defer sinkDiscord.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkDiscord),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+}
+func ExampleNewSinkLoki() {
+	endPoint := os.Getenv("LOKI_ENDPOINT")
+	token := os.Getenv("LOKI_TOKEN")
+	if endPoint == "" || token == "" {
+		return
+	}
+	sinkLoki, errLoki := ulog.NewSinkLoki(endPoint,
+		ulog.WithHttpHeader("Authorization", "Basic "+token),
+		ulog.WithHttpDisabledBatch(),
+	)
+	if errLoki != nil {
+		return
+	}
+	defer sinkLoki.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkLoki),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+}
+func ExampleNewSinkPrometheus() {
+	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
+	token := os.Getenv("PROMETHEUS_TOKEN")
+	if endPoint == "" || token == "" {
+		return
+	}
+	sendMetric := func(fields ...ulog.Field) {
+		sinkPrometheus, err := ulog.NewSinkPrometheus(endPoint,
+			ulog.WithHttpHeader("Authorization", "Basic "+token),
+			ulog.WithHttpDisabledBatch(),
+		)
+		if err != nil {
+			return
+		}
+		defer sinkPrometheus.Close()
+		telemetry := ulog.NewTelemetry(
+			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
+			ulog.WithFormat(ulog.FormatJson),
+		)
+		defer telemetry.Close()
+		telemetry.Error(ulog.DataMetric, fields...)
+	}
+	// Counter
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Gauge
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "cpu_usage_ratio"),
+		ulog.String("type", "gauge"),
+		ulog.Float64("value", 0.75),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Histogram
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "http_request_duration_seconds"),
+		ulog.String("type", "histogram"),
+		ulog.Int64("count", 150),
+		ulog.Float64("sum", 12.5),
+		ulog.Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
+		ulog.Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Output:
+}
+func ExampleNewSinkSlack() {
+	webhookURL := os.Getenv("SLACK_WEBHOOK")
+	if webhookURL == "" {
+		return
+	}
+	sink, errSlack := ulog.NewSinkSlack(webhookURL, "ULOG Test Bot", "", "", "#alert")
+	if errSlack != nil {
+		return
+	}
+	defer sink.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sink),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+}
+func ExampleNewSinkTelegram() {
+	webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
+	chatID := os.Getenv("TELEGRAM_CHATID")
+	if webhookURL == "" || chatID == "" {
+		return
+	}
+	sinkTelegram, errTelegram := ulog.NewSinkTelegram(webhookURL, chatID)
+	if errTelegram != nil {
+		return
+	}
+	defer sinkTelegram.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkTelegram),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+}
+func ExampleNewSinkTempo() {
+	endPoint := os.Getenv("TEMPO_ENDPOINT")
+	token := os.Getenv("TEMPO_TOKEN")
+	if endPoint == "" || token == "" {
+		return
+	}
+	sinkTempo, errTempo := ulog.NewSinkTempo(endPoint,
+		ulog.WithHttpHeader("Authorization", "Basic "+token),
+		ulog.WithHttpDisabledBatch(),
+	)
+	if errTempo != nil {
+		return
+	}
+	defer sinkTempo.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkTempo),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataTrace,
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "test"),
+		ulog.Kind(ulog.KindServer),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		ulog.Duration("duration", 150*time.Millisecond),
+		ulog.Time("start_time", time.Now().Add(-5*time.Second)),
+		ulog.String("status", "OK"),
+		ulog.String("status_message", "everything is fine"),
+		ulog.Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		ulog.String("http.method", "GET"),
+		ulog.String("http.url", "/api/users"),
+		ulog.Int("http.status_code", 200),
+	)
+	// Output:
+}
+func ExampleNewSinksOTLP() {
+	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
+	token := os.Getenv("PROMETHEUS_TOKEN")
+	if endPoint == "" || token == "" {
+		return
+	}
+	sendMetric := func(fields ...ulog.Field) {
+		sinkPrometheus, err := ulog.NewSinkPrometheus(endPoint,
+			ulog.WithHttpHeader("Authorization", "Basic "+token),
+			ulog.WithHttpDisabledBatch(),
+		)
+		if err != nil {
+			return
+		}
+		defer sinkPrometheus.Close()
+
+		telemetry := ulog.NewTelemetry(
+			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
+			ulog.WithFormat(ulog.FormatJson),
+		)
+		defer telemetry.Close()
+		telemetry.Error(ulog.DataMetric, fields...)
+	}
+	// Counter
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Gauge
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "cpu_usage_ratio"),
+		ulog.String("type", "gauge"),
+		ulog.Float64("value", 0.75),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Histogram
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "http_request_duration_seconds"),
+		ulog.String("type", "histogram"),
+		ulog.Int64("count", 150),
+		ulog.Float64("sum", 12.5),
+		ulog.Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
+		ulog.Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Output:
+}
 
 // Private functions
 func formatOutput(str string) string {
