@@ -28,6 +28,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -72,6 +73,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -119,6 +121,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -162,6 +165,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -205,6 +209,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -249,6 +254,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -292,6 +298,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -335,6 +342,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -378,6 +386,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -421,6 +430,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -464,6 +474,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -510,6 +521,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -554,6 +566,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -597,6 +610,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -640,6 +654,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -683,6 +698,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -726,6 +742,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -770,6 +787,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -816,6 +834,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -859,6 +878,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),

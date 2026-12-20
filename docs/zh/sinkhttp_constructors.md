@@ -22,7 +22,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-	ulog.WithHttpBatch(1, 100*time.Millisecond),
+	ulog.WithHttpBatch(100, 5*time.Second),
 	ulog.WithHttpTimeout(2*time.Second),
 	ulog.WithHttpRetry(1, 100*time.Millisecond),
 )
@@ -30,6 +30,7 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
+defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),

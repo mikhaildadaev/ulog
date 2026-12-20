@@ -25,6 +25,7 @@ if errFile != nil {
 	fmt.Println("skip:", errFile)
 	return
 }
+defer sinkFile.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
