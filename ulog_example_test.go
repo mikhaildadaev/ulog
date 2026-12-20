@@ -642,7 +642,7 @@ func ExampleSinkHttp() {
 	}))
 	defer server.Close()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-		ulog.WithHttpBatch(1, 100*time.Millisecond),
+		ulog.WithHttpBatch(100, 5*time.Second),
 		ulog.WithHttpTimeout(2*time.Second),
 		ulog.WithHttpRetry(1, 100*time.Millisecond),
 	)
