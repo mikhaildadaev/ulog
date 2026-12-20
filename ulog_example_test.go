@@ -2472,24 +2472,45 @@ func ExampleNewSinkTempo() {
 	)
 	// Output:
 }
+func ExampleNewSinkWeChat() {
+	webhookURL := os.Getenv("WECHAT_WEBHOOK")
+	if webhookURL == "" {
+		return
+	}
+	sinkWechat, errWechat := ulog.NewSinkWeChat(webhookURL)
+	if errWechat != nil {
+		return
+	}
+	defer sinkWechat.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkWechat),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+}
 func ExampleNewSinksOTLP() {
-	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
-	token := os.Getenv("PROMETHEUS_TOKEN")
+	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
+	token := os.Getenv("OTLP_GRAFANA_TOKEN")
 	if endPoint == "" || token == "" {
 		return
 	}
 	sendMetric := func(fields ...ulog.Field) {
-		sinkPrometheus, err := ulog.NewSinkPrometheus(endPoint,
+		sinksOTLP, errOTLP := ulog.NewSinksOTLP(endPoint,
 			ulog.WithHttpHeader("Authorization", "Basic "+token),
 			ulog.WithHttpDisabledBatch(),
 		)
-		if err != nil {
+		if errOTLP != nil {
 			return
 		}
-		defer sinkPrometheus.Close()
-
+		defer sinksOTLP.Close()
+		teeSink := ulog.NewTeeSink(sinksOTLP.Logs, sinksOTLP.Stats, sinksOTLP.Traces)
 		telemetry := ulog.NewTelemetry(
-			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
+			ulog.WithMode(ulog.ModeSync, teeSink),
 			ulog.WithFormat(ulog.FormatJson),
 		)
 		defer telemetry.Close()
