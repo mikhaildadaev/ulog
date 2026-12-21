@@ -5,7 +5,7 @@ outline: deep
 # API / SinkHTTP / Фабрики
 
 ::: info **Информация**
-На этой странице описаны готовые к использованию фабрики для `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeChat`. Каждая фабрика — это предварительно настроенный `SinkHttp` с правильным форматером, заголовками и фильтрами. Отдельно доступна фабрика NewSinkOTLP: она создаёт комплект из трёх sink’ов (`Logs`, `Metrics`, `Traces`) для отправки данных в OTLP JSON формате по протоколу OTLP/HTTP в совместимый бэкенд.
+На этой странице описаны готовые к использованию фабрики для `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`. Каждая фабрика — это предварительно настроенный `SinkHttp` с правильным форматером, заголовками и фильтрами. Отдельно доступна фабрика NewSinkOTLP: она создаёт комплект из трёх sink’ов (`Logs`, `Metrics`, `Traces`) для отправки данных в OTLP JSON формате по протоколу OTLP/HTTP в совместимый бэкенд.
 :::
 
 ## NewSinkDiscord
@@ -319,20 +319,20 @@ telemetry.Error(ulog.DataTrace,
 )
 ```
 
-## NewSinkWechat
-Отправляет логи ошибок в WeChat Work через вебхук.
+## NewSinkWeCom
+Отправляет логи ошибок в WeCom через вебхук.
 ```go
 webhookURL := os.Getenv("WECHAT_WEBHOOK")
 if webhookURL == "" {
 	return
 }
-sinkWechat, errWechat := ulog.NewSinkWeChat(webhookURL)
-if errWechat != nil {
+sinkWeCom, errWeCom := ulog.NewSinkWeCom(webhookURL)
+if errWeCom != nil {
 	return
 }
-defer sinkWechat.Close()
+defer sinkWeCom.Close()
 telemetry := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinkWechat),
+	ulog.WithMode(ulog.ModeSync, sinkWeCom),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()

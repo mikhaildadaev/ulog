@@ -5,7 +5,7 @@ outline: deep
 # API / SinkHTTP / 工厂
 
 ::: info **关于**
-本页记录了 `Discord`、`Kafka`、`Loki`、`Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeChat` 工厂。每个工厂都是一个预配置的 `SinkHttp`，具有正确的格式化器、请求头和过滤器。另提供工厂函数 NewSinkOTLP：它会创建一组三个 sink（`Logs`、`Metrics`、`Traces`），以 OTLP JSON 格式通过 OTLP/HTTP 协议向兼容的后端发送数据。
+本页记录了 `Discord`、`Kafka`、`Loki`、`Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeCom` 工厂。每个工厂都是一个预配置的 `SinkHttp`，具有正确的格式化器、请求头和过滤器。另提供工厂函数 NewSinkOTLP：它会创建一组三个 sink（`Logs`、`Metrics`、`Traces`），以 OTLP JSON 格式通过 OTLP/HTTP 协议向兼容的后端发送数据。
 :::
 
 ## NewSinkDiscord
@@ -319,20 +319,20 @@ telemetry.Error(ulog.DataTrace,
 )
 ```
 
-## NewSinkWechat
-通过 Webhook 将错误日志发送到企业微信。
+## NewSinkWeCom
+通过 Webhook 将错误日志发送到 WeCom。
 ```go
 webhookURL := os.Getenv("WECHAT_WEBHOOK")
 if webhookURL == "" {
 	return
 }
-sinkWechat, errWechat := ulog.NewSinkWeChat(webhookURL)
-if errWechat != nil {
+sinkWeCom, errWeCom := ulog.NewSinkWeCom(webhookURL)
+if errWeCom != nil {
 	return
 }
-defer sinkWechat.Close()
+defer sinkWeCom.Close()
 telemetry := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinkWechat),
+	ulog.WithMode(ulog.ModeSync, sinkWeCom),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()

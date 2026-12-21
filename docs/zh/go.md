@@ -27,7 +27,7 @@ go test -race ./...
 - **文件写入** — 非阻塞原子轮转，支持 `gzip` 压缩。
 - **网络写入** — `Batching`、`Circuit Breaker`、`Deduplication`、`Retry`、`Sampling`。
 - **S3 sink**：使用 SigV4（AWS Signature Version 4）——兼容 S3 兼容存储（AWS、MinIO、R2、Supabase、Yandex、B2）。不兼容非 S3 存储（Azure Blob、GCS JSON API）。默认使用 path-style 寻址。
-- **8 种集成** — `Discord`、`Kafka`、`Loki`、`Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeChat`。
+- **8 种集成** — `Discord`、`Kafka`、`Loki`、`Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeCom`。
 - **OTLP/HTTP（JSON）** — 通过 `OpenTelemetry` 协议向 Loki、Prometheus、Tempo 发送数据。
 
 ## Limits

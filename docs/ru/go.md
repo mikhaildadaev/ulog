@@ -27,7 +27,7 @@ go test -race ./...
 - **Запись в файл** — Неблокирующая атомарная ротация со сжатием `gzip`.
 - **Запись по сети** — `Batching`, `Circuit Breaker`, `Deduplication`, `Retry`, `Sampling`.
 - **Запись в S3**: использует SigV4 (AWS Signature Version 4) — совместим с S3-совместимыми хранилищами (AWS, MinIO, R2, Supabase, Yandex, B2). Не совместим с не-S3 хранилищами (Azure Blob, GCS JSON API). По умолчанию используется path-style адресация.
-- **8 интеграций** — `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeChat`.
+- **8 интеграций** — `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`.
 - **OTLP/HTTP (JSON)** — Отправка данных в Loki, Prometheus и Tempo по протоколу `OpenTelemetry`.
 
 ## Limits
