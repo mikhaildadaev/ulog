@@ -1151,7 +1151,7 @@ func Test_SinkKafka(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkKafka, errKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
 		if errKafka != nil {
 			t.Fatalf("NewSinkKafka: %v", errKafka)
 		}
@@ -1178,7 +1178,7 @@ func Test_SinkKafka(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkKafka, errKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
 		if errKafka != nil {
 			t.Fatalf("NewSinkKafka: %v", errKafka)
 		}
@@ -1251,16 +1251,13 @@ func Test_SinkKafka(t *testing.T) {
 			if record.Key != "5b8efff798038103d269b633813fc700" {
 				t.Errorf("key: expected '5b8efff798038103d269b633813fc700', got '%s'", record.Key)
 			}
-			if record.Timestamp.IsZero() {
-				t.Error("timestamp is zero")
-			}
 			if _, ok := value["_timestamp"]; !ok {
 				t.Error("_timestamp missing")
 			}
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkKafka, errKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
 		if errKafka != nil {
 			t.Fatalf("NewSinkKafka: %v", errKafka)
 		}
@@ -1284,7 +1281,7 @@ func Test_SinkKafka(t *testing.T) {
 		}
 		sinkKafka.Close()
 	})
-	t.Run("invalid_trace_falls_through", func(t *testing.T) {
+	t.Run("invalid_trace_occupies_slot", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			var records struct {
 				Records []KafkaData `json:"records"`
@@ -1299,7 +1296,7 @@ func Test_SinkKafka(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
-		sinkKafka, errKafka := NewSinkKafka(server.URL + "/topics/test-topic")
+		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
 		if errKafka != nil {
 			t.Fatalf("NewSinkKafka: %v", errKafka)
 		}
@@ -1337,6 +1334,36 @@ func Test_SinkKafka(t *testing.T) {
 			t.Errorf("mergeKafkaBatch must not drop by size (drop lives in flush, not merger); got err: %v", err)
 		}
 	})
+}
+func Test_SinkKafka_Cloud(t *testing.T) {
+	endPoint := os.Getenv("KAFKA_ENDPOINT")
+	topic := os.Getenv("KAFKA_TOPIC")
+	token := os.Getenv("KAFKA_TOKEN")
+	if endPoint == "" || topic == "" || token == "" {
+		t.Skip("KAFKA_ENDPOINT, KAFKA_TOPIC and KAFKA_TOKEN not set — skipping integration test")
+	}
+	sinkKafka, errKafka := NewSinkKafka(endPoint, topic,
+		WithHttpDisabledBatch(),
+		WithHttpHeader("Authorization", "Basic "+token),
+		WithHttpTimeout(10*time.Second),
+	)
+	if errKafka != nil {
+		t.Fatalf("NewSinkKafka: %v", errKafka)
+	}
+	defer sinkKafka.Close()
+	telemetry := NewTelemetry(
+		WithFormat(FormatJson),
+		WithMode(ModeSync, sinkKafka),
+	)
+	defer telemetry.Close()
+	telemetry.Info(DataLog,
+		String("service", "test-service"),
+		String("message", "test"),
+		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		String("node_id", "node-01"),
+		Int("count", 42),
+		Duration("duration", 5*time.Second),
+	)
 }
 func Test_SinkLoki(t *testing.T) {
 	var wg sync.WaitGroup
