@@ -291,16 +291,16 @@ func Test_Stats_Isolation(t *testing.T) {
 		t.Errorf("server2 got %d requests, want 1", requests2)
 	}
 }
-func Test_Stats_OTLP_GrafanaCloud(t *testing.T) {
-	endPoint := strings.TrimRight(os.Getenv("GRAFANA_ENDPOINT"), "/")
-	token := os.Getenv("GRAFANA_TOKEN")
+func Test_Stats_OTLP_Cloud(t *testing.T) {
+	endPoint := strings.TrimRight(os.Getenv("OTLP_GRAFANA_ENDPOINT"), "/")
+	token := os.Getenv("OTLP_GRAFANA_TOKEN")
 	apiEndPoint := strings.TrimRight(os.Getenv("GRAFANA_API_ENDPOINT"), "/")
-	apiToken := os.Getenv("GRAFANA_API_TOKEN")
+	apiToken := os.Getenv("OTLP_GRAFANA_API_TOKEN")
 	if endPoint == "" || token == "" {
-		t.Skip("GRAFANA_ENDPOINT or GRAFANA_TOKEN not set — skipping integration test")
+		t.Skip("OTLP_GRAFANA_ENDPOINT or OTLP_GRAFANA_TOKEN not set — skipping integration test")
 	}
 	if apiEndPoint == "" || apiToken == "" {
-		t.Skip("GRAFANA_API_ENDPOINT or GRAFANA_API_TOKEN not set — read-back skipped")
+		t.Skip("OTLP_GRAFANA_API_ENDPOINT or OTLP_GRAFANA_API_TOKEN not set — read-back skipped")
 	}
 	probeClient := &http.Client{Timeout: 2 * time.Second}
 	probe, err := probeClient.Get(endPoint + "/")
@@ -313,7 +313,7 @@ func Test_Stats_OTLP_GrafanaCloud(t *testing.T) {
 		t.Skip("gateway geo-restricted — skipping whole test")
 	}
 	sta := NewStats()
-	sinksOTLP, errOTLP := NewSinksOTLP(endPoint,
+	sinksOTLP, errOTLP := NewSinkOTLP(endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
 		WithHttpStats(sta),
 		WithHttpDisabledBatch(),
@@ -322,7 +322,7 @@ func Test_Stats_OTLP_GrafanaCloud(t *testing.T) {
 		t.Fatal(errOTLP)
 	}
 	defer sinksOTLP.Close()
-	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Stats, sinksOTLP.Traces)
+	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, teeSink),
 		WithFormat(FormatJson),
