@@ -103,26 +103,26 @@ token := os.Getenv("OTLP_GRAFANA_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
-sinksOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
+sinkOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
 	ulog.WithHttpHeader("Authorization", "Basic "+token),
 	ulog.WithHttpDisabledBatch(),
 )
 if errOTLP != nil {
 	return
 }
-defer sinksOTLP.Close()
+defer sinkOTLP.Close()
 telemetryLogs := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinksOTLP.Logs),
+	ulog.WithMode(ulog.ModeSync, sinkOTLP.Logs),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetryLogs.Close()
 telemetryMetrics := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinksOTLP.Metrics),
+	ulog.WithMode(ulog.ModeSync, sinkOTLP.Metrics),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetryMetrics.Close()
 telemetryTraces := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinksOTLP.Traces),
+	ulog.WithMode(ulog.ModeSync, sinkOTLP.Traces),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetryTraces.Close()
