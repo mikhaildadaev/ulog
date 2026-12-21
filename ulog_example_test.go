@@ -2572,18 +2572,18 @@ func ExampleNewSinkTempo() {
 	)
 	// Output:
 }
-func ExampleNewSinkWeChat() {
-	webhookURL := os.Getenv("WECHAT_WEBHOOK")
+func ExampleNewSinkWeCom() {
+	webhookURL := os.Getenv("WECOM_WEBHOOK")
 	if webhookURL == "" {
 		return
 	}
-	sinkWechat, errWechat := ulog.NewSinkWeChat(webhookURL)
-	if errWechat != nil {
+	sinkWeCom, errWeCom := ulog.NewSinkWeCom(webhookURL)
+	if errWeCom != nil {
 		return
 	}
-	defer sinkWechat.Close()
+	defer sinkWeCom.Close()
 	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkWechat),
+		ulog.WithMode(ulog.ModeSync, sinkWeCom),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
