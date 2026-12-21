@@ -35,11 +35,12 @@ telemetry.Error(ulog.DataLog,
 Отправляет логи в Apache Kafka через REST Proxy для потоковой обработки.
 ```go
 endPoint := os.Getenv("KAFKA_ENDPOINT")
+topic := os.Getenv("KAFKA_TOPIC")
 token := os.Getenv("KAFKA_TOKEN")
-if endPoint == "" || token == "" {
+if endPoint == "" || topic == "" || token == "" {
 	return
 }
-sinkKafka, errKafka := ulog.NewSinkKafka(endPoint,
+sinkKafka, errKafka := ulog.NewSinkKafka(endPoint, topic,
 	ulog.WithHttpHeader("Authorization", "Basic "+token),
 	ulog.WithHttpDisabledBatch(),
 )
