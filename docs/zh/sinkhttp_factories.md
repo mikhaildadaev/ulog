@@ -95,6 +95,78 @@ telemetry.Error(ulog.DataLog,
 )
 ```
 
+## NewSinkOTLP
+基于同一个基础端点创建三个 OTLP/HTTP（JSON）sink——日志（Loki）、指标（Prometheus）和链路追踪（Tempo）。
+```go
+endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
+token := os.Getenv("OTLP_GRAFANA_TOKEN")
+if endPoint == "" || token == "" {
+	return
+}
+sinksOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
+	ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpDisabledBatch(),
+)
+if errOTLP != nil {
+	return
+}
+defer sinksOTLP.Close()
+telemetryLogs := ulog.NewTelemetry(
+	ulog.WithMode(ulog.ModeSync, sinksOTLP.Logs),
+	ulog.WithFormat(ulog.FormatJson),
+)
+defer telemetryLogs.Close()
+telemetryMetrics := ulog.NewTelemetry(
+	ulog.WithMode(ulog.ModeSync, sinksOTLP.Metrics),
+	ulog.WithFormat(ulog.FormatJson),
+)
+defer telemetryMetrics.Close()
+telemetryTraces := ulog.NewTelemetry(
+	ulog.WithMode(ulog.ModeSync, sinksOTLP.Traces),
+	ulog.WithFormat(ulog.FormatJson),
+)
+defer telemetryTraces.Close()
+telemetryLogs.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("service", "test-service"),
+	ulog.String("namespace", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+telemetryMetrics.Error(ulog.DataMetric,
+	ulog.String("environment", "production"),
+	ulog.String("service", "test-service"),
+	ulog.String("namespace", "payments"),
+	ulog.String("name", "http_requests_total"),
+	ulog.String("type", "counter"),
+	ulog.Float64("value", 42.0),
+	ulog.String("method", "GET"),
+	ulog.String("path", "/api/users"),
+)
+telemetryTraces.Error(ulog.DataTrace,
+	ulog.String("environment", "production"),
+	ulog.String("service", "test-service"),
+	ulog.String("namespace", "payments"),
+	ulog.String("name", "test"),
+	ulog.Kind(ulog.KindServer),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+	ulog.Duration("duration", 150*time.Millisecond),
+	ulog.Time("start_time", time.Now().Add(-5*time.Second)),
+	ulog.String("status", "OK"),
+	ulog.String("status_message", "everything is fine"),
+	ulog.Strings("links", []string{
+		"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+	}),
+	ulog.String("http.method", "GET"),
+	ulog.String("http.url", "/api/users"),
+	ulog.Int("http.status_code", 200),
+)
+```
+
 ## NewSinkPrometheus
 以 Exposition 格式将指标发送到 Prometheus。
 ```go
@@ -267,77 +339,5 @@ defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("message", "test"),
-)
-```
-
-## NewSinkOTLP
-基于同一个基础端点创建三个 OTLP/HTTP（JSON）sink——日志（Loki）、指标（Prometheus）和链路追踪（Tempo）。
-```go
-endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
-token := os.Getenv("OTLP_GRAFANA_TOKEN")
-if endPoint == "" || token == "" {
-	return
-}
-sinksOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
-	ulog.WithHttpHeader("Authorization", "Basic "+token),
-	ulog.WithHttpDisabledBatch(),
-)
-if errOTLP != nil {
-	return
-}
-defer sinksOTLP.Close()
-telemetryLogs := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinksOTLP.Logs),
-	ulog.WithFormat(ulog.FormatJson),
-)
-defer telemetryLogs.Close()
-telemetryMetrics := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinksOTLP.Metrics),
-	ulog.WithFormat(ulog.FormatJson),
-)
-defer telemetryMetrics.Close()
-telemetryTraces := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinksOTLP.Traces),
-	ulog.WithFormat(ulog.FormatJson),
-)
-defer telemetryTraces.Close()
-telemetryLogs.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
-	ulog.String("namespace", "payments"),
-	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-)
-telemetryMetrics.Error(ulog.DataMetric,
-	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
-	ulog.String("namespace", "payments"),
-	ulog.String("name", "http_requests_total"),
-	ulog.String("type", "counter"),
-	ulog.Float64("value", 42.0),
-	ulog.String("method", "GET"),
-	ulog.String("path", "/api/users"),
-)
-telemetryTraces.Error(ulog.DataTrace,
-	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
-	ulog.String("namespace", "payments"),
-	ulog.String("name", "test"),
-	ulog.Kind(ulog.KindServer),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
-	ulog.Duration("duration", 150*time.Millisecond),
-	ulog.Time("start_time", time.Now().Add(-5*time.Second)),
-	ulog.String("status", "OK"),
-	ulog.String("status_message", "everything is fine"),
-	ulog.Strings("links", []string{
-		"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-	}),
-	ulog.String("http.method", "GET"),
-	ulog.String("http.url", "/api/users"),
-	ulog.Int("http.status_code", 200),
 )
 ```
