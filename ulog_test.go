@@ -1490,6 +1490,272 @@ func Test_SinkLoki_Cloud(t *testing.T) {
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 }
+func Test_SinkOTLP(t *testing.T) {
+	var mu sync.Mutex
+	payloads := make(map[string][][]byte)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("failed to read body: %v", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		mu.Lock()
+		payloads[r.URL.Path] = append(payloads[r.URL.Path], body)
+		mu.Unlock()
+		//t.Logf("=== OTLP Payload (path: %s, content-type: %s) ===\n%s", r.URL.Path, r.Header.Get("Content-Type"), string(body))
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinksOTLP, errOTLP := NewSinkOTLP(server.URL,
+		WithHttpDisabledBatch(),
+	)
+	if errOTLP != nil {
+		t.Fatalf("NewSinkOTLP: %v", errOTLP)
+	}
+	defer sinksOTLP.Close()
+	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
+	telemetry := NewTelemetry(
+		WithMode(ModeSync, teeSink),
+		WithFormat(FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(DataLog,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("message", "test"),
+		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	telemetry.Error(DataMetric,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("name", "http_requests_total"),
+		String("type", "counter"),
+		Float64("value", 42.0),
+		String("method", "GET"),
+		String("path", "/api/users"),
+	)
+	telemetry.Error(DataMetric,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("name", "cpu_usage"),
+		String("type", "gauge"),
+		Float64("value", 0.75),
+		String("method", "GET"),
+		String("path", "/api/users"),
+	)
+	telemetry.Error(DataMetric,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("name", "http_request_duration_seconds"),
+		String("type", "histogram"),
+		Int64("count", 150),
+		Float64("sum", 12.5),
+		Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
+		Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
+		String("method", "GET"),
+		String("path", "/api/users"),
+	)
+	telemetry.Error(DataTrace,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("name", "test"),
+		Kind(KindServer),
+		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		Duration("duration", 150*time.Millisecond),
+		Time("start_time", time.Now().Add(-5*time.Second)),
+		String("status", "OK"),
+		String("status_message", "everything is fine"),
+		Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		String("http.method", "GET"),
+		String("http.url", "/api/users"),
+		Int("http.status_code", 200),
+	)
+	mu.Lock()
+	defer mu.Unlock()
+	for _, path := range []string{"/logs", "/metrics", "/traces"} {
+		if _, ok := payloads[path]; !ok {
+			t.Errorf("no payload received on %s", path)
+		}
+	}
+	if raw, ok := payloads["/logs"]; ok {
+		var loki LokiData
+		if err := json.Unmarshal(raw[0], &loki); err != nil {
+			t.Fatalf("invalid Loki JSON: %v", err)
+		}
+		lr := loki.ResourceLogs[0].ScopeLogs[0].LogRecords[0]
+		if lr.TraceID != "5b8efff798038103d269b633813fc700" {
+			t.Errorf("Loki traceId: got %q, want hex", lr.TraceID)
+		}
+		if lr.SpanID != "eee19b7ec3c1b100" {
+			t.Errorf("Loki spanId: got %q, want hex", lr.SpanID)
+		}
+		if lr.Flags != 1 {
+			t.Errorf("Loki flags: got %d, want 1", lr.Flags)
+		}
+	}
+	if raws, ok := payloads["/metrics"]; ok {
+		if len(raws) != 3 {
+			t.Fatalf("expected 3 metric payloads, got %d", len(raws))
+		}
+		for i, raw := range raws {
+			var prom PrometheusData
+			if err := json.Unmarshal(raw, &prom); err != nil {
+				t.Fatalf("invalid Prometheus JSON #%d: %v", i, err)
+			}
+			m := prom.ResourceStats[0].ScopeStats[0].Stats[0]
+			switch m.Name {
+			case "http_requests_total":
+				if m.Sum == nil || !m.Sum.IsMonotonic {
+					t.Errorf("counter: expected monotonic sum")
+				}
+				if dp := m.Sum.DataPoints[0]; dp.AsDouble != 42.0 {
+					t.Errorf("counter value: got %f, want 42", dp.AsDouble)
+				}
+			case "cpu_usage":
+				if m.Gauge == nil {
+					t.Errorf("gauge: expected Gauge, got nil")
+				}
+				if m.Sum != nil || m.Histogram != nil {
+					t.Errorf("gauge: should not have Sum or Histogram")
+				}
+				if dp := m.Gauge.DataPoints[0]; dp.AsDouble != 0.75 {
+					t.Errorf("gauge value: got %f, want 0.75", dp.AsDouble)
+				}
+			case "http_request_duration_seconds":
+				if m.Histogram == nil {
+					t.Errorf("histogram: expected Histogram, got nil")
+				}
+				if m.Histogram.AggregationTemporality != 2 {
+					t.Errorf("histogram temporality: got %d, want 2", m.Histogram.AggregationTemporality)
+				}
+				dp := m.Histogram.DataPoints[0]
+				if dp.Count != "150" {
+					t.Errorf("histogram count: got %q, want %q", dp.Count, "150")
+				}
+				if dp.Sum == nil || *dp.Sum != 12.5 {
+					t.Errorf("histogram sum: got %v, want 12.5", dp.Sum)
+				}
+				wantBuckets := []string{"10", "40", "70", "30", "0"}
+				if len(dp.BucketCounts) != len(wantBuckets) {
+					t.Fatalf("histogram bucketCounts: got %d, want %d", len(dp.BucketCounts), len(wantBuckets))
+				}
+				for j, want := range wantBuckets {
+					if dp.BucketCounts[j] != want {
+						t.Errorf("histogram bucketCounts[%d]: got %q, want %q", j, dp.BucketCounts[j], want)
+					}
+				}
+				if len(dp.ExplicitBounds) != 4 {
+					t.Errorf("histogram explicitBounds: got %d, want 4", len(dp.ExplicitBounds))
+				}
+			default:
+				t.Errorf("unexpected metric name: %q", m.Name)
+			}
+		}
+	}
+	if raw, ok := payloads["/traces"]; ok {
+		var tempo TempoData
+		if err := json.Unmarshal(raw[0], &tempo); err != nil {
+			t.Fatalf("invalid Tempo JSON: %v", err)
+		}
+		span := tempo.ResourceSpans[0].ScopeSpans[0].Spans[0]
+		if span.TraceID != "5b8efff798038103d269b633813fc700" {
+			t.Errorf("Tempo traceId: got %q, want hex", span.TraceID)
+		}
+		if span.SpanID != "eee19b7ec3c1b100" {
+			t.Errorf("Tempo spanId: got %q, want hex", span.SpanID)
+		}
+		if span.ParentSpanID != "aaa19b7ec3c1b100" {
+			t.Errorf("Tempo parentSpanId: got %q, want hex", span.ParentSpanID)
+		}
+		if span.Kind != TypeKind(2) {
+			t.Errorf("Tempo kind: got %d, want 2 (SERVER)", span.Kind)
+		}
+		if span.Status.Code != StatusOK {
+			t.Errorf("Tempo status.code: got %d, want %d (OK)", span.Status.Code, StatusOK)
+		}
+		if len(span.Links) != 1 {
+			t.Fatalf("Tempo links: got %d, want 1", len(span.Links))
+		}
+		if span.Links[0].TraceID != "5b8efff798038103d269b633813fc701" {
+			t.Errorf("Tempo link traceId: got %q, want hex", span.Links[0].TraceID)
+		}
+		if span.Links[0].SpanID != "eee19b7ec3c1b101" {
+			t.Errorf("Tempo link spanId: got %q, want hex", span.Links[0].SpanID)
+		}
+	}
+}
+func Test_SinkOTLP_Cloud(t *testing.T) {
+	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
+	token := os.Getenv("OTLP_GRAFANA_TOKEN")
+	if endPoint == "" || token == "" {
+		t.Skip("OTLP_GRAFANA_ENDPOINT or OTLP_GRAFANA_TOKEN not set — skipping integration test")
+	}
+	sinksOTLP, errOTLP := NewSinkOTLP(endPoint,
+		WithHttpHeader("Authorization", "Basic "+token),
+		WithHttpDisabledBatch(),
+	)
+	if errOTLP != nil {
+		t.Fatalf("NewSinkOTLP: %v", errOTLP)
+	}
+	defer sinksOTLP.Close()
+	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
+	telemetry := NewTelemetry(
+		WithMode(ModeSync, teeSink),
+		WithFormat(FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(DataLog,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("message", "test"),
+		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	telemetry.Error(DataMetric,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("name", "http_requests_total"),
+		String("type", "counter"),
+		Float64("value", 42.0),
+		String("method", "GET"),
+		String("path", "/api/users"),
+	)
+	telemetry.Error(DataTrace,
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("name", "test"),
+		Kind(KindServer),
+		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		Duration("duration", 150*time.Millisecond),
+		Time("start_time", time.Now().Add(-5*time.Second)),
+		String("status", "OK"),
+		String("status_message", "everything is fine"),
+		Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		String("http.method", "GET"),
+		String("http.url", "/api/users"),
+		Int("http.status_code", 200),
+	)
+}
 func Test_SinkPrometheus(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -2227,272 +2493,6 @@ func Test_SinkWeСhat(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 	sinkWechat.Close()
-}
-func Test_SinkOTLP(t *testing.T) {
-	var mu sync.Mutex
-	payloads := make(map[string][][]byte)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Errorf("failed to read body: %v", err)
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-		mu.Lock()
-		payloads[r.URL.Path] = append(payloads[r.URL.Path], body)
-		mu.Unlock()
-		//t.Logf("=== OTLP Payload (path: %s, content-type: %s) ===\n%s", r.URL.Path, r.Header.Get("Content-Type"), string(body))
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinksOTLP, errOTLP := NewSinkOTLP(server.URL,
-		WithHttpDisabledBatch(),
-	)
-	if errOTLP != nil {
-		t.Fatalf("NewSinkOTLP: %v", errOTLP)
-	}
-	defer sinksOTLP.Close()
-	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, teeSink),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("message", "test"),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	)
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "http_requests_total"),
-		String("type", "counter"),
-		Float64("value", 42.0),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "cpu_usage"),
-		String("type", "gauge"),
-		Float64("value", 0.75),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "http_request_duration_seconds"),
-		String("type", "histogram"),
-		Int64("count", 150),
-		Float64("sum", 12.5),
-		Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
-		Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	telemetry.Error(DataTrace,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "test"),
-		Kind(KindServer),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Duration("duration", 150*time.Millisecond),
-		Time("start_time", time.Now().Add(-5*time.Second)),
-		String("status", "OK"),
-		String("status_message", "everything is fine"),
-		Strings("links", []string{
-			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-		}),
-		String("http.method", "GET"),
-		String("http.url", "/api/users"),
-		Int("http.status_code", 200),
-	)
-	mu.Lock()
-	defer mu.Unlock()
-	for _, path := range []string{"/logs", "/metrics", "/traces"} {
-		if _, ok := payloads[path]; !ok {
-			t.Errorf("no payload received on %s", path)
-		}
-	}
-	if raw, ok := payloads["/logs"]; ok {
-		var loki LokiData
-		if err := json.Unmarshal(raw[0], &loki); err != nil {
-			t.Fatalf("invalid Loki JSON: %v", err)
-		}
-		lr := loki.ResourceLogs[0].ScopeLogs[0].LogRecords[0]
-		if lr.TraceID != "5b8efff798038103d269b633813fc700" {
-			t.Errorf("Loki traceId: got %q, want hex", lr.TraceID)
-		}
-		if lr.SpanID != "eee19b7ec3c1b100" {
-			t.Errorf("Loki spanId: got %q, want hex", lr.SpanID)
-		}
-		if lr.Flags != 1 {
-			t.Errorf("Loki flags: got %d, want 1", lr.Flags)
-		}
-	}
-	if raws, ok := payloads["/metrics"]; ok {
-		if len(raws) != 3 {
-			t.Fatalf("expected 3 metric payloads, got %d", len(raws))
-		}
-		for i, raw := range raws {
-			var prom PrometheusData
-			if err := json.Unmarshal(raw, &prom); err != nil {
-				t.Fatalf("invalid Prometheus JSON #%d: %v", i, err)
-			}
-			m := prom.ResourceStats[0].ScopeStats[0].Stats[0]
-			switch m.Name {
-			case "http_requests_total":
-				if m.Sum == nil || !m.Sum.IsMonotonic {
-					t.Errorf("counter: expected monotonic sum")
-				}
-				if dp := m.Sum.DataPoints[0]; dp.AsDouble != 42.0 {
-					t.Errorf("counter value: got %f, want 42", dp.AsDouble)
-				}
-			case "cpu_usage":
-				if m.Gauge == nil {
-					t.Errorf("gauge: expected Gauge, got nil")
-				}
-				if m.Sum != nil || m.Histogram != nil {
-					t.Errorf("gauge: should not have Sum or Histogram")
-				}
-				if dp := m.Gauge.DataPoints[0]; dp.AsDouble != 0.75 {
-					t.Errorf("gauge value: got %f, want 0.75", dp.AsDouble)
-				}
-			case "http_request_duration_seconds":
-				if m.Histogram == nil {
-					t.Errorf("histogram: expected Histogram, got nil")
-				}
-				if m.Histogram.AggregationTemporality != 2 {
-					t.Errorf("histogram temporality: got %d, want 2", m.Histogram.AggregationTemporality)
-				}
-				dp := m.Histogram.DataPoints[0]
-				if dp.Count != "150" {
-					t.Errorf("histogram count: got %q, want %q", dp.Count, "150")
-				}
-				if dp.Sum == nil || *dp.Sum != 12.5 {
-					t.Errorf("histogram sum: got %v, want 12.5", dp.Sum)
-				}
-				wantBuckets := []string{"10", "40", "70", "30", "0"}
-				if len(dp.BucketCounts) != len(wantBuckets) {
-					t.Fatalf("histogram bucketCounts: got %d, want %d", len(dp.BucketCounts), len(wantBuckets))
-				}
-				for j, want := range wantBuckets {
-					if dp.BucketCounts[j] != want {
-						t.Errorf("histogram bucketCounts[%d]: got %q, want %q", j, dp.BucketCounts[j], want)
-					}
-				}
-				if len(dp.ExplicitBounds) != 4 {
-					t.Errorf("histogram explicitBounds: got %d, want 4", len(dp.ExplicitBounds))
-				}
-			default:
-				t.Errorf("unexpected metric name: %q", m.Name)
-			}
-		}
-	}
-	if raw, ok := payloads["/traces"]; ok {
-		var tempo TempoData
-		if err := json.Unmarshal(raw[0], &tempo); err != nil {
-			t.Fatalf("invalid Tempo JSON: %v", err)
-		}
-		span := tempo.ResourceSpans[0].ScopeSpans[0].Spans[0]
-		if span.TraceID != "5b8efff798038103d269b633813fc700" {
-			t.Errorf("Tempo traceId: got %q, want hex", span.TraceID)
-		}
-		if span.SpanID != "eee19b7ec3c1b100" {
-			t.Errorf("Tempo spanId: got %q, want hex", span.SpanID)
-		}
-		if span.ParentSpanID != "aaa19b7ec3c1b100" {
-			t.Errorf("Tempo parentSpanId: got %q, want hex", span.ParentSpanID)
-		}
-		if span.Kind != TypeKind(2) {
-			t.Errorf("Tempo kind: got %d, want 2 (SERVER)", span.Kind)
-		}
-		if span.Status.Code != StatusOK {
-			t.Errorf("Tempo status.code: got %d, want %d (OK)", span.Status.Code, StatusOK)
-		}
-		if len(span.Links) != 1 {
-			t.Fatalf("Tempo links: got %d, want 1", len(span.Links))
-		}
-		if span.Links[0].TraceID != "5b8efff798038103d269b633813fc701" {
-			t.Errorf("Tempo link traceId: got %q, want hex", span.Links[0].TraceID)
-		}
-		if span.Links[0].SpanID != "eee19b7ec3c1b101" {
-			t.Errorf("Tempo link spanId: got %q, want hex", span.Links[0].SpanID)
-		}
-	}
-}
-func Test_SinkOTLP_Cloud(t *testing.T) {
-	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
-	token := os.Getenv("OTLP_GRAFANA_TOKEN")
-	if endPoint == "" || token == "" {
-		t.Skip("OTLP_GRAFANA_ENDPOINT or OTLP_GRAFANA_TOKEN not set — skipping integration test")
-	}
-	sinksOTLP, errOTLP := NewSinkOTLP(endPoint,
-		WithHttpHeader("Authorization", "Basic "+token),
-		WithHttpDisabledBatch(),
-	)
-	if errOTLP != nil {
-		t.Fatalf("NewSinkOTLP: %v", errOTLP)
-	}
-	defer sinksOTLP.Close()
-	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, teeSink),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("message", "test"),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	)
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "http_requests_total"),
-		String("type", "counter"),
-		Float64("value", 42.0),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	telemetry.Error(DataTrace,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "test"),
-		Kind(KindServer),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Duration("duration", 150*time.Millisecond),
-		Time("start_time", time.Now().Add(-5*time.Second)),
-		String("status", "OK"),
-		String("status_message", "everything is fine"),
-		Strings("links", []string{
-			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-		}),
-		String("http.method", "GET"),
-		String("http.url", "/api/users"),
-		Int("http.status_code", 200),
-	)
 }
 func Test_SinkFile(t *testing.T) {
 	tmpDir := t.TempDir()
