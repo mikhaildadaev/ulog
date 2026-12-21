@@ -186,7 +186,7 @@ type OTLPScope struct {
 	Name    string `json:"name"`
 	Version string `json:"version,omitempty"`
 }
-type SinksOTLP struct {
+type SinkOTLP struct {
 	Logs    *SinkLoki
 	Metrics *SinkPrometheus
 	Traces  *SinkTempo
@@ -289,7 +289,7 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
-func NewSinkOTLP(endPoint string, params ...httpParams) (*SinksOTLP, error) {
+func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
 	baseEndPoint := strings.TrimRight(endPoint, "/")
 	sinkLoki, errLoki := NewSinkLoki(baseEndPoint+"/logs", params...)
 	if errLoki != nil {
@@ -306,7 +306,7 @@ func NewSinkOTLP(endPoint string, params ...httpParams) (*SinksOTLP, error) {
 		_ = sinkPrometheus.Close()
 		return nil, fmt.Errorf("ulog: otlp traces sink: %w", errTempo)
 	}
-	return &SinksOTLP{
+	return &SinkOTLP{
 		Logs:    sinkLoki,
 		Metrics: sinkPrometheus,
 		Traces:  sinkTempo,
@@ -519,15 +519,15 @@ func NewSinkWeCom(webhookURL string, params ...httpParams) (*SinkWeCom, error) {
 }
 
 // Public methods
-func (sinksOTLP SinksOTLP) Close() {
-	if sinksOTLP.Logs != nil {
-		sinksOTLP.Logs.Close()
+func (sinkOTLP SinkOTLP) Close() {
+	if sinkOTLP.Logs != nil {
+		sinkOTLP.Logs.Close()
 	}
-	if sinksOTLP.Metrics != nil {
-		sinksOTLP.Metrics.Close()
+	if sinkOTLP.Metrics != nil {
+		sinkOTLP.Metrics.Close()
 	}
-	if sinksOTLP.Traces != nil {
-		sinksOTLP.Traces.Close()
+	if sinkOTLP.Traces != nil {
+		sinkOTLP.Traces.Close()
 	}
 }
 
