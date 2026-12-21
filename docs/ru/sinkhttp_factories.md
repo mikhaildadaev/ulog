@@ -5,7 +5,7 @@ outline: deep
 # API / SinkHTTP / Фабрики
 
 ::: info **Информация**
-На этой странице описаны готовые к использованию фабрики для `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeChat`. Каждая фабрика — это предварительно настроенный `SinkHttp` с правильным форматером, заголовками и фильтрами. Отдельно доступна фабрика NewSinksOTLP: она создаёт комплект из трёх sink’ов (`Logs`, `Metrics`, `Traces`) для отправки данных в OTLP JSON формате по протоколу OTLP/HTTP в совместимый бэкенд.
+На этой странице описаны готовые к использованию фабрики для `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeChat`. Каждая фабрика — это предварительно настроенный `SinkHttp` с правильным форматером, заголовками и фильтрами. Отдельно доступна фабрика NewSinkOTLP: она создаёт комплект из трёх sink’ов (`Logs`, `Metrics`, `Traces`) для отправки данных в OTLP JSON формате по протоколу OTLP/HTTP в совместимый бэкенд.
 :::
 
 ## NewSinkDiscord
@@ -270,7 +270,7 @@ telemetry.Error(ulog.DataLog,
 )
 ```
 
-## NewSinksOTLP
+## NewSinkOTLP
 Создаёт набор из трёх OTLP/HTTP (JSON) sink'ов — логи (Loki), метрики (Prometheus) и трейсы (Tempo) — из одного базового эндпоинта.
 ```go
 endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
@@ -278,7 +278,7 @@ token := os.Getenv("OTLP_GRAFANA_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
-sinksOTLP, errOTLP := ulog.NewSinksOTLP(endPoint,
+sinksOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
 	ulog.WithHttpHeader("Authorization", "Basic "+token),
 	ulog.WithHttpDisabledBatch(),
 )

@@ -5,7 +5,7 @@ outline: deep
 # API / SinkHTTP / 工厂
 
 ::: info **关于**
-本页记录了 `Discord`、`Kafka`、`Loki`、`Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeChat` 工厂。每个工厂都是一个预配置的 `SinkHttp`，具有正确的格式化器、请求头和过滤器。另提供工厂函数 NewSinksOTLP：它会创建一组三个 sink（`Logs`、`Metrics`、`Traces`），以 OTLP JSON 格式通过 OTLP/HTTP 协议向兼容的后端发送数据。
+本页记录了 `Discord`、`Kafka`、`Loki`、`Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeChat` 工厂。每个工厂都是一个预配置的 `SinkHttp`，具有正确的格式化器、请求头和过滤器。另提供工厂函数 NewSinkOTLP：它会创建一组三个 sink（`Logs`、`Metrics`、`Traces`），以 OTLP JSON 格式通过 OTLP/HTTP 协议向兼容的后端发送数据。
 :::
 
 ## NewSinkDiscord
@@ -270,7 +270,7 @@ telemetry.Error(ulog.DataLog,
 )
 ```
 
-## NewSinksOTLP
+## NewSinkOTLP
 基于同一个基础端点创建三个 OTLP/HTTP（JSON）sink——日志（Loki）、指标（Prometheus）和链路追踪（Tempo）。
 ```go
 endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
@@ -278,7 +278,7 @@ token := os.Getenv("OTLP_GRAFANA_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
-sinksOTLP, errOTLP := ulog.NewSinksOTLP(endPoint,
+sinksOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
 	ulog.WithHttpHeader("Authorization", "Basic "+token),
 	ulog.WithHttpDisabledBatch(),
 )
