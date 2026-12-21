@@ -289,6 +289,29 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
+func NewSinkOTLP(endPoint string, params ...httpParams) (*SinksOTLP, error) {
+	baseEndPoint := strings.TrimRight(endPoint, "/")
+	sinkLoki, errLoki := NewSinkLoki(baseEndPoint+"/logs", params...)
+	if errLoki != nil {
+		return nil, fmt.Errorf("ulog: otlp logs sink: %w", errLoki)
+	}
+	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseEndPoint+"/metrics", params...)
+	if errPrometheus != nil {
+		_ = sinkLoki.Close()
+		return nil, fmt.Errorf("ulog: otlp metrics sink: %w", errPrometheus)
+	}
+	sinkTempo, errTempo := NewSinkTempo(baseEndPoint+"/traces", params...)
+	if errTempo != nil {
+		_ = sinkLoki.Close()
+		_ = sinkPrometheus.Close()
+		return nil, fmt.Errorf("ulog: otlp traces sink: %w", errTempo)
+	}
+	return &SinksOTLP{
+		Logs:    sinkLoki,
+		Metrics: sinkPrometheus,
+		Traces:  sinkTempo,
+	}, nil
+}
 func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, error) {
 	return NewSinkHttp(endPoint, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
@@ -493,29 +516,6 @@ func NewSinkWeChat(webhookURL string, params ...httpParams) (*SinkWechat, error)
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
 	}, params...)...)
-}
-func NewSinkOTLP(endPoint string, params ...httpParams) (*SinksOTLP, error) {
-	baseEndPoint := strings.TrimRight(endPoint, "/")
-	sinkLoki, errLoki := NewSinkLoki(baseEndPoint+"/logs", params...)
-	if errLoki != nil {
-		return nil, fmt.Errorf("ulog: otlp logs sink: %w", errLoki)
-	}
-	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseEndPoint+"/metrics", params...)
-	if errPrometheus != nil {
-		_ = sinkLoki.Close()
-		return nil, fmt.Errorf("ulog: otlp metrics sink: %w", errPrometheus)
-	}
-	sinkTempo, errTempo := NewSinkTempo(baseEndPoint+"/traces", params...)
-	if errTempo != nil {
-		_ = sinkLoki.Close()
-		_ = sinkPrometheus.Close()
-		return nil, fmt.Errorf("ulog: otlp traces sink: %w", errTempo)
-	}
-	return &SinksOTLP{
-		Logs:    sinkLoki,
-		Metrics: sinkPrometheus,
-		Traces:  sinkTempo,
-	}, nil
 }
 
 // Public methods
