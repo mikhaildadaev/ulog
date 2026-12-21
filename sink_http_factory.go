@@ -187,9 +187,9 @@ type OTLPScope struct {
 	Version string `json:"version,omitempty"`
 }
 type SinksOTLP struct {
-	Logs   *SinkLoki
-	Stats  *SinkPrometheus
-	Traces *SinkTempo
+	Logs    *SinkLoki
+	Metrics *SinkPrometheus
+	Traces  *SinkTempo
 }
 
 // Public constructors
@@ -494,7 +494,7 @@ func NewSinkWeChat(webhookURL string, params ...httpParams) (*SinkWechat, error)
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinksOTLP(endPoint string, params ...httpParams) (*SinksOTLP, error) {
+func NewSinkOTLP(endPoint string, params ...httpParams) (*SinksOTLP, error) {
 	baseEndPoint := strings.TrimRight(endPoint, "/")
 	sinkLoki, errLoki := NewSinkLoki(baseEndPoint+"/logs", params...)
 	if errLoki != nil {
@@ -512,9 +512,9 @@ func NewSinksOTLP(endPoint string, params ...httpParams) (*SinksOTLP, error) {
 		return nil, fmt.Errorf("ulog: otlp traces sink: %w", errTempo)
 	}
 	return &SinksOTLP{
-		Logs:   sinkLoki,
-		Stats:  sinkPrometheus,
-		Traces: sinkTempo,
+		Logs:    sinkLoki,
+		Metrics: sinkPrometheus,
+		Traces:  sinkTempo,
 	}, nil
 }
 
@@ -523,8 +523,8 @@ func (sinksOTLP SinksOTLP) Close() {
 	if sinksOTLP.Logs != nil {
 		sinksOTLP.Logs.Close()
 	}
-	if sinksOTLP.Stats != nil {
-		sinksOTLP.Stats.Close()
+	if sinksOTLP.Metrics != nil {
+		sinksOTLP.Metrics.Close()
 	}
 	if sinksOTLP.Traces != nil {
 		sinksOTLP.Traces.Close()
