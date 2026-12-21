@@ -163,11 +163,11 @@ type TempoStatus struct {
 	Message string     `json:"message,omitempty"`
 }
 type SinkTempo = SinkHttp
-type WechatData struct {
+type WeComData struct {
 	Content string `json:"content"`
 	MsgType string `json:"msgtype"`
 }
-type SinkWechat = SinkHttp
+type SinkWeCom = SinkHttp
 type OTLPAnyValue struct {
 	ArrayValue  []OTLPAnyValue `json:"arrayValue,omitempty"`
 	BoolValue   *bool          `json:"boolValue,omitempty"`
@@ -497,7 +497,7 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 		WithHttpHeader("Content-Type", "application/json"),
 	}, params...)...)
 }
-func NewSinkWeChat(webhookURL string, params ...httpParams) (*SinkWechat, error) {
+func NewSinkWeCom(webhookURL string, params ...httpParams) (*SinkWeCom, error) {
 	return NewSinkHttp(webhookURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
@@ -507,7 +507,7 @@ func NewSinkWeChat(webhookURL string, params ...httpParams) (*SinkWechat, error)
 			if err != nil {
 				return nil, fmt.Errorf("invalid alert data: %w", err)
 			}
-			wechatData := WechatData{
+			wechatData := WeComData{
 				Content: data,
 				MsgType: "markdown",
 			}
