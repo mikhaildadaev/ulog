@@ -313,7 +313,7 @@ func Test_Stats_OTLP_Cloud(t *testing.T) {
 		t.Skip("gateway geo-restricted — skipping whole test")
 	}
 	sta := NewStats()
-	sinksOTLP, errOTLP := NewSinkOTLP(endPoint,
+	sinkOTLP, errOTLP := NewSinkOTLP(endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
 		WithHttpStats(sta),
 		WithHttpDisabledBatch(),
@@ -321,8 +321,8 @@ func Test_Stats_OTLP_Cloud(t *testing.T) {
 	if errOTLP != nil {
 		t.Fatal(errOTLP)
 	}
-	defer sinksOTLP.Close()
-	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
+	defer sinkOTLP.Close()
+	teeSink := NewTeeSink(sinkOTLP.Logs, sinkOTLP.Metrics, sinkOTLP.Traces)
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, teeSink),
 		WithFormat(FormatJson),

@@ -1507,14 +1507,14 @@ func Test_SinkOTLP(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinksOTLP, errOTLP := NewSinkOTLP(server.URL,
+	sinkOTLP, errOTLP := NewSinkOTLP(server.URL,
 		WithHttpDisabledBatch(),
 	)
 	if errOTLP != nil {
 		t.Fatalf("NewSinkOTLP: %v", errOTLP)
 	}
-	defer sinksOTLP.Close()
-	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
+	defer sinkOTLP.Close()
+	teeSink := NewTeeSink(sinkOTLP.Logs, sinkOTLP.Metrics, sinkOTLP.Traces)
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, teeSink),
 		WithFormat(FormatJson),
@@ -1702,15 +1702,15 @@ func Test_SinkOTLP_Cloud(t *testing.T) {
 	if endPoint == "" || token == "" {
 		t.Skip("OTLP_GRAFANA_ENDPOINT or OTLP_GRAFANA_TOKEN not set — skipping integration test")
 	}
-	sinksOTLP, errOTLP := NewSinkOTLP(endPoint,
+	sinkOTLP, errOTLP := NewSinkOTLP(endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
 		WithHttpDisabledBatch(),
 	)
 	if errOTLP != nil {
 		t.Fatalf("NewSinkOTLP: %v", errOTLP)
 	}
-	defer sinksOTLP.Close()
-	teeSink := NewTeeSink(sinksOTLP.Logs, sinksOTLP.Metrics, sinksOTLP.Traces)
+	defer sinkOTLP.Close()
+	teeSink := NewTeeSink(sinkOTLP.Logs, sinkOTLP.Metrics, sinkOTLP.Traces)
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, teeSink),
 		WithFormat(FormatJson),
