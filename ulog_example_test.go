@@ -2523,13 +2523,13 @@ func ExampleNewSinkWeChat() {
 	)
 	// Output:
 }
-func ExampleNewSinksOTLP() {
+func ExampleNewSinkOTLP() {
 	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
 	token := os.Getenv("OTLP_GRAFANA_TOKEN")
 	if endPoint == "" || token == "" {
 		return
 	}
-	sinksOTLP, errOTLP := ulog.NewSinksOTLP(endPoint,
+	sinksOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
 		ulog.WithHttpHeader("Authorization", "Basic "+token),
 		ulog.WithHttpDisabledBatch(),
 	)
