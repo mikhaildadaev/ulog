@@ -35,8 +35,32 @@ telemetry.Error(ulog.DataLog,
 Sends logs to Apache Kafka via REST Proxy for stream processing.
 ```go
 endPoint := os.Getenv("KAFKA_ENDPOINT")
-sinkKafka := ulog.NewSinkKafka(endPoint)
+token := os.Getenv("KAFKA_TOKEN")
+if endPoint == "" || token == "" {
+	return
+}
+sinkKafka, errKafka := ulog.NewSinkKafka(endPoint,
+	ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpDisabledBatch(),
+)
+if errKafka != nil {
+	return
+}
 defer sinkKafka.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithMode(ulog.ModeSync, sinkKafka),
+	ulog.WithFormat(ulog.FormatJson),
+)
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("service", "test-service"),
+	ulog.String("namespace", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
 ```
 
 ## NewSinkLoki
@@ -254,25 +278,39 @@ token := os.Getenv("OTLP_GRAFANA_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
-sendMetric := func(fields ...ulog.Field) {
-	sinksOTLP, errOTLP := ulog.NewSinksOTLP(endPoint,
-		ulog.WithHttpHeader("Authorization", "Basic "+token),
-		ulog.WithHttpDisabledBatch(),
-	)
-	if errOTLP != nil {
-		return
-	}
-	defer sinksOTLP.Close()
-	teeSink := ulog.NewTeeSink(sinksOTLP.Logs, sinksOTLP.Stats, sinksOTLP.Traces)
-	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, teeSink),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataMetric, fields...)
+sinksOTLP, errOTLP := ulog.NewSinksOTLP(endPoint,
+	ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpDisabledBatch(),
+)
+if errOTLP != nil {
+	return
 }
-// Counter
-sendMetric(
+defer sinksOTLP.Close()
+telemetryLogs := ulog.NewTelemetry(
+	ulog.WithMode(ulog.ModeSync, sinksOTLP.Logs),
+	ulog.WithFormat(ulog.FormatJson),
+)
+defer telemetryLogs.Close()
+telemetryMetrics := ulog.NewTelemetry(
+	ulog.WithMode(ulog.ModeSync, sinksOTLP.Metrics),
+	ulog.WithFormat(ulog.FormatJson),
+)
+defer telemetryMetrics.Close()
+telemetryTraces := ulog.NewTelemetry(
+	ulog.WithMode(ulog.ModeSync, sinksOTLP.Traces),
+	ulog.WithFormat(ulog.FormatJson),
+)
+defer telemetryTraces.Close()
+telemetryLogs.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("service", "test-service"),
+	ulog.String("namespace", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+telemetryMetrics.Error(ulog.DataMetric,
 	ulog.String("environment", "production"),
 	ulog.String("service", "test-service"),
 	ulog.String("namespace", "payments"),
@@ -282,29 +320,24 @@ sendMetric(
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
 )
-// Gauge
-sendMetric(
+telemetryTraces.Error(ulog.DataTrace,
 	ulog.String("environment", "production"),
 	ulog.String("service", "test-service"),
 	ulog.String("namespace", "payments"),
-	ulog.String("name", "cpu_usage_ratio"),
-	ulog.String("type", "gauge"),
-	ulog.Float64("value", 0.75),
-	ulog.String("method", "GET"),
-	ulog.String("path", "/api/users"),
-)
-// Histogram
-sendMetric(
-	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
-	ulog.String("namespace", "payments"),
-	ulog.String("name", "http_request_duration_seconds"),
-	ulog.String("type", "histogram"),
-	ulog.Int64("count", 150),
-	ulog.Float64("sum", 12.5),
-	ulog.Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
-	ulog.Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
-	ulog.String("method", "GET"),
-	ulog.String("path", "/api/users"),
+	ulog.String("name", "test"),
+	ulog.Kind(ulog.KindServer),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+	ulog.Duration("duration", 150*time.Millisecond),
+	ulog.Time("start_time", time.Now().Add(-5*time.Second)),
+	ulog.String("status", "OK"),
+	ulog.String("status_message", "everything is fine"),
+	ulog.Strings("links", []string{
+		"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+	}),
+	ulog.String("http.method", "GET"),
+	ulog.String("http.url", "/api/users"),
+	ulog.Int("http.status_code", 200),
 )
 ```
