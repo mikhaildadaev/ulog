@@ -2454,7 +2454,7 @@ func Test_SinkTempo_Cloud(t *testing.T) {
 		Int("http.status_code", 200),
 	)
 }
-func Test_SinkWeСhat(t *testing.T) {
+func Test_SinkWeCom(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			t.Errorf("expected POST, got %s", r.Method)
@@ -2462,7 +2462,7 @@ func Test_SinkWeСhat(t *testing.T) {
 		if r.Header.Get("Content-Type") != "application/json" {
 			t.Errorf("expected Content-Type: application/json, got %s", r.Header.Get("Content-Type"))
 		}
-		var data WechatData
+		var data WeComData
 		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
 			t.Errorf("failed to decode JSON: %v", err)
 		}
@@ -2475,14 +2475,14 @@ func Test_SinkWeСhat(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	sinkWechat, errWechat := NewSinkWeChat(server.URL)
-	if errWechat != nil {
-		t.Fatalf("NewSinkWeChat: %v", errWechat)
+	sinkWeCom, errWeCom := NewSinkWeCom(server.URL)
+	if errWeCom != nil {
+		t.Fatalf("NewSinkWeCom: %v", errWeCom)
 	}
 	fields := []Field{
 		String("message", "test"),
 	}
-	_, err := sinkWechat.WriteWithAttributes(
+	_, err := sinkWeCom.WriteWithAttributes(
 		WriteAttributes{
 			typeLevel: LevelError,
 			typeData:  DataLog,
@@ -2492,7 +2492,7 @@ func Test_SinkWeСhat(t *testing.T) {
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
-	sinkWechat.Close()
+	sinkWeCom.Close()
 }
 func Test_SinkFile(t *testing.T) {
 	tmpDir := t.TempDir()
