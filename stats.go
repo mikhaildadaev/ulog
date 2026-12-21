@@ -300,7 +300,7 @@ const batchSizeMinInit int64 = math.MaxInt64
 var defaultStats = NewStats()
 var defaultStatsRegistry = NewStatsRegistry()
 var statsDescriptions = []statsDescription{
-	{"ulog_async_dropped_total", "Total drops due to full async buffer.", "counter", func(stats *Stats) int64 { return stats.asyncDroppedTotal.Load() }},
+	{"ulog_async_dropped_total", "Total drops in async writer (buffer full or writer closed).", "counter", func(stats *Stats) int64 { return stats.asyncDroppedTotal.Load() }},
 	{"ulog_failed_total", "Total send failures.", "counter", func(stats *Stats) int64 { return stats.failedTotal.Load() }},
 	{"ulog_rate_limited_total", "Total rate-limit responses.", "counter", func(stats *Stats) int64 { return stats.rateLimitedTotal.Load() }},
 	{"ulog_retried_total", "Total retries.", "counter", func(stats *Stats) int64 { return stats.retriedTotal.Load() }},
