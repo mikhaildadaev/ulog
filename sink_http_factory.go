@@ -42,8 +42,6 @@ type KafkaData struct {
 	Headers   map[string]string `json:"headers,omitempty"`
 	Key       string            `json:"key,omitempty"`
 	Partition *int32            `json:"partition,omitempty"`
-	Timestamp time.Time         `json:"timestamp"`
-	Topic     string            `json:"topic,omitempty"`
 	Value     json.RawMessage   `json:"value"`
 }
 type SinkKafka = SinkHttp
@@ -194,7 +192,8 @@ type SinkOTLP struct {
 
 // Public constructors
 func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...httpParams) (*SinkDiscord, error) {
-	return NewSinkHttp(webhookURL, append([]httpParams{
+	baseURL := strings.TrimRight(webhookURL, "/")
+	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFilterType(DataLog),
@@ -215,8 +214,9 @@ func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...
 		WithHttpMethod("POST"),
 	}, params...)...)
 }
-func NewSinkKafka(endPoint string, params ...httpParams) (*SinkKafka, error) {
-	return NewSinkHttp(endPoint, append([]httpParams{
+func NewSinkKafka(endPoint, topic string, params ...httpParams) (*SinkKafka, error) {
+	baseURL := strings.TrimRight(endPoint, "/")
+	return NewSinkHttp(baseURL+"/topics/"+topic, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchBytes(800 * 1024),
 		WithHttpBatchMerger(mergeKafkaBatch),
@@ -229,9 +229,8 @@ func NewSinkKafka(endPoint string, params ...httpParams) (*SinkKafka, error) {
 			}
 			records := KafkaBatch{
 				Records: []KafkaData{{
-					Key:       data.key,
-					Timestamp: data.timestamp,
-					Value:     data.value,
+					Key:   data.key,
+					Value: data.value,
 				}},
 			}
 			return json.Marshal(records)
@@ -242,7 +241,8 @@ func NewSinkKafka(endPoint string, params ...httpParams) (*SinkKafka, error) {
 	}, params...)...)
 }
 func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
-	return NewSinkHttp(endPoint, append([]httpParams{
+	baseURL := strings.TrimRight(endPoint, "/")
+	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeLokiBatch),
 		WithHttpFilterLevel(LevelInfo),
@@ -290,17 +290,17 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 	}, params...)...)
 }
 func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
-	baseEndPoint := strings.TrimRight(endPoint, "/")
-	sinkLoki, errLoki := NewSinkLoki(baseEndPoint+"/logs", params...)
+	baseURL := strings.TrimRight(endPoint, "/")
+	sinkLoki, errLoki := NewSinkLoki(baseURL+"/logs", params...)
 	if errLoki != nil {
 		return nil, fmt.Errorf("ulog: otlp logs sink: %w", errLoki)
 	}
-	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseEndPoint+"/metrics", params...)
+	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseURL+"/metrics", params...)
 	if errPrometheus != nil {
 		_ = sinkLoki.Close()
 		return nil, fmt.Errorf("ulog: otlp metrics sink: %w", errPrometheus)
 	}
-	sinkTempo, errTempo := NewSinkTempo(baseEndPoint+"/traces", params...)
+	sinkTempo, errTempo := NewSinkTempo(baseURL+"/traces", params...)
 	if errTempo != nil {
 		_ = sinkLoki.Close()
 		_ = sinkPrometheus.Close()
@@ -313,7 +313,8 @@ func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
 	}, nil
 }
 func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, error) {
-	return NewSinkHttp(endPoint, append([]httpParams{
+	baseURL := strings.TrimRight(endPoint, "/")
+	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergePrometheusBatch),
 		WithHttpFilterType(DataMetric),
@@ -393,7 +394,8 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, 
 	}, params...)...)
 }
 func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) (*SinkSlack, error) {
-	return NewSinkHttp(webhookURL, append([]httpParams{
+	baseURL := strings.TrimRight(webhookURL, "/")
+	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFilterType(DataLog),
@@ -416,7 +418,8 @@ func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, para
 	}, params...)...)
 }
 func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) (*SinkTelegram, error) {
-	return NewSinkHttp(webhookURL, append([]httpParams{
+	baseURL := strings.TrimRight(webhookURL, "/")
+	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFilterType(DataLog),
@@ -437,7 +440,8 @@ func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) (*SinkTele
 	}, params...)...)
 }
 func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
-	return NewSinkHttp(endPoint, append([]httpParams{
+	baseURL := strings.TrimRight(endPoint, "/")
+	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeTempoBatch),
 		WithHttpFilterType(DataTrace),
@@ -498,7 +502,8 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 	}, params...)...)
 }
 func NewSinkWeCom(webhookURL string, params ...httpParams) (*SinkWeCom, error) {
-	return NewSinkHttp(webhookURL, append([]httpParams{
+	baseURL := strings.TrimRight(webhookURL, "/")
+	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFilterType(DataLog),
@@ -561,9 +566,8 @@ type idNormalizer struct {
 	priority  int
 }
 type kafkaData struct {
-	key       string
-	timestamp time.Time
-	value     []byte
+	key   string
+	value []byte
 }
 type lokiData struct {
 	flags   uint32
@@ -820,9 +824,8 @@ func getKafkaData(attributes WriteAttributes, fields []Field) (kafkaData, error)
 		return kafkaData{}, fmt.Errorf("failed to marshal value: %w", err)
 	}
 	return kafkaData{
-		key:       key,
-		timestamp: now,
-		value:     valueJSON,
+		key:   key,
+		value: valueJSON,
 	}, nil
 }
 func getKafkaDataKeyPriority(name string) (int, bool) {
