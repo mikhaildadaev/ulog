@@ -259,6 +259,7 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 			return encodeProtobufLogs(otlp, attributes, data)
 		}),
 		WithHttpHeader("Content-Type", "application/x-protobuf"),
+		WithHttpTimeout(30 * time.Second),
 	}, params...)...)
 }
 func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
@@ -299,6 +300,7 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, 
 			return encodeProtobufMetrics(otlp, data)
 		}),
 		WithHttpHeader("Content-Type", "application/x-protobuf"),
+		WithHttpTimeout(30 * time.Second),
 	}, params...)...)
 }
 func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) (*SinkSlack, error) {
@@ -362,6 +364,7 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 			return encodeProtobufTraces(otlp, data)
 		}),
 		WithHttpHeader("Content-Type", "application/x-protobuf"),
+		WithHttpTimeout(30 * time.Second),
 	}, params...)...)
 }
 func NewSinkWeCom(webhookURL string, params ...httpParams) (*SinkWeCom, error) {
@@ -788,11 +791,11 @@ func encodeProtobufTraces(otlp otlpData, data tempoData) ([]byte, error) {
 	}
 	if data.statusCode != 0 || data.statusMessage != "" {
 		var status []byte
-		if data.statusCode != 0 {
-			status = protobufAppend(status, 2, int64(data.statusCode)) // code (enum)
-		}
 		if data.statusMessage != "" {
-			status = protobufAppend(status, 3, data.statusMessage) // message (string)
+			status = protobufAppend(status, 2, data.statusMessage) // message — поле 2 (string)
+		}
+		if data.statusCode != 0 {
+			status = protobufAppend(status, 3, int64(data.statusCode)) // code — поле 3 (varint)
 		}
 		span = protobufAppend(span, 15, status) // status (bytes)
 	}
