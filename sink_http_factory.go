@@ -688,7 +688,7 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 		}
 		var sum []byte
 		sum = protobufAppend(sum, 1, dp)       // data_points
-		sum = protobufAppend(sum, 2, int64(1)) // aggregation_temporality: CUMULATIVE
+		sum = protobufAppend(sum, 2, int64(2)) // aggregation_temporality: CUMULATIVE
 		sum = protobufAppend(sum, 3, true)     // is_monotonic
 		metric = protobufAppend(metric, 7, sum)
 	case "gauge":
@@ -707,18 +707,26 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 		point = protobufAppend(point, 3, nowNano)                     // time_unix_nano
 		point = protobufAppend(point, 4, protobufFixed64(data.count)) // count (fixed64)
 		point = protobufAppend(point, 5, protobufDouble(data.sum))    // sum
+		var packedBC []byte
 		for _, c := range data.buckets {
-			point = protobufAppend(point, 6, protobufFixed64(c)) // bucket_counts
+			var buf [8]byte
+			binary.LittleEndian.PutUint64(buf[:], c)
+			packedBC = append(packedBC, buf[:]...)
 		}
+		point = protobufAppend(point, 6, packedBC)
+		var packedEB []byte
 		for _, b := range data.bounds {
-			point = protobufAppend(point, 7, protobufDouble(b)) // explicit_bounds
+			var buf [8]byte
+			binary.LittleEndian.PutUint64(buf[:], math.Float64bits(b))
+			packedEB = append(packedEB, buf[:]...)
 		}
+		point = protobufAppend(point, 7, packedEB)
 		for _, a := range otlp.record {
 			point = protobufAppendKeyValue(point, 9, a) // attributes
 		}
 		var histogram []byte
 		histogram = protobufAppend(histogram, 1, point)    // data_points
-		histogram = protobufAppend(histogram, 2, int64(1)) // aggregation_temporality: CUMULATIVE
+		histogram = protobufAppend(histogram, 2, int64(2)) // aggregation_temporality: CUMULATIVE
 		metric = protobufAppend(metric, 9, histogram)
 	}
 	scope := protobufAppend(nil, 1, "ulog")
@@ -781,10 +789,10 @@ func encodeProtobufTraces(otlp otlpData, data tempoData) ([]byte, error) {
 	if data.statusCode != 0 || data.statusMessage != "" {
 		var status []byte
 		if data.statusCode != 0 {
-			status = protobufAppend(status, 3, int64(data.statusCode)) // code (enum)
+			status = protobufAppend(status, 2, int64(data.statusCode)) // code (enum)
 		}
 		if data.statusMessage != "" {
-			status = protobufAppend(status, 2, data.statusMessage) // message (string)
+			status = protobufAppend(status, 3, data.statusMessage) // message (string)
 		}
 		span = protobufAppend(span, 15, status) // status (bytes)
 	}
@@ -1329,8 +1337,6 @@ func protobufAppendAnyValue(b []byte, field int, v OTLPAnyValue) []byte {
 	case v.IntValue != nil:
 		if n, err := strconv.ParseInt(*v.IntValue, 10, 64); err == nil {
 			inner = protobufAppend(inner, 3, n)
-		} else {
-			inner = protobufAppend(inner, 1, *v.IntValue)
 		}
 	case v.DoubleValue != nil:
 		inner = protobufAppend(inner, 4, protobufDouble(*v.DoubleValue))
