@@ -1901,7 +1901,10 @@ func Test_SinkOTLP(t *testing.T) {
 		if err != nil {
 			t.Fatalf("status not found: %v", err)
 		}
-		if codeRaw, _, err := protobufFirst(statusRaw, 2); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
+		if msgRaw, _, err := protobufFirst(statusRaw, 2); err != nil || string(msgRaw) != "everything is fine" {
+			t.Errorf("wrong status.message: expected %q, got %q", "everything is fine", msgRaw)
+		}
+		if codeRaw, _, err := protobufFirst(statusRaw, 3); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
 			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
 		}
 	}
@@ -2613,11 +2616,11 @@ func Test_SinkTempo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("status not found: %v", err)
 		}
-		if codeRaw, _, err := protobufFirst(statusRaw, 2); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
-			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
-		}
-		if msgRaw, _, err := protobufFirst(statusRaw, 3); err != nil || string(msgRaw) != "everything is fine" {
+		if msgRaw, _, err := protobufFirst(statusRaw, 2); err != nil || string(msgRaw) != "everything is fine" {
 			t.Errorf("wrong status.message: expected %q, got %q", "everything is fine", msgRaw)
+		}
+		if codeRaw, _, err := protobufFirst(statusRaw, 3); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
+			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
 		}
 		startRaw, _, err := protobufFirst(span, 7)
 		if err != nil {
