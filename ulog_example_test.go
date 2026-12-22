@@ -2294,7 +2294,7 @@ func ExampleNewSinkDiscord() {
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "test"),
+		ulog.String("message", "test-discord"),
 	)
 	// Output:
 }
@@ -2320,7 +2320,7 @@ func ExampleNewSinkKafka() {
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-kafka"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -2352,7 +2352,7 @@ func ExampleNewSinkLoki() {
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-loki"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -2394,7 +2394,7 @@ func ExampleNewSinkOTLP() {
 	defer telemetryTraces.Close()
 	telemetryLogs.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-otlp"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -2403,7 +2403,7 @@ func ExampleNewSinkOTLP() {
 	)
 	telemetryMetrics.Error(ulog.DataMetric,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-otlp"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -2413,7 +2413,7 @@ func ExampleNewSinkOTLP() {
 	)
 	telemetryTraces.Error(ulog.DataTrace,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-otlp"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -2460,7 +2460,7 @@ func ExampleNewSinkPrometheus() {
 	// Counter
 	sendMetric(
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-prometheus"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -2471,7 +2471,7 @@ func ExampleNewSinkPrometheus() {
 	// Gauge
 	sendMetric(
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-prometheus"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "cpu_usage_ratio"),
 		ulog.String("type", "gauge"),
@@ -2482,7 +2482,7 @@ func ExampleNewSinkPrometheus() {
 	// Histogram
 	sendMetric(
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-prometheus"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "http_request_duration_seconds"),
 		ulog.String("type", "histogram"),
@@ -2512,7 +2512,7 @@ func ExampleNewSinkSlack() {
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "test"),
+		ulog.String("message", "test-slack"),
 	)
 	// Output:
 }
@@ -2534,7 +2534,7 @@ func ExampleNewSinkTelegram() {
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "test"),
+		ulog.String("message", "test-telegram"),
 	)
 	// Output:
 }
@@ -2561,7 +2561,7 @@ func ExampleNewSinkTempo() {
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataTrace,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service"),
+		ulog.String("service", "test-service-tempo"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -2598,7 +2598,7 @@ func ExampleNewSinkWeCom() {
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "test"),
+		ulog.String("message", "test-wecom"),
 	)
 	// Output:
 }
