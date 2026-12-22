@@ -2331,12 +2331,14 @@ func ExampleNewSinkKafka() {
 }
 func ExampleNewSinkLoki() {
 	endPoint := os.Getenv("LOKI_ENDPOINT")
+	instance := os.Getenv("LOKI_INSTANCE")
 	token := os.Getenv("LOKI_TOKEN")
-	if endPoint == "" || token == "" {
+	if endPoint == "" || instance == "" || token == "" {
 		return
 	}
+	authorization := ulog.Base64Auth(instance, token)
 	sinkLoki, errLoki := ulog.NewSinkLoki(endPoint,
-		ulog.WithHttpHeader("Authorization", "Basic "+token),
+		ulog.WithHttpHeader("Authorization", authorization),
 		ulog.WithHttpDisabledBatch(),
 	)
 	if errLoki != nil {
@@ -2361,12 +2363,14 @@ func ExampleNewSinkLoki() {
 }
 func ExampleNewSinkOTLP() {
 	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
+	instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
 	token := os.Getenv("OTLP_GRAFANA_TOKEN")
-	if endPoint == "" || token == "" {
+	if endPoint == "" || instance == "" || token == "" {
 		return
 	}
+	authorization := ulog.Base64Auth(instance, token)
 	sinkOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
-		ulog.WithHttpHeader("Authorization", "Basic "+token),
+		ulog.WithHttpHeader("Authorization", authorization),
 		ulog.WithHttpDisabledBatch(),
 	)
 	if errOTLP != nil {
@@ -2431,13 +2435,15 @@ func ExampleNewSinkOTLP() {
 }
 func ExampleNewSinkPrometheus() {
 	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
+	instance := os.Getenv("PROMETHEUS_INSTANCE")
 	token := os.Getenv("PROMETHEUS_TOKEN")
-	if endPoint == "" || token == "" {
+	if endPoint == "" || instance == "" || token == "" {
 		return
 	}
+	authorization := ulog.Base64Auth(instance, token)
 	sendMetric := func(fields ...ulog.Field) {
 		sinkPrometheus, err := ulog.NewSinkPrometheus(endPoint,
-			ulog.WithHttpHeader("Authorization", "Basic "+token),
+			ulog.WithHttpHeader("Authorization", authorization),
 			ulog.WithHttpDisabledBatch(),
 		)
 		if err != nil {
@@ -2534,12 +2540,14 @@ func ExampleNewSinkTelegram() {
 }
 func ExampleNewSinkTempo() {
 	endPoint := os.Getenv("TEMPO_ENDPOINT")
+	instance := os.Getenv("TEMPO_INSTANCE")
 	token := os.Getenv("TEMPO_TOKEN")
-	if endPoint == "" || token == "" {
+	if endPoint == "" || instance == "" || token == "" {
 		return
 	}
+	authorization := ulog.Base64Auth(instance, token)
 	sinkTempo, errTempo := ulog.NewSinkTempo(endPoint,
-		ulog.WithHttpHeader("Authorization", "Basic "+token),
+		ulog.WithHttpHeader("Authorization", authorization),
 		ulog.WithHttpDisabledBatch(),
 	)
 	if errTempo != nil {
