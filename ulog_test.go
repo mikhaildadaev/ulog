@@ -1490,12 +1490,14 @@ func Test_SinkLoki(t *testing.T) {
 }
 func Test_SinkLoki_Cloud(t *testing.T) {
 	endPoint := os.Getenv("LOKI_ENDPOINT")
+	instance := os.Getenv("LOKI_INSTANCE")
 	token := os.Getenv("LOKI_TOKEN")
-	if endPoint == "" || token == "" {
-		t.Skip("LOKI_ENDPOINT or LOKI_TOKEN not set — skipping integration test")
+	if endPoint == "" || instance == "" || token == "" {
+		t.Skip("LOKI_ENDPOINT, LOKI_INSTANCE or LOKI_TOKEN not set — skipping integration test")
 	}
+	authorization := Base64Auth(instance, token)
 	sinkLoki, errLoki := NewSinkLoki(endPoint,
-		WithHttpHeader("Authorization", "Basic "+token),
+		WithHttpHeader("Authorization", authorization),
 		WithHttpDisabledBatch(),
 	)
 	if errLoki != nil {
@@ -1725,12 +1727,14 @@ func Test_SinkOTLP(t *testing.T) {
 }
 func Test_SinkOTLP_Cloud(t *testing.T) {
 	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
+	instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
 	token := os.Getenv("OTLP_GRAFANA_TOKEN")
-	if endPoint == "" || token == "" {
-		t.Skip("OTLP_GRAFANA_ENDPOINT or OTLP_GRAFANA_TOKEN not set — skipping integration test")
+	if endPoint == "" || instance == "" || token == "" {
+		t.Skip("OTLP_GRAFANA_ENDPOINT, OTLP_GRAFANA_INSTANCE or OTLP_GRAFANA_TOKEN not set — skipping integration test")
 	}
+	authorization := Base64Auth(instance, token)
 	sinkOTLP, errOTLP := NewSinkOTLP(endPoint,
-		WithHttpHeader("Authorization", "Basic "+token),
+		WithHttpHeader("Authorization", authorization),
 		WithHttpDisabledBatch(),
 	)
 	if errOTLP != nil {
@@ -1744,7 +1748,7 @@ func Test_SinkOTLP_Cloud(t *testing.T) {
 	)
 	defer telemetry.Close()
 	telemetry.Error(DataLog,
-		String("environment", "production"),
+		String("environment", "otlp"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
 		String("message", "test"),
@@ -1753,7 +1757,7 @@ func Test_SinkOTLP_Cloud(t *testing.T) {
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.Error(DataMetric,
-		String("environment", "production"),
+		String("environment", "otlp"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
 		String("name", "http_requests_total"),
@@ -1763,7 +1767,7 @@ func Test_SinkOTLP_Cloud(t *testing.T) {
 		String("path", "/api/users"),
 	)
 	telemetry.Error(DataTrace,
-		String("environment", "production"),
+		String("environment", "otlp"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
 		String("name", "test"),
@@ -2068,13 +2072,15 @@ func Test_SinkPrometheus(t *testing.T) {
 }
 func Test_SinkPrometheus_Cloud(t *testing.T) {
 	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
+	instance := os.Getenv("PROMETHEUS_INSTANCE")
 	token := os.Getenv("PROMETHEUS_TOKEN")
-	if endPoint == "" || token == "" {
-		t.Skip("PROMETHEUS_ENDPOINT or PROMETHEUS_TOKEN not set — skipping integration test")
+	if endPoint == "" || instance == "" || token == "" {
+		t.Skip("PROMETHEUS_ENDPOINT, PROMETHEUS_INSTANCE or PROMETHEUS_TOKEN not set — skipping integration test")
 	}
+	authorization := Base64Auth(instance, token)
 	t.Run("Counter", func(t *testing.T) {
 		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
-			WithHttpHeader("Authorization", "Basic "+token),
+			WithHttpHeader("Authorization", authorization),
 			WithHttpDisabledBatch(),
 		)
 		if errPrometheus != nil {
@@ -2099,7 +2105,7 @@ func Test_SinkPrometheus_Cloud(t *testing.T) {
 	})
 	t.Run("Gauge", func(t *testing.T) {
 		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
-			WithHttpHeader("Authorization", "Basic "+token),
+			WithHttpHeader("Authorization", authorization),
 			WithHttpDisabledBatch(),
 		)
 		if errPrometheus != nil {
@@ -2124,7 +2130,7 @@ func Test_SinkPrometheus_Cloud(t *testing.T) {
 	})
 	t.Run("Histogram", func(t *testing.T) {
 		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
-			WithHttpHeader("Authorization", "Basic "+token),
+			WithHttpHeader("Authorization", authorization),
 			WithHttpDisabledBatch(),
 		)
 		if errPrometheus != nil {
@@ -2443,12 +2449,14 @@ func Test_SinkTempo(t *testing.T) {
 }
 func Test_SinkTempo_Cloud(t *testing.T) {
 	endPoint := os.Getenv("TEMPO_ENDPOINT")
+	instance := os.Getenv("TEMPO_INSTANCE")
 	token := os.Getenv("TEMPO_TOKEN")
-	if endPoint == "" || token == "" {
-		t.Skip("TEMPO_ENDPOINT or TEMPO_TOKEN not set — skipping integration test")
+	if endPoint == "" || instance == "" || token == "" {
+		t.Skip("TEMPO_ENDPOINT, TEMPO_INSTANCE or TEMPO_TOKEN not set — skipping integration test")
 	}
+	authorization := Base64Auth(instance, token)
 	sinkTempo, errTempo := NewSinkTempo(endPoint,
-		WithHttpHeader("Authorization", "Basic "+token),
+		WithHttpHeader("Authorization", authorization),
 		WithHttpDisabledBatch(),
 	)
 	if errTempo != nil {
