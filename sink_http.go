@@ -27,6 +27,7 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -886,6 +887,10 @@ func (sinkHttp *SinkHttp) send(body []byte) error {
 		return &rateLimitError{retryAfter: retryAfter}
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
+			body, _ := io.ReadAll(resp.Body)
+			return fmt.Errorf("ulog: SinkHttp HTTP error: %s %s: %s", sinkHttp.endPoint, resp.Status, strings.TrimSpace(string(body)))
+		}
 		return fmt.Errorf("ulog: SinkHttp HTTP error: %s", resp.Status)
 	}
 	return nil
