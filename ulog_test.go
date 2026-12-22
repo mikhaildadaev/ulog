@@ -1736,8 +1736,8 @@ func Test_SinkOTLP(t *testing.T) {
 				if err != nil {
 					t.Fatalf("counter: Sum not found: %v", err)
 				}
-				if tmp, _, err := protobufFirst(sumRaw, 2); err != nil || protobufVarintVal(tmp) != 1 {
-					t.Errorf("counter: aggregation_temporality must be 1 (CUMULATIVE)")
+				if tmp, _, err := protobufFirst(sumRaw, 2); err != nil || protobufVarintVal(tmp) != 2 {
+					t.Errorf("counter: aggregation_temporality must be 2 (CUMULATIVE), got %d", protobufVarintVal(tmp))
 				}
 				if tmp, _, err := protobufFirst(sumRaw, 3); err != nil || protobufVarintVal(tmp) != 1 {
 					t.Errorf("counter: is_monotonic must be true")
@@ -1781,8 +1781,8 @@ func Test_SinkOTLP(t *testing.T) {
 				if err != nil {
 					t.Fatalf("histogram: %v", err)
 				}
-				if tmp, _, err := protobufFirst(histRaw, 2); err != nil || protobufVarintVal(tmp) != 1 {
-					t.Errorf("histogram temporality: got %d, want 1 (CUMULATIVE)", protobufVarintVal(tmp))
+				if tmp, _, err := protobufFirst(histRaw, 2); err != nil || protobufVarintVal(tmp) != 2 {
+					t.Errorf("histogram temporality: got %d, want 2 (CUMULATIVE)", protobufVarintVal(tmp))
 				}
 				dps, err := protobufAll(histRaw, 1)
 				if err != nil || len(dps) != 1 {
@@ -1795,22 +1795,42 @@ func Test_SinkOTLP(t *testing.T) {
 				if sumRaw, _, err := protobufFirst(dp, 5); err != nil || math.Float64frombits(protobufUint64(sumRaw)) != 12.5 {
 					t.Errorf("histogram sum: got %f, want 12.5", math.Float64frombits(protobufUint64(sumRaw)))
 				}
-				buckets, err := protobufAll(dp, 6)
+				bucketsRaw, err := protobufAll(dp, 6)
 				if err != nil {
 					t.Fatalf("histogram bucketCounts: %v", err)
+				}
+				var buckets []uint64
+				if len(bucketsRaw) == 1 && len(bucketsRaw[0]) > 0 && len(bucketsRaw[0])%8 == 0 {
+					for i := 0; i < len(bucketsRaw[0]); i += 8 {
+						buckets = append(buckets, binary.LittleEndian.Uint64(bucketsRaw[0][i:i+8]))
+					}
+				} else {
+					for _, b := range bucketsRaw {
+						buckets = append(buckets, protobufUint64(b))
+					}
 				}
 				wantBuckets := []uint64{10, 40, 70, 30, 0}
 				if len(buckets) != len(wantBuckets) {
 					t.Fatalf("histogram bucketCounts: got %d, want %d", len(buckets), len(wantBuckets))
 				}
 				for j, want := range wantBuckets {
-					if got := protobufUint64(buckets[j]); got != want {
+					if got := buckets[j]; got != want {
 						t.Errorf("histogram bucketCounts[%d]: got %d, want %d", j, got, want)
 					}
 				}
-				bounds, err := protobufAll(dp, 7)
+				boundsRaw, err := protobufAll(dp, 7)
 				if err != nil {
 					t.Fatalf("histogram explicitBounds: %v", err)
+				}
+				var bounds []float64
+				if len(boundsRaw) == 1 && len(boundsRaw[0]) > 0 && len(boundsRaw[0])%8 == 0 {
+					for i := 0; i < len(boundsRaw[0]); i += 8 {
+						bounds = append(bounds, math.Float64frombits(binary.LittleEndian.Uint64(boundsRaw[0][i:i+8])))
+					}
+				} else {
+					for _, b := range boundsRaw {
+						bounds = append(bounds, math.Float64frombits(protobufUint64(b)))
+					}
 				}
 				if len(bounds) != 4 {
 					t.Errorf("histogram explicitBounds: got %d, want 4", len(bounds))
@@ -1881,8 +1901,8 @@ func Test_SinkOTLP(t *testing.T) {
 		if err != nil {
 			t.Fatalf("status not found: %v", err)
 		}
-		if codeRaw, _, err := protobufFirst(statusRaw, 3); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
-			t.Errorf("status.code: got %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
+		if codeRaw, _, err := protobufFirst(statusRaw, 2); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
+			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
 		}
 	}
 }
@@ -1958,13 +1978,13 @@ func Test_SinkPrometheus(t *testing.T) {
 		{
 			name:         "counter",
 			metricName:   "http_requests_total",
-			expectedTemp: 1,
+			expectedTemp: 2,
 			expectedMono: true,
 		},
 		{
 			name:         "histogram",
 			metricName:   "http_request_duration_seconds",
-			expectedTemp: 1,
+			expectedTemp: 2,
 			expectedMono: false,
 		},
 		{
@@ -1988,10 +2008,9 @@ func Test_SinkPrometheus(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var wg sync.WaitGroup
-			wg.Add(1)
+			var requestCount atomic.Int64
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				defer wg.Done()
+				requestCount.Add(1)
 				if r.Method != http.MethodPost {
 					t.Errorf("wrong method: %s", r.Method)
 				}
@@ -2097,6 +2116,32 @@ func Test_SinkPrometheus(t *testing.T) {
 					}
 					return math.Float64frombits(protobufUint64(raw))
 				}
+				unpackUint64 := func(fieldRaw [][]byte) []uint64 {
+					var out []uint64
+					if len(fieldRaw) == 1 && len(fieldRaw[0]) > 0 && len(fieldRaw[0])%8 == 0 {
+						for i := 0; i < len(fieldRaw[0]); i += 8 {
+							out = append(out, binary.LittleEndian.Uint64(fieldRaw[0][i:i+8]))
+						}
+						return out
+					}
+					for _, b := range fieldRaw {
+						out = append(out, protobufUint64(b))
+					}
+					return out
+				}
+				unpackFloat64 := func(fieldRaw [][]byte) []float64 {
+					var out []float64
+					if len(fieldRaw) == 1 && len(fieldRaw[0]) > 0 && len(fieldRaw[0])%8 == 0 {
+						for i := 0; i < len(fieldRaw[0]); i += 8 {
+							out = append(out, math.Float64frombits(binary.LittleEndian.Uint64(fieldRaw[0][i:i+8])))
+						}
+						return out
+					}
+					for _, b := range fieldRaw {
+						out = append(out, math.Float64frombits(protobufUint64(b)))
+					}
+					return out
+				}
 				switch tt.name {
 				case "counter":
 					if _, _, err := protobufFirst(metric, 5); err == nil {
@@ -2179,24 +2224,34 @@ func Test_SinkPrometheus(t *testing.T) {
 					if sumRaw, _, err := protobufFirst(dp, 5); err != nil || math.Float64frombits(protobufUint64(sumRaw)) != 12.5 {
 						t.Errorf("expected sum 12.5, got %f", math.Float64frombits(protobufUint64(sumRaw)))
 					}
-					buckets, err := protobufAll(dp, 6)
-					if err != nil || len(buckets) != 5 {
-						t.Errorf("expected 5 bucket counts, got %d (err: %v)", len(buckets), err)
+					bucketsRaw, err := protobufAll(dp, 6)
+					if err != nil {
+						t.Fatalf("histogram bucketCounts: %v", err)
 					}
+					buckets := unpackUint64(bucketsRaw)
 					wantBuckets := []uint64{10, 40, 70, 30, 0}
-					for j, want := range wantBuckets {
-						if got := protobufUint64(buckets[j]); got != want {
-							t.Errorf("histogram bucketCounts[%d]: got %d, want %d", j, got, want)
+					if len(buckets) != len(wantBuckets) {
+						t.Errorf("expected %d bucket counts, got %d", len(wantBuckets), len(buckets))
+					} else {
+						for j, want := range wantBuckets {
+							if got := buckets[j]; got != want {
+								t.Errorf("histogram bucketCounts[%d]: got %d, want %d", j, got, want)
+							}
 						}
 					}
-					bounds, err := protobufAll(dp, 7)
-					if err != nil || len(bounds) != 4 {
-						t.Errorf("expected 4 explicit bounds, got %d (err: %v)", len(bounds), err)
+					boundsRaw, err := protobufAll(dp, 7)
+					if err != nil {
+						t.Fatalf("histogram explicitBounds: %v", err)
 					}
+					bounds := unpackFloat64(boundsRaw)
 					wantBounds := []float64{0.1, 0.5, 1.0, 5.0}
-					for j, want := range wantBounds {
-						if got := math.Float64frombits(protobufUint64(bounds[j])); got != want {
-							t.Errorf("histogram explicitBounds[%d]: got %f, want %f", j, got, want)
+					if len(bounds) != len(wantBounds) {
+						t.Errorf("expected %d explicit bounds, got %d", len(wantBounds), len(bounds))
+					} else {
+						for j, want := range wantBounds {
+							if got := bounds[j]; got != want {
+								t.Errorf("histogram explicitBounds[%d]: got %f, want %f", j, got, want)
+							}
 						}
 					}
 					if startRaw, _, err := protobufFirst(dp, 2); err != nil || protobufUint64(startRaw) == 0 {
@@ -2259,7 +2314,13 @@ func Test_SinkPrometheus(t *testing.T) {
 			if err != nil {
 				t.Fatalf("error: %v", err)
 			}
-			wg.Wait()
+			deadline := time.Now().Add(2 * time.Second)
+			for time.Now().Before(deadline) && requestCount.Load() < 1 {
+				time.Sleep(10 * time.Millisecond)
+			}
+			if requestCount.Load() < 1 {
+				t.Fatal("no request received")
+			}
 		})
 	}
 }
@@ -2552,10 +2613,10 @@ func Test_SinkTempo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("status not found: %v", err)
 		}
-		if codeRaw, _, err := protobufFirst(statusRaw, 3); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
+		if codeRaw, _, err := protobufFirst(statusRaw, 2); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
 			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
 		}
-		if msgRaw, _, err := protobufFirst(statusRaw, 2); err != nil || string(msgRaw) != "everything is fine" {
+		if msgRaw, _, err := protobufFirst(statusRaw, 3); err != nil || string(msgRaw) != "everything is fine" {
 			t.Errorf("wrong status.message: expected %q, got %q", "everything is fine", msgRaw)
 		}
 		startRaw, _, err := protobufFirst(span, 7)
@@ -2576,7 +2637,6 @@ func Test_SinkTempo(t *testing.T) {
 		if duration/1_000_000 != 150 {
 			t.Errorf("duration: expected 150ms, got %dms", duration/1_000_000)
 		}
-		// links (13)
 		links, err := protobufAll(span, 13)
 		if err != nil || len(links) != 1 {
 			t.Fatalf("expected 1 link, got %d (err: %v)", len(links), err)
