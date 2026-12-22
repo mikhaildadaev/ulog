@@ -68,12 +68,14 @@ telemetry.Error(ulog.DataLog,
 Sends logs to Grafana Loki for storage and querying.
 ```go
 endPoint := os.Getenv("LOKI_ENDPOINT")
+instance := os.Getenv("LOKI_INSTANCE")
 token := os.Getenv("LOKI_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
+authorization := Base64Auth(instance, token)
 sinkLoki, errLoki := ulog.NewSinkLoki(endPoint,
-	ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpHeader("Authorization", authorization),
 	ulog.WithHttpDisabledBatch(),
 )
 if errLoki != nil {
@@ -100,12 +102,14 @@ telemetry.Error(ulog.DataLog,
 Creates a set of three OTLP/HTTP (JSON) sinks — logs (Loki), metrics (Prometheus), and traces (Tempo) — from a single base endpoint.
 ```go
 endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
+instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
 token := os.Getenv("OTLP_GRAFANA_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
+authorization := Base64Auth(instance, token)
 sinkOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
-	ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpHeader("Authorization", authorization),
 	ulog.WithHttpDisabledBatch(),
 )
 if errOTLP != nil {
@@ -172,13 +176,15 @@ telemetryTraces.Error(ulog.DataTrace,
 Sends metrics to Prometheus in exposition format.
 ```go
 endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
+instance := os.Getenv("PROMETHEUS_INSTANCE")
 token := os.Getenv("PROMETHEUS_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
+authorization := Base64Auth(instance, token)
 sendMetric := func(fields ...ulog.Field) {
 	sinkPrometheus, err := ulog.NewSinkPrometheus(endPoint,
-		ulog.WithHttpHeader("Authorization", "Basic "+token),
+		ulog.WithHttpHeader("Authorization", authorization),
 		ulog.WithHttpDisabledBatch(),
 	)
 	if err != nil {
@@ -281,12 +287,14 @@ telemetry.Error(ulog.DataLog,
 Sends traces to Grafana Tempo for distributed tracing.
 ```go
 endPoint := os.Getenv("TEMPO_ENDPOINT")
+instance := os.Getenv("TEMPO_INSTANCE")
 token := os.Getenv("TEMPO_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
+authorization := Base64Auth(instance, token)
 sinkTempo, errTempo := ulog.NewSinkTempo(endPoint,
-	ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpHeader("Authorization", authorization),
 	ulog.WithHttpDisabledBatch(),
 )
 if errTempo != nil {
