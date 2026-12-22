@@ -19,6 +19,7 @@
 package ulog
 
 import (
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -521,6 +522,11 @@ func NewSinkWeCom(webhookURL string, params ...httpParams) (*SinkWeCom, error) {
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
 	}, params...)...)
+}
+
+// Public functions
+func Base64Auth(instanceID, token string) string {
+	return "Basic " + base64.StdEncoding.EncodeToString([]byte(instanceID+":"+token))
 }
 
 // Public methods
