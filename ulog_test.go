@@ -1532,7 +1532,6 @@ func Test_SinkOTLP(t *testing.T) {
 		mu.Lock()
 		payloads[r.URL.Path] = append(payloads[r.URL.Path], body)
 		mu.Unlock()
-		//t.Logf("=== OTLP Payload (path: %s, content-type: %s) ===\n%s", r.URL.Path, r.Header.Get("Content-Type"), string(body))
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
