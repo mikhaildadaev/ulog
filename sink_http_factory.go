@@ -20,9 +20,11 @@ package ulog
 
 import (
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -242,10 +244,10 @@ func NewSinkKafka(endPoint, topic string, params ...httpParams) (*SinkKafka, err
 	}, params...)...)
 }
 func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
-	baseURL := strings.TrimRight(endPoint, "/")
+	baseURL := strings.TrimRight(endPoint, "/") + "/logs"
 	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
-		WithHttpBatchMerger(mergeLokiBatch),
+		WithHttpBatchMerger(mergeProtobuf),
 		WithHttpFilterLevel(LevelInfo),
 		WithHttpFilterType(DataLog),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
@@ -254,54 +256,23 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 			if err != nil {
 				return nil, err
 			}
-			now := fmt.Sprintf("%d", time.Now().UnixNano())
-			lokiData := LokiData{
-				ResourceLogs: []LokiResourceLogs{
-					{
-						Resource: OTLPResource{
-							Attributes: otlp.resource,
-						},
-						ScopeLogs: []LokiScopeLogs{
-							{
-								LogRecords: []LokiLogRecord{
-									{
-										Attributes:           otlp.record,
-										Body:                 OTLPAnyValue{StringValue: &data.message},
-										Flags:                data.flags,
-										ObservedTimeUnixNano: now,
-										SeverityNumber:       getLevelNumber(attributes.typeLevel),
-										SeverityText:         getLevelText(attributes.typeLevel),
-										SpanID:               data.spanID,
-										TraceID:              data.traceID,
-										TimeUnixNano:         now,
-									},
-								},
-								Scope: OTLPScope{
-									Name:    "ulog",
-									Version: Version,
-								},
-							},
-						},
-					},
-				},
-			}
-			return json.Marshal(lokiData)
+			return encodeProtobufLogs(otlp, attributes, data)
 		}),
-		WithHttpHeader("Content-Type", "application/json"),
+		WithHttpHeader("Content-Type", "application/x-protobuf"),
 	}, params...)...)
 }
 func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
 	baseURL := strings.TrimRight(endPoint, "/")
-	sinkLoki, errLoki := NewSinkLoki(baseURL+"/logs", params...)
+	sinkLoki, errLoki := NewSinkLoki(baseURL, params...)
 	if errLoki != nil {
 		return nil, fmt.Errorf("ulog: otlp logs sink: %w", errLoki)
 	}
-	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseURL+"/metrics", params...)
+	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseURL, params...)
 	if errPrometheus != nil {
 		_ = sinkLoki.Close()
 		return nil, fmt.Errorf("ulog: otlp metrics sink: %w", errPrometheus)
 	}
-	sinkTempo, errTempo := NewSinkTempo(baseURL+"/traces", params...)
+	sinkTempo, errTempo := NewSinkTempo(baseURL, params...)
 	if errTempo != nil {
 		_ = sinkLoki.Close()
 		_ = sinkPrometheus.Close()
@@ -314,10 +285,10 @@ func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
 	}, nil
 }
 func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, error) {
-	baseURL := strings.TrimRight(endPoint, "/")
+	baseURL := strings.TrimRight(endPoint, "/") + "/metrics"
 	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
-		WithHttpBatchMerger(mergePrometheusBatch),
+		WithHttpBatchMerger(mergeProtobuf),
 		WithHttpFilterType(DataMetric),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			otlp := formatOpenTelemetryAttributes(fields, skipKeysPrometheus...)
@@ -325,73 +296,9 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, 
 			if err != nil {
 				return nil, err
 			}
-			var metric PrometheusMetric
-			switch data.format {
-			case "counter":
-				metric = PrometheusMetric{
-					Name: data.name,
-					Sum: &PrometheusSum{
-						AggregationTemporality: 2,
-						DataPoints: []PrometheusDataPoint{{
-							AsDouble:     data.value,
-							Attributes:   otlp.record,
-							TimeUnixNano: fmt.Sprintf("%d", time.Now().UnixNano()),
-						}},
-						IsMonotonic: true,
-					},
-				}
-			case "gauge":
-				metric = PrometheusMetric{
-					Gauge: &PrometheusGauge{
-						DataPoints: []PrometheusDataPoint{{
-							AsDouble:     data.value,
-							Attributes:   otlp.record,
-							TimeUnixNano: fmt.Sprintf("%d", time.Now().UnixNano()),
-						}},
-					},
-					Name: data.name,
-				}
-			case "histogram":
-				bucketStrings := make([]string, len(data.buckets))
-				for i, v := range data.buckets {
-					bucketStrings[i] = fmt.Sprintf("%d", v)
-				}
-				metric = PrometheusMetric{
-					Histogram: &PrometheusHistogram{
-						AggregationTemporality: 2,
-						DataPoints: []PrometheusHistogramPoint{{
-							Attributes:     otlp.record,
-							BucketCounts:   bucketStrings,
-							Count:          fmt.Sprintf("%d", data.count),
-							ExplicitBounds: data.bounds,
-							Sum:            &data.sum,
-							TimeUnixNano:   fmt.Sprintf("%d", time.Now().UnixNano()),
-						}},
-					},
-					Name: data.name,
-				}
-			}
-			prometheusData := PrometheusData{
-				ResourceStats: []PrometheusResourceStats{
-					{
-						Resource: OTLPResource{
-							Attributes: otlp.resource,
-						},
-						ScopeStats: []PrometheusScopeStats{
-							{
-								Stats: []PrometheusMetric{metric},
-								Scope: OTLPScope{
-									Name:    "ulog",
-									Version: Version,
-								},
-							},
-						},
-					},
-				},
-			}
-			return json.Marshal(prometheusData)
+			return encodeProtobufMetrics(otlp, data)
 		}),
-		WithHttpHeader("Content-Type", "application/json"),
+		WithHttpHeader("Content-Type", "application/x-protobuf"),
 	}, params...)...)
 }
 func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) (*SinkSlack, error) {
@@ -441,10 +348,10 @@ func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) (*SinkTele
 	}, params...)...)
 }
 func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
-	baseURL := strings.TrimRight(endPoint, "/")
+	baseURL := strings.TrimRight(endPoint, "/") + "/traces"
 	return NewSinkHttp(baseURL, append([]httpParams{
 		WithHttpBatch(100, 5*time.Second),
-		WithHttpBatchMerger(mergeTempoBatch),
+		WithHttpBatchMerger(mergeProtobuf),
 		WithHttpFilterType(DataTrace),
 		WithHttpFormatter(func(attributes WriteAttributes, fields []Field) ([]byte, error) {
 			otlp := formatOpenTelemetryAttributes(fields, skipKeysTempo...)
@@ -452,54 +359,9 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 			if err != nil {
 				return nil, fmt.Errorf("invalid trace data: %w", err)
 			}
-			now := time.Now()
-			var startNano, endNano int64
-			if data.startTime > 0 {
-				startNano = data.startTime
-				endNano = startNano + data.duration
-			} else {
-				endNano = now.UnixNano()
-				startNano = endNano - data.duration
-			}
-			tempoData := TempoData{
-				ResourceSpans: []TempoResourceSpans{
-					{
-						Resource: OTLPResource{
-							Attributes: otlp.resource,
-						},
-						ScopeSpans: []TempoScopeSpan{
-							{
-								Scope: OTLPScope{
-									Name:    "ulog",
-									Version: Version,
-								},
-								Spans: []TempoSpan{
-									{
-										Attributes:        otlp.record,
-										EndTimeUnixNano:   fmt.Sprintf("%d", endNano),
-										Flags:             data.flags,
-										Kind:              data.kind,
-										Links:             data.links,
-										Name:              data.name,
-										ParentSpanID:      data.parentSpanID,
-										SpanID:            data.spanID,
-										StartTimeUnixNano: fmt.Sprintf("%d", startNano),
-										Status: TempoStatus{
-											Code:    data.statusCode,
-											Message: data.statusMessage,
-										},
-										TraceID:    data.traceID,
-										TraceState: data.traceState,
-									},
-								},
-							},
-						},
-					},
-				},
-			}
-			return json.Marshal(tempoData)
+			return encodeProtobufTraces(otlp, data)
 		}),
-		WithHttpHeader("Content-Type", "application/json"),
+		WithHttpHeader("Content-Type", "application/x-protobuf"),
 	}, params...)...)
 }
 func NewSinkWeCom(webhookURL string, params ...httpParams) (*SinkWeCom, error) {
@@ -542,10 +404,22 @@ func (sinkOTLP SinkOTLP) Close() {
 	}
 }
 
+// Private types
+type protobufDouble float64 // Double
+type protobufFixed32 uint32 // Fixed32, Sfixed32
+type protobufFixed64 uint64 // Fixed64, Sfixed64
+type protobufVarint uint64  // Bool, Enum, Int32/64, Uint32/64
+
 // Private constants
 const (
 	noKeyPriority            = 4
 	traceFlagsSampled uint32 = 1 << 0 // W3C: sampled
+)
+const (
+	wireVarint  = 0
+	wireFixed64 = 1
+	wireBytes   = 2
+	wireFixed32 = 5
 )
 
 // Private variables
@@ -554,6 +428,7 @@ var (
 		{key: "trace_id", normalize: normalizeTraceID, priority: 0},
 		{key: "span_id", normalize: normalizeSpanID, priority: 3},
 	}
+	processStart = time.Now()
 	skipKeysLoki = []string{
 		"message", "trace_id", "span_id", "flags",
 	}
@@ -736,6 +611,197 @@ func appendOpenTelemetryAttributeRecord(attrs *[]OTLPAttribute, f Field) {
 			Value: OTLPAnyValue{ArrayValue: arr},
 		})
 	}
+}
+func encodeProtobufLink(l TempoLink) ([]byte, error) {
+	traceID, err := hex.DecodeString(l.TraceID)
+	if err != nil || len(traceID) != 16 {
+		return nil, fmt.Errorf("invalid link trace_id %q", l.TraceID)
+	}
+	spanID, err := hex.DecodeString(l.SpanID)
+	if err != nil || len(spanID) != 8 {
+		return nil, fmt.Errorf("invalid link span_id %q", l.SpanID)
+	}
+	var link []byte
+	link = protobufAppend(link, 1, traceID)
+	link = protobufAppend(link, 2, spanID)
+	if l.TraceState != "" {
+		link = protobufAppend(link, 3, l.TraceState)
+	}
+	for _, la := range l.Attributes {
+		link = protobufAppendKeyValue(link, 4, la)
+	}
+	return link, nil
+}
+func encodeProtobufLogs(otlp otlpData, attributes WriteAttributes, data lokiData) ([]byte, error) {
+	nowNano := protobufFixed64(uint64(time.Now().UnixNano()))
+	var record []byte
+	record = protobufAppend(record, 1, nowNano)                                     // time_unix_nano (fixed64)
+	record = protobufAppend(record, 2, int64(getLevelNumber(attributes.typeLevel))) // severity_number (enum → varint)
+	record = protobufAppend(record, 3, getLevelText(attributes.typeLevel))          // severity_text (string)
+	record = protobufAppend(record, 5, protobufAppend(nil, 1, data.message))        // body (AnyValue)
+	if data.traceID != "" {
+		traceID, err := hex.DecodeString(data.traceID)
+		if err != nil || len(traceID) != 16 {
+			return nil, fmt.Errorf("encodeProtobufLogs: invalid trace_id %q", data.traceID)
+		}
+		record = protobufAppend(record, 9, traceID) // trace_id (bytes)
+	}
+	if data.spanID != "" {
+		spanID, err := hex.DecodeString(data.spanID)
+		if err != nil || len(spanID) != 8 {
+			return nil, fmt.Errorf("encodeProtobufLogs: invalid span_id %q", data.spanID)
+		}
+		record = protobufAppend(record, 10, spanID) // span_id (bytes)
+	}
+	if data.flags != 0 {
+		record = protobufAppend(record, 8, protobufFixed32(data.flags)) // flags (fixed32)
+	}
+	for _, a := range otlp.record {
+		record = protobufAppendKeyValue(record, 6, a) // attributes
+	}
+	record = protobufAppend(record, 11, nowNano) // observed_time_unix_nano (fixed64)
+	scope := protobufAppend(nil, 1, "ulog")
+	scope = protobufAppend(scope, 2, Version)
+	scopeLogs := protobufAppend(nil, 1, scope)
+	scopeLogs = protobufAppend(scopeLogs, 2, record)
+	var resource []byte
+	for _, a := range otlp.resource {
+		resource = protobufAppendKeyValue(resource, 1, a)
+	}
+	resourceLogs := protobufAppend(nil, 1, resource)
+	resourceLogs = protobufAppend(resourceLogs, 2, scopeLogs)
+	return protobufAppend(nil, 1, resourceLogs), nil
+}
+func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
+	startNano := protobufFixed64(uint64(processStart.UnixNano()))
+	nowNano := protobufFixed64(uint64(time.Now().UnixNano()))
+	var metric []byte
+	metric = protobufAppend(metric, 1, data.name) // name
+	switch data.format {
+	case "counter":
+		var dp []byte
+		dp = protobufAppend(dp, 2, startNano)                  // start_time_unix_nano (fixed64)
+		dp = protobufAppend(dp, 3, nowNano)                    // time_unix_nano (fixed64)
+		dp = protobufAppend(dp, 4, protobufDouble(data.value)) // as_double
+		for _, a := range otlp.record {
+			dp = protobufAppendKeyValue(dp, 7, a) // attributes
+		}
+		var sum []byte
+		sum = protobufAppend(sum, 1, dp)       // data_points
+		sum = protobufAppend(sum, 2, int64(1)) // aggregation_temporality: CUMULATIVE
+		sum = protobufAppend(sum, 3, true)     // is_monotonic
+		metric = protobufAppend(metric, 7, sum)
+	case "gauge":
+		var dp []byte
+		dp = protobufAppend(dp, 3, nowNano)                    // time_unix_nano (start_time у gauge не нужен)
+		dp = protobufAppend(dp, 4, protobufDouble(data.value)) // as_double
+		for _, a := range otlp.record {
+			dp = protobufAppendKeyValue(dp, 7, a)
+		}
+		var gauge []byte
+		gauge = protobufAppend(gauge, 1, dp) // data_points
+		metric = protobufAppend(metric, 5, gauge)
+	case "histogram":
+		var point []byte
+		point = protobufAppend(point, 2, startNano)                   // start_time_unix_nano
+		point = protobufAppend(point, 3, nowNano)                     // time_unix_nano
+		point = protobufAppend(point, 4, protobufFixed64(data.count)) // count (fixed64)
+		point = protobufAppend(point, 5, protobufDouble(data.sum))    // sum
+		for _, c := range data.buckets {
+			point = protobufAppend(point, 6, protobufFixed64(c)) // bucket_counts
+		}
+		for _, b := range data.bounds {
+			point = protobufAppend(point, 7, protobufDouble(b)) // explicit_bounds
+		}
+		for _, a := range otlp.record {
+			point = protobufAppendKeyValue(point, 9, a) // attributes
+		}
+		var histogram []byte
+		histogram = protobufAppend(histogram, 1, point)    // data_points
+		histogram = protobufAppend(histogram, 2, int64(1)) // aggregation_temporality: CUMULATIVE
+		metric = protobufAppend(metric, 9, histogram)
+	}
+	scope := protobufAppend(nil, 1, "ulog")
+	scope = protobufAppend(scope, 2, Version)
+	scopeMetrics := protobufAppend(nil, 1, scope)
+	scopeMetrics = protobufAppend(scopeMetrics, 2, metric)
+	var resource []byte
+	for _, a := range otlp.resource {
+		resource = protobufAppendKeyValue(resource, 1, a)
+	}
+	resourceMetrics := protobufAppend(nil, 1, resource)
+	resourceMetrics = protobufAppend(resourceMetrics, 2, scopeMetrics)
+	return protobufAppend(nil, 1, resourceMetrics), nil
+}
+func encodeProtobufTraces(otlp otlpData, data tempoData) ([]byte, error) {
+	now := time.Now()
+	var startNano, endNano int64
+	if data.startTime > 0 {
+		startNano = data.startTime
+		endNano = startNano + data.duration
+	} else {
+		endNano = now.UnixNano()
+		startNano = endNano - data.duration
+	}
+	traceID, err := hex.DecodeString(data.traceID)
+	if err != nil || len(traceID) != 16 {
+		return nil, fmt.Errorf("encodeProtobufTraces: invalid trace_id %q", data.traceID)
+	}
+	spanID, err := hex.DecodeString(data.spanID)
+	if err != nil || len(spanID) != 8 {
+		return nil, fmt.Errorf("encodeProtobufTraces: invalid span_id %q", data.spanID)
+	}
+	var span []byte
+	span = protobufAppend(span, 1, traceID) // trace_id (bytes)
+	span = protobufAppend(span, 2, spanID)  // span_id (bytes)
+	if data.traceState != "" {
+		span = protobufAppend(span, 3, data.traceState) // trace_state (string)
+	}
+	if data.parentSpanID != "" {
+		parent, err := hex.DecodeString(data.parentSpanID)
+		if err != nil || len(parent) != 8 {
+			return nil, fmt.Errorf("encodeProtobufTraces: invalid parent_span_id %q", data.parentSpanID)
+		}
+		span = protobufAppend(span, 4, parent) // parent_span_id (bytes)
+	}
+	span = protobufAppend(span, 5, data.name)                          // name (string)
+	span = protobufAppend(span, 6, int64(data.kind))                   // kind (enum → varint)
+	span = protobufAppend(span, 7, protobufFixed64(uint64(startNano))) // start_time_unix_nano
+	span = protobufAppend(span, 8, protobufFixed64(uint64(endNano)))   // end_time_unix_nano
+	for _, a := range otlp.record {
+		span = protobufAppendKeyValue(span, 9, a) // attributes
+	}
+	for _, l := range data.links {
+		link, err := encodeProtobufLink(l)
+		if err != nil {
+			return nil, fmt.Errorf("encodeProtobufTraces: %w", err)
+		}
+		span = protobufAppend(span, 13, link) // links (bytes)
+	}
+	if data.statusCode != 0 || data.statusMessage != "" {
+		var status []byte
+		if data.statusCode != 0 {
+			status = protobufAppend(status, 3, int64(data.statusCode)) // code (enum)
+		}
+		if data.statusMessage != "" {
+			status = protobufAppend(status, 2, data.statusMessage) // message (string)
+		}
+		span = protobufAppend(span, 15, status) // status (bytes)
+	}
+	if data.flags != 0 {
+		span = protobufAppend(span, 16, protobufFixed32(uint32(data.flags))) // flags — fixed32!
+	}
+	scope := protobufAppend(nil, 1, "ulog")
+	scope = protobufAppend(scope, 2, Version)
+	scopeSpans := protobufAppend(nil, 1, scope)
+	scopeSpans = protobufAppend(scopeSpans, 2, span)
+	var resource []byte
+	for _, a := range otlp.resource {
+		resource = protobufAppendKeyValue(resource, 1, a)
+	}
+	resourceSpans := protobufAppend(nil, 1, resource)
+	resourceSpans = protobufAppend(resourceSpans, 2, scopeSpans)
+	return protobufAppend(nil, 1, resourceSpans), nil
 }
 func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData {
 	result := otlpData{
@@ -1171,47 +1237,19 @@ func mergeKafkaBatch(parts [][]byte) ([]byte, error) {
 	}
 	return json.Marshal(out)
 }
-func mergeLokiBatch(parts [][]byte) ([]byte, error) {
+func mergeProtobuf(parts [][]byte) ([]byte, error) {
 	if len(parts) == 0 {
 		return nil, nil
 	}
-	out := LokiData{}
+	total := 0
 	for _, part := range parts {
-		var data LokiData
-		if err := json.Unmarshal(part, &data); err != nil {
-			return nil, fmt.Errorf("invalid loki batch part: %w", err)
-		}
-		out.ResourceLogs = append(out.ResourceLogs, data.ResourceLogs...)
+		total += len(part)
 	}
-	return json.Marshal(out)
-}
-func mergePrometheusBatch(parts [][]byte) ([]byte, error) {
-	if len(parts) == 0 {
-		return nil, nil
-	}
-	out := PrometheusData{}
+	out := make([]byte, 0, total)
 	for _, part := range parts {
-		var data PrometheusData
-		if err := json.Unmarshal(part, &data); err != nil {
-			return nil, fmt.Errorf("invalid prometheus batch part: %w", err)
-		}
-		out.ResourceStats = append(out.ResourceStats, data.ResourceStats...)
+		out = append(out, part...)
 	}
-	return json.Marshal(out)
-}
-func mergeTempoBatch(parts [][]byte) ([]byte, error) {
-	if len(parts) == 0 {
-		return nil, nil
-	}
-	out := TempoData{}
-	for _, part := range parts {
-		var data TempoData
-		if err := json.Unmarshal(part, &data); err != nil {
-			return nil, fmt.Errorf("invalid tempo batch part: %w", err)
-		}
-		out.ResourceSpans = append(out.ResourceSpans, data.ResourceSpans...)
-	}
-	return json.Marshal(out)
+	return out, nil
 }
 func normalize(idType, v string) (string, error) {
 	for _, n := range idNormalizers {
@@ -1240,4 +1278,86 @@ func normalizeSpanID(value string) (string, error) {
 		return "", fmt.Errorf("invalid span_id hex: %w (input: %q)", err, value)
 	}
 	return v, nil
+}
+func protobufAppend(b []byte, field int, v any) []byte {
+	switch x := v.(type) {
+	case protobufVarint:
+		b = protobufAppendTag(b, field, wireVarint)
+		return protobufAppendUvarint(b, uint64(x))
+	case protobufFixed64:
+		b = protobufAppendTag(b, field, wireFixed64)
+		var buf [8]byte
+		binary.LittleEndian.PutUint64(buf[:], uint64(x))
+		return append(b, buf[:]...)
+	case protobufFixed32:
+		b = protobufAppendTag(b, field, wireFixed32)
+		var buf [4]byte
+		binary.LittleEndian.PutUint32(buf[:], uint32(x))
+		return append(b, buf[:]...)
+	case protobufDouble:
+		return protobufAppend(b, field, protobufFixed64(math.Float64bits(float64(x))))
+	case bool:
+		if x {
+			return protobufAppend(b, field, protobufVarint(1))
+		}
+		return protobufAppend(b, field, protobufVarint(0))
+	case int:
+		return protobufAppend(b, field, protobufVarint(uint64(x)))
+	case int64:
+		return protobufAppend(b, field, protobufVarint(uint64(x)))
+	case uint64:
+		return protobufAppend(b, field, protobufVarint(x))
+	case string:
+		b = protobufAppendTag(b, field, wireBytes)
+		b = protobufAppendUvarint(b, uint64(len(x)))
+		return append(b, x...)
+	case []byte:
+		b = protobufAppendTag(b, field, wireBytes)
+		b = protobufAppendUvarint(b, uint64(len(x)))
+		return append(b, x...)
+	default:
+		return b
+	}
+}
+func protobufAppendAnyValue(b []byte, field int, v OTLPAnyValue) []byte {
+	var inner []byte
+	switch {
+	case v.StringValue != nil:
+		inner = protobufAppend(inner, 1, *v.StringValue)
+	case v.BoolValue != nil:
+		inner = protobufAppend(inner, 2, *v.BoolValue)
+	case v.IntValue != nil:
+		if n, err := strconv.ParseInt(*v.IntValue, 10, 64); err == nil {
+			inner = protobufAppend(inner, 3, n)
+		} else {
+			inner = protobufAppend(inner, 1, *v.IntValue)
+		}
+	case v.DoubleValue != nil:
+		inner = protobufAppend(inner, 4, protobufDouble(*v.DoubleValue))
+	case len(v.ArrayValue) > 0:
+		var arr []byte
+		for _, a := range v.ArrayValue {
+			arr = protobufAppendMessage(arr, 1, protobufAppendAnyValue(nil, 0, a))
+		}
+		inner = protobufAppendMessage(inner, 5, arr)
+	default:
+		return b
+	}
+	return protobufAppendMessage(b, field, inner)
+}
+func protobufAppendKeyValue(b []byte, field int, kv OTLPAttribute) []byte {
+	inner := protobufAppend(nil, 1, kv.Key)
+	inner = protobufAppendAnyValue(inner, 2, kv.Value)
+	return protobufAppendMessage(b, field, inner)
+}
+func protobufAppendMessage(b []byte, field int, msg []byte) []byte {
+	return protobufAppend(b, field, msg)
+}
+func protobufAppendTag(b []byte, field, wire int) []byte {
+	return protobufAppendUvarint(b, uint64(field)<<3|uint64(wire))
+}
+func protobufAppendUvarint(b []byte, v uint64) []byte {
+	var buf [binary.MaxVarintLen64]byte
+	n := binary.PutUvarint(buf[:], v)
+	return append(b, buf[:n]...)
 }
