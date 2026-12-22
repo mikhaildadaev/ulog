@@ -1337,14 +1337,16 @@ func Test_SinkKafka(t *testing.T) {
 }
 func Test_SinkKafka_Cloud(t *testing.T) {
 	endPoint := os.Getenv("KAFKA_ENDPOINT")
-	topic := os.Getenv("KAFKA_TOPIC")
+	instance := os.Getenv("KAFKA_INSTANCE")
 	token := os.Getenv("KAFKA_TOKEN")
-	if endPoint == "" || topic == "" || token == "" {
-		t.Skip("KAFKA_ENDPOINT, KAFKA_TOPIC and KAFKA_TOKEN not set — skipping integration test")
+	topic := os.Getenv("KAFKA_TOPIC")
+	if endPoint == "" || instance == "" || token == "" || topic == "" {
+		t.Skip("KAFKA_ENDPOINT, KAFKA_INSTANCE, KAFKA_TOKEN and KAFKA_TOPIC not set — skipping integration test")
 	}
+	authorization := Base64Auth(instance, token)
 	sinkKafka, errKafka := NewSinkKafka(endPoint, topic,
 		WithHttpDisabledBatch(),
-		WithHttpHeader("Authorization", "Basic "+token),
+		WithHttpHeader("Authorization", authorization),
 		WithHttpTimeout(10*time.Second),
 	)
 	if errKafka != nil {
