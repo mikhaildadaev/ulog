@@ -27,7 +27,7 @@ telemetry := ulog.NewTelemetry(
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("message", "test"),
+	ulog.String("message", "test-discord"),
 )
 ```
 
@@ -35,13 +35,15 @@ telemetry.Error(ulog.DataLog,
 Sends logs to Apache Kafka via REST Proxy for stream processing.
 ```go
 endPoint := os.Getenv("KAFKA_ENDPOINT")
-topic := os.Getenv("KAFKA_TOPIC")
+instance := os.Getenv("KAFKA_INSTANCE")
 token := os.Getenv("KAFKA_TOKEN")
-if endPoint == "" || topic == "" || token == "" {
+topic := os.Getenv("KAFKA_TOPIC")
+if endPoint == "" || instance == "" || token == "" || topic == ""  {
 	return
 }
+authorization := ulog.Base64Auth(instance, token)
 sinkKafka, errKafka := ulog.NewSinkKafka(endPoint, topic,
-	ulog.WithHttpHeader("Authorization", "Basic "+token),
+	ulog.WithHttpHeader("Authorization", authorization),
 	ulog.WithHttpDisabledBatch(),
 )
 if errKafka != nil {
@@ -55,7 +57,7 @@ telemetry := ulog.NewTelemetry(
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-kafka"),
 	ulog.String("namespace", "payments"),
 	ulog.String("message", "test"),
 	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -73,7 +75,7 @@ token := os.Getenv("LOKI_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
-authorization := Base64Auth(instance, token)
+authorization := ulog.Base64Auth(instance, token)
 sinkLoki, errLoki := ulog.NewSinkLoki(endPoint,
 	ulog.WithHttpHeader("Authorization", authorization),
 	ulog.WithHttpDisabledBatch(),
@@ -89,7 +91,7 @@ telemetry := ulog.NewTelemetry(
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-loki"),
 	ulog.String("namespace", "payments"),
 	ulog.String("message", "test"),
 	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -107,7 +109,7 @@ token := os.Getenv("OTLP_GRAFANA_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
-authorization := Base64Auth(instance, token)
+authorization := ulog.Base64Auth(instance, token)
 sinkOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
 	ulog.WithHttpHeader("Authorization", authorization),
 	ulog.WithHttpDisabledBatch(),
@@ -133,7 +135,7 @@ telemetryTraces := ulog.NewTelemetry(
 defer telemetryTraces.Close()
 telemetryLogs.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-otlp"),
 	ulog.String("namespace", "payments"),
 	ulog.String("message", "test"),
 	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -142,7 +144,7 @@ telemetryLogs.Error(ulog.DataLog,
 )
 telemetryMetrics.Error(ulog.DataMetric,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-otlp"),
 	ulog.String("namespace", "payments"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
@@ -152,7 +154,7 @@ telemetryMetrics.Error(ulog.DataMetric,
 )
 telemetryTraces.Error(ulog.DataTrace,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-otlp"),
 	ulog.String("namespace", "payments"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
@@ -181,7 +183,7 @@ token := os.Getenv("PROMETHEUS_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
-authorization := Base64Auth(instance, token)
+authorization := ulog.Base64Auth(instance, token)
 sendMetric := func(fields ...ulog.Field) {
 	sinkPrometheus, err := ulog.NewSinkPrometheus(endPoint,
 		ulog.WithHttpHeader("Authorization", authorization),
@@ -201,7 +203,7 @@ sendMetric := func(fields ...ulog.Field) {
 // Counter
 sendMetric(
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-prometheus"),
 	ulog.String("namespace", "payments"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
@@ -212,7 +214,7 @@ sendMetric(
 // Gauge
 sendMetric(
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-prometheus"),
 	ulog.String("namespace", "payments"),
 	ulog.String("name", "cpu_usage_ratio"),
 	ulog.String("type", "gauge"),
@@ -223,7 +225,7 @@ sendMetric(
 // Histogram
 sendMetric(
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-prometheus"),
 	ulog.String("namespace", "payments"),
 	ulog.String("name", "http_request_duration_seconds"),
 	ulog.String("type", "histogram"),
@@ -255,7 +257,7 @@ telemetry := ulog.NewTelemetry(
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("message", "test"),
+	ulog.String("message", "test-slack"),
 )
 ```
 
@@ -279,7 +281,7 @@ telemetry := ulog.NewTelemetry(
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("message", "test"),
+	ulog.String("message", "test-telegram"),
 )
 ```
 
@@ -292,7 +294,7 @@ token := os.Getenv("TEMPO_TOKEN")
 if endPoint == "" || token == "" {
 	return
 }
-authorization := Base64Auth(instance, token)
+authorization := ulog.Base64Auth(instance, token)
 sinkTempo, errTempo := ulog.NewSinkTempo(endPoint,
 	ulog.WithHttpHeader("Authorization", authorization),
 	ulog.WithHttpDisabledBatch(),
@@ -308,7 +310,7 @@ telemetry := ulog.NewTelemetry(
 defer telemetry.Close()
 telemetry.Error(ulog.DataTrace,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service"),
+	ulog.String("service", "test-service-tempo"),
 	ulog.String("namespace", "payments"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
@@ -347,6 +349,6 @@ telemetry := ulog.NewTelemetry(
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("message", "test"),
+	ulog.String("message", "test-wecom"),
 )
 ```
