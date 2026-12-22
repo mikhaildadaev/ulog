@@ -2300,13 +2300,15 @@ func ExampleNewSinkDiscord() {
 }
 func ExampleNewSinkKafka() {
 	endPoint := os.Getenv("KAFKA_ENDPOINT")
-	topic := os.Getenv("KAFKA_TOPIC")
+	instance := os.Getenv("KAFKA_INSTANCE")
 	token := os.Getenv("KAFKA_TOKEN")
-	if endPoint == "" || topic == "" || token == "" {
+	topic := os.Getenv("KAFKA_TOPIC")
+	if endPoint == "" || instance == "" || token == "" || topic == "" {
 		return
 	}
+	authorization := ulog.Base64Auth(instance, token)
 	sinkKafka, errKafka := ulog.NewSinkKafka(endPoint, topic,
-		ulog.WithHttpHeader("Authorization", "Basic "+token),
+		ulog.WithHttpHeader("Authorization", authorization),
 		ulog.WithHttpDisabledBatch(),
 	)
 	if errKafka != nil {
