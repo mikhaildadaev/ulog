@@ -55,5 +55,5 @@ telemetry.Error(ulog.DataLog,
 | [`WithFileMaxAge(dayCount)`](/ru/sinkfile_params#withfilemaxage)                  | Maximum days to keep old log files                             | 30      |
 | [`WithFileMaxBackups(fileCount)`](/ru/sinkfile_params#withfilemaxbackups)         | Maximum number of old log files to keep                        | 10      |
 | [`WithFileMaxSize(fileSize)`](/ru/sinkfile_params#withfilemaxsize)                | Maximum file size (MB) before rotation                         | 100     |
-| [`WithFileStats(stats)`](/ru/sinkfile_params#withfilestats)                       | Attaches custom stats to the file sink                         | nil     |
+| [`WithFileStatsInstance(stats)`](/ru/sinkfile_params#withfilestatsinstance)       | Attaches custom stats to the file sink                         | nil     |
 | [`WithFileStatsName(statsRegistry, name)`](/ru/sinkfile_params#withfilestatsname) | Register the file sink under a named entry in a stats registry | —       |

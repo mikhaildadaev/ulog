@@ -73,6 +73,6 @@ telemetry.Error(ulog.DataLog,
 | [`WithHttpRetry(maxRetries, backoff)`](/en/sinkhttp_params#withhttpretry)                    | Retry failed requests up to `maxRetries` times with exponential `backoff`              | `3, 1s`       |
 | [`WithHttpSampleRate(rate)`](/en/sinkhttp_params#withhttpsamplerate)                         | Sample 1 out of `rate` messages for non-error levels                                   | `1`           |
 | [`WithHttpSampleWindow(window)`](/en/sinkhttp_params#withhttpsamplewindow)                   | Reset sample counter every `window`                                                    | `0`           |
-| [`WithHttpStats(stats)`](/en/sinkhttp_params#withhttpstats)                                  | Attach custom stats to the sink                                                        | (global)      | 
+| [`WithHttpStatsInstance(stats)`](/en/sinkhttp_params#withhttpstatsinstance)                  | Attach custom stats to the sink                                                        | (global)      | 
 | [`WithHttpStatsName(statsRegistry, name)`](/en/sinkhttp_params#withhttpstatsname)            | Register the sink under a named entry in a stats registry                              | —             |
 | [`WithHttpTimeout(timeout)`](/en/sinkhttp_params#withhttptimeout)                            | HTTP client timeout                                                                    | `10s`         |

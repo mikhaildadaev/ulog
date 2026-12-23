@@ -127,8 +127,8 @@ telemetry.Info(ulog.DataLog,
 {"level":"info","type":"log","message":"sync message"}
 ```
 
-## WithStats/SetStats
-Подключает экземпляр `Stats`, который собирает собственные операционные счётчики ulog: отправленные и отброшенные записи, статистику батчей, состояние circuit breaker, попадания дедупликации и сэмплинг. Экземпляр также протягивается в async-райтер, поэтому счётчики работают и в синхронном, и в асинхронном режимах. По умолчанию каждый `Telemetry` использует глобальный экземпляр, доступный через `ulog.StatsGet()`. `SetStats(nil)` — no-op. Экспортируйте счётчики в формате Prometheus через `ulog.StatsHandler(stats)` — это основной способ их читать.
+## WithStatsInstance/SetStatsInstance
+Подключает экземпляр `Stats`, который собирает собственные операционные счётчики ulog: отправленные и отброшенные записи, статистику батчей, состояние circuit breaker, попадания дедупликации и сэмплинг. Экземпляр также протягивается в async-райтер, поэтому счётчики работают и в синхронном, и в асинхронном режимах. По умолчанию каждый `Telemetry` использует глобальный экземпляр, доступный через `ulog.StatsGet()`. `SetStatsInstance(nil)` — no-op. Экспортируйте счётчики в формате Prometheus через `ulog.StatsHandler(stats)` — это основной способ их читать.
 ```go
 stats1 := ulog.NewStats()
 stats2 := ulog.NewStats()
@@ -137,13 +137,13 @@ stats2 := ulog.NewStats()
 // http.Handle("/stats2", ulog.StatsHandler(stats2))
 telemetry := ulog.NewTelemetry(
     ulog.WithFormat(ulog.FormatJson),
-    ulog.WithStats(stats1),
+    ulog.WithStatsInstance(stats1),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.String("message", "first"),
 )
-telemetry.SetStats(stats2)
+telemetry.SetStatsInstance(stats2)
 telemetry.Info(ulog.DataLog,
     ulog.String("message", "second"),
 )
@@ -157,7 +157,7 @@ fmt.Println(stats2.SentTotal())
 ```
 
 ## WithStatsName/SetStatsName
-Регистрирует текущий экземпляр `Stats` телеметрии в `StatsRegistry` под именем, чтобы счётчики нескольких телеметрий можно было отдавать вместе — например, через один HTTP-эндпоинт с `ulog.StatsRegistryHandler(registry)`. Опция регистрирует те метрики, которые у телеметрии уже есть: передайте её после `WithStats()`, чтобы зарегистрировать свой экземпляр, или до него — тогда регистрация будет заменена последующим вызовом `WithStats()`. Пустое имя пропускает регистрацию. nil-реестр означает фолбэк на глобальный реестр. `SetStatsName(reg, "")` снимает текущее имя, не затрагивая сами метрики, а `SetStats()` перерегистрирует новый экземпляр под прежним именем — так реестр всегда отдаёт живые счётчики.
+Регистрирует текущий экземпляр `Stats` телеметрии в `StatsRegistry` под именем, чтобы счётчики нескольких телеметрий можно было отдавать вместе — например, через один HTTP-эндпоинт с `ulog.StatsRegistryHandler(registry)`. Опция регистрирует те метрики, которые у телеметрии уже есть: передайте её после `WithStatsInstance()`, чтобы зарегистрировать свой экземпляр, или до него — тогда регистрация будет заменена последующим вызовом `WithStatsInstance()`. Пустое имя пропускает регистрацию. nil-реестр означает фолбэк на глобальный реестр. `SetStatsName(reg, "")` снимает текущее имя, не затрагивая сами метрики, а `SetStatsInstance()` перерегистрирует новый экземпляр под прежним именем — так реестр всегда отдаёт живые счётчики.
 ```go
 reg := ulog.NewStatsRegistry()
 // Alternative: expose the whole registry as one Prometheus endpoint
@@ -165,7 +165,7 @@ reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithStats(stats),
+	ulog.WithStatsInstance(stats),
 	ulog.WithStatsName(reg, "oldname"),
 )
 defer telemetry.Close()

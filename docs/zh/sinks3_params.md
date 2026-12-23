@@ -715,7 +715,7 @@ telemetry.Error(ulog.DataLog,
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithS3Stats
+## WithS3StatsInstance
 将自定义的 `Stats` 实例连接到 sink。
 ```go
 received := make(chan string, 1)
@@ -732,7 +732,7 @@ stats := ulog.NewStats()
 sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 	ulog.WithS3Batch(100, 5*time.Second),
 	ulog.WithS3Gzip(false),
-	ulog.WithS3Stats(stats),
+	ulog.WithS3StatsInstance(stats),
 )
 if errS3 != nil {
 	fmt.Println("skip:", errS3)
@@ -780,7 +780,7 @@ stats := ulog.NewStats()
 sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 	ulog.WithS3Batch(100, 5*time.Second),
 	ulog.WithS3Gzip(false),
-	ulog.WithS3Stats(stats),
+	ulog.WithS3StatsInstance(stats),
 	ulog.WithS3StatsName(reg, "logs-sink"),
 )
 if errS3 != nil {

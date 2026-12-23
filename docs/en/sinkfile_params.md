@@ -174,7 +174,7 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	return
 }
 sinkFile, errFile := ulog.NewSinkFile(path,
-    ulog.WithFileStats(stats),
+    ulog.WithFileStatsInstance(stats),
 )
 if errFile != nil {
 	fmt.Println("skip:", errFile)
@@ -215,7 +215,7 @@ if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 	return
 }
 sinkFile, errFile := ulog.NewSinkFile(path,
-    ulog.WithFileStats(stats),
+    ulog.WithFileStatsInstance(stats),
     ulog.WithFileStatsName(reg, "logs-sink"),
 )
 if errFile != nil {

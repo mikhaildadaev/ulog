@@ -72,6 +72,6 @@ telemetry.Error(ulog.DataLog,
 | [`WithS3Prefix(prefix)`](/ru/sinks3_params#withs3prefix)                               | Prefix for object keys (slashes trimmed)                                                | (empty)       |
 | [`WithS3Retry(maxRetries, backoff)`](/ru/sinks3_params#withs3retry)                    | Retry failed requests up to `maxRetries` times with exponential `backoff`               | `3, 200ms`    |
 | [`WithS3SessionToken(token)`](/ru/sinks3_params#withs3sessiontoken)                    | Temporary credentials session token (STS), added as X-Amz-Security-Token                | (empty)       |
-| [`WithS3Stats(stats)`](/ru/sinks3_params#withs3stats)                                  | Attach custom stats to the sink                                                         | (global)      | 
+| [`WithS3StatsInstance(stats)`](/ru/sinks3_params#withs3statsinstance)                  | Attach custom stats to the sink                                                         | (global)      | 
 | [`WithS3StatsName(statsRegistry, name)`](/ru/sinks3_params#withs3statsname)            | Register the sink under a named entry in a stats registry                               | —             |
 | [`WithS3Timeout(timeout)`](/ru/sinks3_params#withs3timeout)                            | HTTP client timeout                                                                     | `10s`         |

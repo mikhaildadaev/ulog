@@ -766,7 +766,7 @@ telemetry.Error(ulog.DataLog,
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-## WithHttpStats
+## WithHttpStatsInstance
 Подключение собственного экземпляра `Stats` к sink'у.
 ```go
 received := make(chan string, 1)
@@ -781,7 +781,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 defer server.Close()
 stats := ulog.NewStats()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpStats(stats),
+    ulog.WithHttpStatsInstance(stats),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
@@ -827,7 +827,7 @@ defer server.Close()
 reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpStats(stats),
+    ulog.WithHttpStatsInstance(stats),
     ulog.WithHttpStatsName(reg, "logs-sink"),
 )
 if errHttp != nil {

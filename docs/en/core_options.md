@@ -127,8 +127,8 @@ telemetry.Info(ulog.DataLog,
 {"level":"info","type":"log","message":"sync message"}
 ```
 
-## WithStats/SetStats
-Attach a `Stats` instance that collects ulog's own operational counters: sent and dropped entries, batch statistics, circuit breaker state, dedup hits and sampling. The instance is also wired into the async writer, so the counters work in both sync and async modes. By default every `Telemetry` uses the global instance available via `ulog.StatsGet()`. `SetStats(nil)` is a no-op. Expose the counters in Prometheus format with `ulog.StatsHandler(stats)` — this is the intended way to read them.
+## WithStatsInstance/SetStatsInstance
+Attach a `Stats` instance that collects ulog's own operational counters: sent and dropped entries, batch statistics, circuit breaker state, dedup hits and sampling. The instance is also wired into the async writer, so the counters work in both sync and async modes. By default every `Telemetry` uses the global instance available via `ulog.StatsGet()`. `SetStatsInstance(nil)` is a no-op. Expose the counters in Prometheus format with `ulog.StatsHandler(stats)` — this is the intended way to read them.
 ```go
 stats1 := ulog.NewStats()
 stats2 := ulog.NewStats()
@@ -137,13 +137,13 @@ stats2 := ulog.NewStats()
 // http.Handle("/stats2", ulog.StatsHandler(stats2))
 telemetry := ulog.NewTelemetry(
     ulog.WithFormat(ulog.FormatJson),
-    ulog.WithStats(stats1),
+    ulog.WithStatsInstance(stats1),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.String("message", "first"),
 )
-telemetry.SetStats(stats2)
+telemetry.SetStatsInstance(stats2)
 telemetry.Info(ulog.DataLog,
     ulog.String("message", "second"),
 )
@@ -157,7 +157,7 @@ fmt.Println(stats2.SentTotal())
 ```
 
 ## WithStatsName/SetStatsName
-Register the telemetry's current `Stats` instance in a `StatsRegistry` under a name, so that counters of many telemetries can be exposed together — for example through a single HTTP endpoint with `ulog.StatsRegistryHandler(registry)`. The option registers whichever stats the telemetry already has: pass it after `WithStats()` to register the custom instance, or before it — the registration is then replaced by the later `WithStats()`. An empty name skips registration. A `nil` registry falls back to the global registry. `SetStatsName(reg, "")` unregisters the current name without affecting the stats themselves, and `SetStats()` re-registers the new instance under the existing name, so the registry always exposes live counters.
+Register the telemetry's current `Stats` instance in a `StatsRegistry` under a name, so that counters of many telemetries can be exposed together — for example through a single HTTP endpoint with `ulog.StatsRegistryHandler(registry)`. The option registers whichever stats the telemetry already has: pass it after `WithStatsInstance()` to register the custom instance, or before it — the registration is then replaced by the later `WithStatsInstance()`. An empty name skips registration. A `nil` registry falls back to the global registry. `SetStatsName(reg, "")` unregisters the current name without affecting the stats themselves, and `SetStatsInstance()` re-registers the new instance under the existing name, so the registry always exposes live counters.
 ```go
 reg := ulog.NewStatsRegistry()
 // Alternative: expose the whole registry as one Prometheus endpoint
@@ -165,7 +165,7 @@ reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
 telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithStats(stats),
+	ulog.WithStatsInstance(stats),
 	ulog.WithStatsName(reg, "oldname"),
 )
 defer telemetry.Close()
