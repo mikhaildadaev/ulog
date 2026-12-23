@@ -34,8 +34,9 @@ go test -race ./...
 - **SinkHttp** — `Batching`, `Circuit Breaker`, `Deduplication`, `Retry`, `Sampling`.
 - **SinkS3** — S3-compatible object storage (`AWS S3`, `MinIO`, `Cloudflare R2`, `Supabase`, `Yandex Object Storage`, `Backblaze B2`): `Batching`, `Circuit Breaker`, `Gzip`, `Retry`, `SigV4`.
 - **TeeSink** — Fan-out: send the same record to multiple sinks (`SinkFile`, `SinkHttp`, `SinkS3`, ...) from a single `Telemetry`.
-- **8 Integrations** — `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`.
-- **OTLP/HTTP (JSON)** — `OpenTelemetry` data models for Loki, Prometheus and Tempo.
+- **9 Integrations** — `Discord`, `Kafka`, `Loki`, `OTLP`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`.
+- **JSON** — human-readable, handy for debugging and piping to custom sinks.
+- **OTLP (protobuf)** — `OpenTelemetry` protocol for Loki, Prometheus and Tempo.
 
 ### Limits
 - **Async buffer**: if full, log is written synchronously (no blocking)
