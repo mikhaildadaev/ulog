@@ -121,7 +121,7 @@ func WithFileMaxSize(sizeMB int) fileParams {
 		sinkFile.maxSize = int64(sizeMB) * 1024 * 1024
 	}
 }
-func WithFileStats(stats *Stats) fileParams {
+func WithFileStatsInstance(stats *Stats) fileParams {
 	return func(sinkFile *SinkFile) {
 		if stats != nil {
 			sinkFile.stats = stats

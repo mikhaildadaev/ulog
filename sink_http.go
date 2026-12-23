@@ -315,7 +315,7 @@ func WithHttpSampleWindow(window time.Duration) httpParams {
 		}
 	}
 }
-func WithHttpStats(stats *Stats) httpParams {
+func WithHttpStatsInstance(stats *Stats) httpParams {
 	return func(sinkHttp *SinkHttp) {
 		if stats != nil {
 			sinkHttp.stats = stats
@@ -464,6 +464,15 @@ var fieldExtractor = map[TypeField]func(Field) any{
 
 // Private structures
 type httpParams func(*SinkHttp)
+
+// Private functions
+func withHttpStatsSuffix(suffix string) httpParams {
+	return func(sinkHttp *SinkHttp) {
+		if sinkHttp.statsName != "" {
+			sinkHttp.statsName += suffix
+		}
+	}
+}
 
 // Private methods
 func (sinkHttp *SinkHttp) batchLoop() {

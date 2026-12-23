@@ -313,7 +313,7 @@ func WithS3SessionToken(token string) s3Params {
 		sinkS3.s3.sessionToken = token
 	}
 }
-func WithS3Stats(stats *Stats) s3Params {
+func WithS3StatsInstance(stats *Stats) s3Params {
 	return func(sinkS3 *SinkS3) {
 		if stats != nil {
 			sinkS3.stats = stats
