@@ -8,7 +8,7 @@ go get github.com/mikhaildadaev/ulog/v2
 ```
 
 ::: info **Информация**
-Последняя стабильная версия `ulog` — **v2.1.0**
+Последняя стабильная версия `ulog` — **v2.2.0**
 :::
 
 ## Run Tests
