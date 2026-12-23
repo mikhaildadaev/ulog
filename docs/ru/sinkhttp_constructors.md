@@ -54,25 +54,25 @@ telemetry.Error(ulog.DataLog,
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
-| Name                                                                                         | Description                                                                            | Default       |
-|----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|---------------|
-| [`WithHttpBatch(size, flushInterval)`](/ru/sinkhttp_params#withhttpbatch)                    | Batch messages: send up to `size` messages or every `flushInterval`                    | `100, 5s`     |
-| [`WithHttpBatchBytes(maxBytes)`](/ru/sinkhttp_params#withhttpbatchbytes)                     | Maximum batch payload size in bytes                                                    | `1MB`         |
-| [`WithHttpBatchMerger(fn)`](/ru/sinkhttp_params#withhttpbatchmerger)                         | Custom merger for combining formatted messages into one batch                          | (newline‑sep) |
-| [`WithHttpCircuitBreaker(maxFailures, timeout)`](/ru/sinkhttp_params#withhttpcircuitbreaker) | Open circuit after `maxFailures` errors, wait `timeout` before recovery                | `10, 10s`     |
-| [`WithHttpDedupWindow(window)`](/ru/sinkhttp_params#withhttpdedupwindow)                     | Ignore duplicate messages within `window` time                                         | `0`           |
-| [`WithHttpDedupWindowMaxSize(size)`](/ru/sinkhttp_params#withhttpdedupwindowmaxsize)         | Maximum number of entries kept in the deduplication cache                              | `100000`      |
-| [`WithHttpDisabledBatch()`](/ru/sinkhttp_params#withhttpdisabledbatch)                       | Disable message batching (send immediately)                                            | `false`       |
-| [`WithHttpDisabledCircuit()`](/ru/sinkhttp_params#withhttpdisabledcircuit)                   | Disable Circuit Breaker                                                                | `false`       |
-| [`WithHttpDisabledKeepAlive()`](/ru/sinkhttp_params#withhttpdisabledkeepalive)               | Disable HTTP Keep-Alive connections                                                    | `false`       |
-| [`WithHttpFilterLevel(level)`](/ru/sinkhttp_params#withhttpfilterlevel)                      | Filter by minimum level: `LevelDebug`,`LevelError`,`LevelFatal`,`LevelInfo`,`LevelWarn`| `LevelInfo`   |
-| [`WithHttpFilterType(type)`](/ru/sinkhttp_params#withhttpfiltertype)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                              | `DataLog`     |
-| [`WithHttpFormatter(fn)`](/ru/sinkhttp_params#withhttpformatter)                             | Custom formatter function `func(attributes, fields) ([]byte, error)`                   | (JSON format) |
-| [`WithHttpHeader(key, value)`](/ru/sinkhttp_params#withhttpheader)                           | Add custom HTTP header                                                                 |               |
-| [`WithHttpMethod(method)`](/ru/sinkhttp_params#withhttpmethod)                               | HTTP method: `POST`, `PUT`, etc.                                                       | `POST`        |
-| [`WithHttpRetry(maxRetries, backoff)`](/ru/sinkhttp_params#withhttpretry)                    | Retry failed requests up to `maxRetries` times with exponential `backoff`              | `3, 1s`       |
-| [`WithHttpSampleRate(rate)`](/ru/sinkhttp_params#withhttpsamplerate)                         | Sample 1 out of `rate` messages for non-error levels                                   | `1`           |
-| [`WithHttpSampleWindow(window)`](/ru/sinkhttp_params#withhttpsamplewindow)                   | Reset sample counter every `window`                                                    | `0`           |
-| [`WithHttpStatsInstance(stats)`](/ru/sinkhttp_params#withhttpstatsinstance)                  | Attach custom stats to the sink                                                        | (global)      | 
-| [`WithHttpStatsName(statsRegistry, name)`](/ru/sinkhttp_params#withhttpstatsname)            | Register the sink under a named entry in a stats registry                              | —             |
-| [`WithHttpTimeout(timeout)`](/ru/sinkhttp_params#withhttptimeout)                            | HTTP client timeout                                                                    | `10s`         |
+| Name                                                                                         | Description                                                                            | Default          |
+|----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|------------------|
+| [`WithHttpBatch(size, flushInterval)`](/ru/sinkhttp_params#withhttpbatch)                    | Batch messages: send up to `size` messages or every `flushInterval`                    | `100, 5s`        |
+| [`WithHttpBatchBytes(maxBytes)`](/ru/sinkhttp_params#withhttpbatchbytes)                     | Maximum batch payload size in bytes                                                    | `1MB`            |
+| [`WithHttpBatchMerger(fn)`](/ru/sinkhttp_params#withhttpbatchmerger)                         | Custom merger for combining formatted messages into one batch                          | (newline‑sep)    |
+| [`WithHttpCircuitBreaker(maxFailures, timeout)`](/ru/sinkhttp_params#withhttpcircuitbreaker) | Open circuit after `maxFailures` errors, wait `timeout` before recovery                | `10, 10s`        |
+| [`WithHttpDedupWindow(window)`](/ru/sinkhttp_params#withhttpdedupwindow)                     | Ignore duplicate messages within `window` time                                         | `0`              |
+| [`WithHttpDedupWindowMaxSize(size)`](/ru/sinkhttp_params#withhttpdedupwindowmaxsize)         | Maximum number of entries kept in the deduplication cache                              | `100000`         |
+| [`WithHttpDisabledBatch()`](/ru/sinkhttp_params#withhttpdisabledbatch)                       | Disable message batching (send immediately)                                            | `false`          |
+| [`WithHttpDisabledCircuit()`](/ru/sinkhttp_params#withhttpdisabledcircuit)                   | Disable Circuit Breaker                                                                | `false`          |
+| [`WithHttpDisabledKeepAlive()`](/ru/sinkhttp_params#withhttpdisabledkeepalive)               | Disable HTTP Keep-Alive connections                                                    | `false`          |
+| [`WithHttpFilterLevel(level)`](/ru/sinkhttp_params#withhttpfilterlevel)                      | Filter by minimum level: `LevelDebug`,`LevelError`,`LevelFatal`,`LevelInfo`,`LevelWarn`| `LevelInfo`      |
+| [`WithHttpFilterType(type)`](/ru/sinkhttp_params#withhttpfiltertype)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                              | `DataLog`        |
+| [`WithHttpFormatter(fn)`](/ru/sinkhttp_params#withhttpformatter)                             | Custom formatter function `func(attributes, fields) ([]byte, error)`                   | (JSON format)    |
+| [`WithHttpHeader(key, value)`](/ru/sinkhttp_params#withhttpheader)                           | Add custom HTTP header                                                                 |                  |
+| [`WithHttpMethod(method)`](/ru/sinkhttp_params#withhttpmethod)                               | HTTP method: `POST`, `PUT`, etc.                                                       | `POST`           |
+| [`WithHttpRetry(maxRetries, backoff)`](/ru/sinkhttp_params#withhttpretry)                    | Retry failed requests up to `maxRetries` times with exponential `backoff`              | `3, 1s`          |
+| [`WithHttpSampleRate(rate)`](/ru/sinkhttp_params#withhttpsamplerate)                         | Sample 1 out of `rate` messages for non-error levels                                   | `1`              |
+| [`WithHttpSampleWindow(window)`](/ru/sinkhttp_params#withhttpsamplewindow)                   | Reset sample counter every `window`                                                    | `0`              |
+| [`WithHttpStatsInstance(stats)`](/ru/sinkhttp_params#withhttpstatsinstance)                  | Attach custom stats to the sink                                                        | (global)         | 
+| [`WithHttpStatsName(statsRegistry, name)`](/ru/sinkhttp_params#withhttpstatsname)            | Register the sink under a named entry in a stats registry                              | (not registered) |
+| [`WithHttpTimeout(timeout)`](/ru/sinkhttp_params#withhttptimeout)                            | HTTP client timeout                                                                    | `10s`            |
