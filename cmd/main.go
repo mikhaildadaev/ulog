@@ -255,12 +255,76 @@ const statsPageHTML = `<!DOCTYPE html>
 </body>
 </html>`
 
-// Private structures
-type generator struct {
-	logs    ulog.Telemetry
-	metrics ulog.Telemetry
-	traces  ulog.Telemetry
+// Private variables
+var componentSpecs = []componentSpec{
+	{
+		name: "api-gateway", errorRate: 0.05,
+		methods:     []string{"GET", "POST", "PUT", "DELETE"},
+		paths:       []string{"/api/users", "/api/orders", "/api/search"},
+		messages:    []string{"request handled", "request routed", "cache miss"},
+		metricNames: []string{"http_requests_total", "http_request_duration_seconds"},
+		spanNames:   []string{"GET /api/users", "POST /api/orders", "route"},
+	},
+	{
+		name: "auth-service", errorRate: 0.02,
+		methods:     []string{"POST", "GET"},
+		paths:       []string{"/auth/login", "/auth/token", "/auth/refresh"},
+		messages:    []string{"token issued", "session refreshed", "login ok"},
+		metricNames: []string{"auth_attempts_total", "auth_active_sessions"},
+		spanNames:   []string{"verify credentials", "issue token"},
+	},
+	{
+		name: "payment-service", errorRate: 0.15,
+		methods:     []string{"POST"},
+		paths:       []string{"/payments/charge", "/payments/refund"},
+		messages:    []string{"payment captured", "refund processed"},
+		metricNames: []string{"payment_amount", "payment_failures_total"},
+		spanNames:   []string{"charge card", "process refund"},
+	},
+	{
+		name: "search-service", errorRate: 0.08,
+		methods:     []string{"GET"},
+		paths:       []string{"/search", "/search/suggest"},
+		messages:    []string{"search completed", "index updated"},
+		metricNames: []string{"search_queries_total", "search_index_size"},
+		spanNames:   []string{"query index", "rank results"},
+	},
+	{
+		name: "background-worker", errorRate: 0.10,
+		methods:     []string{"PUT"},
+		paths:       []string{"/jobs/process", "/jobs/cleanup"},
+		messages:    []string{"job done", "job scheduled", "queue drained"},
+		metricNames: []string{"queue_depth", "jobs_processed_total"},
+		spanNames:   []string{"process job", "cleanup"},
+	},
+}
+var logFailures = []logFailure{
+	{"connection refused", "network", 502},
+	{"context deadline exceeded", "timeout", 504},
+	{"too many requests", "rate-limit", 429},
+	{"validation failed", "validation", 400},
+	{"entity not found", "not-found", 404},
+	{"internal error", "internal", 500},
+}
 
+// Private structures
+type componentSpec struct {
+	name        string
+	errorRate   float64
+	methods     []string
+	paths       []string
+	messages    []string
+	metricNames []string
+	spanNames   []string
+}
+type logFailure struct {
+	message string
+	kind    string
+	status  int
+}
+type generator struct {
+	telemetry  ulog.Telemetry
+	components []componentSpec
 	errorRate  float64
 	traceRate  float64
 	metricRate float64
@@ -268,6 +332,15 @@ type generator struct {
 }
 
 // Private functions
+func clamp01(v float64) float64 {
+	if v < 0 {
+		return 0
+	}
+	if v > 1 {
+		return 1
+	}
+	return v
+}
 func loadEnv(paths ...string) {
 	for _, path := range paths {
 		data, err := os.ReadFile(path)
@@ -303,7 +376,7 @@ func main() {
 	rate := flag.Int("rate", 10, "records per second (0 = only on-demand)")
 	duration := flag.Duration("duration", 0, "run duration (0 = until signal)")
 	burst := flag.Int("burst", 0, "initial burst of records")
-	errorRate := flag.Float64("error-rate", 0.01, "fraction of Error-level logs (0..1)")
+	errorRate := flag.Float64("error-rate", 1.0, "scale factor for per-component error rates")
 	traceRate := flag.Float64("trace-rate", 0.1, "fraction of traces (0..1)")
 	metricRate := flag.Float64("metric-rate", 0.1, "fraction of metrics (0..1)")
 	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
@@ -343,9 +416,8 @@ func main() {
 	)
 	defer telemetry.Close()
 	gen := &generator{
-		logs:       telemetry,
-		metrics:    telemetry,
-		traces:     telemetry,
+		telemetry:  telemetry,
+		components: componentSpecs,
 		errorRate:  *errorRate,
 		traceRate:  *traceRate,
 		metricRate: *metricRate,
@@ -445,74 +517,121 @@ func shutdownServer(srv *http.Server) {
 	defer cancel()
 	_ = srv.Shutdown(ctx)
 }
+func sumInts(values []int64) int64 {
+	var total int64
+	for _, v := range values {
+		total += v
+	}
+	return total
+}
 
 // Private methods
 func (g *generator) emit() {
 	i := g.counter.Add(1)
+	comp := &g.components[int(i)%len(g.components)]
 	traceID := fmt.Sprintf("%032x", i)
 	spanID := fmt.Sprintf("%016x", i)
 	r := rand.Float64()
 	switch {
 	case r < g.traceRate:
-		g.emitTrace(i, traceID, spanID)
+		g.emitTrace(i, comp, traceID, spanID)
 	case r < g.traceRate+g.metricRate:
-		g.emitMetric(i)
+		g.emitMetric(i, comp)
 	default:
-		g.emitLog(i, traceID, spanID)
+		g.emitLog(comp, traceID, spanID)
 	}
 }
-func (g *generator) emitLog(i int64, traceID, spanID string) {
+func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 	fields := []ulog.Field{
 		ulog.String("environment", "production"),
-		ulog.String("service", "demo-app"),
+		ulog.String("service", comp.name),
 		ulog.String("namespace", "demo"),
-		ulog.String("message", fmt.Sprintf("event #%d", i)),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
-		ulog.String("user_id", fmt.Sprintf("%032x", i)),
-		ulog.Duration("latency", time.Duration(i%1000)*time.Millisecond),
+		ulog.String("user_id", fmt.Sprintf("user-%06d", rand.Intn(10000))),
+		ulog.String("http.method", comp.methods[rand.Intn(len(comp.methods))]),
+		ulog.String("http.url", comp.paths[rand.Intn(len(comp.paths))]),
+		ulog.Duration("latency", time.Duration(rand.Intn(950)+50)*time.Millisecond),
 	}
-	if rand.Float64() < g.errorRate {
-		g.logs.Error(ulog.DataLog, fields...)
+	if rand.Float64() < clamp01(comp.errorRate*g.errorRate) {
+		failure := logFailures[rand.Intn(len(logFailures))]
+		fields = append(fields,
+			ulog.String("message", fmt.Sprintf("%s in %s", failure.message, comp.name)),
+			ulog.String("error.kind", failure.kind),
+			ulog.Int("http.status_code", failure.status),
+		)
+		g.telemetry.Error(ulog.DataLog, fields...)
 		return
 	}
-	g.logs.Info(ulog.DataLog, fields...)
-}
-func (g *generator) emitMetric(i int64) {
-	g.metrics.Info(ulog.DataMetric,
-		ulog.String("environment", "production"),
-		ulog.String("service", "demo-app"),
-		ulog.String("namespace", "demo"),
-		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
-		ulog.Float64("value", float64(i)),
-		ulog.String("method", "GET"),
-		ulog.String("path", "/api/users"),
+	fields = append(fields,
+		ulog.String("message", comp.messages[rand.Intn(len(comp.messages))]),
+		ulog.Int("http.status_code", 200),
 	)
+	g.telemetry.Info(ulog.DataLog, fields...)
 }
-func (g *generator) emitTrace(i int64, traceID, spanID string) {
+func (g *generator) emitMetric(i int64, comp *componentSpec) {
+	name := comp.metricNames[rand.Intn(len(comp.metricNames))]
 	fields := []ulog.Field{
 		ulog.String("environment", "production"),
-		ulog.String("service", "demo-app"),
+		ulog.String("service", comp.name),
 		ulog.String("namespace", "demo"),
-		ulog.String("name", "request"),
+		ulog.String("name", name),
+		ulog.String("method", comp.methods[rand.Intn(len(comp.methods))]),
+		ulog.String("path", comp.paths[rand.Intn(len(comp.paths))]),
+	}
+	switch {
+	case strings.HasSuffix(name, "_total"):
+		fields = append(fields, ulog.String("type", "counter"), ulog.Float64("value", float64(i)))
+	case strings.Contains(name, "size"), strings.Contains(name, "depth"), strings.Contains(name, "sessions"):
+		fields = append(fields, ulog.String("type", "gauge"), ulog.Float64("value", float64(rand.Intn(200))))
+	default:
+		bounds := []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5}
+		counts := make([]int64, len(bounds)+1)
+		sum := float64(0)
+		for j := range counts {
+			counts[j] = int64(rand.Intn(20))
+			sum += float64(counts[j])
+		}
+		fields = append(fields,
+			ulog.String("type", "histogram"),
+			ulog.Int64("count", sumInts(counts)),
+			ulog.Float64("sum", sum),
+			ulog.Ints64("bucket_counts", counts),
+			ulog.Floats64("explicit_bounds", bounds),
+		)
+	}
+	g.telemetry.Info(ulog.DataMetric, fields...)
+}
+func (g *generator) emitTrace(i int64, comp *componentSpec, traceID, spanID string) {
+	isError := rand.Float64() < clamp01(comp.errorRate*g.errorRate)
+	duration := time.Duration(rand.Intn(300)+20) * time.Millisecond
+	fields := []ulog.Field{
+		ulog.String("environment", "production"),
+		ulog.String("service", comp.name),
+		ulog.String("namespace", "demo"),
+		ulog.String("name", comp.spanNames[rand.Intn(len(comp.spanNames))]),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
 		ulog.Kind(ulog.KindServer),
-		ulog.Duration("duration", 150*time.Millisecond),
-		ulog.Time("start_time", time.Now().Add(-150*time.Millisecond)),
-		ulog.String("status", "OK"),
-		ulog.String("status_message", "everything is fine"),
-		ulog.String("http.method", "GET"),
-		ulog.String("http.url", "/api/users"),
-		ulog.Int("http.status_code", 200),
+		ulog.Duration("duration", duration),
+		ulog.Time("start_time", time.Now().Add(-duration)),
 	}
 	if i > 1 {
+		fields = append(fields, ulog.String("parent_span_id", fmt.Sprintf("%016x", i-1)))
+	}
+	if isError {
+		failure := logFailures[rand.Intn(len(logFailures))]
 		fields = append(fields,
-			ulog.String("parent_span_id", fmt.Sprintf("%016x", i-1)),
+			ulog.String("status", "ERROR"),
+			ulog.String("status_message", failure.message),
+		)
+	} else {
+		fields = append(fields,
+			ulog.String("status", "OK"),
+			ulog.String("status_message", "everything is fine"),
 		)
 	}
-	g.traces.Info(ulog.DataTrace, fields...)
+	g.telemetry.Info(ulog.DataTrace, fields...)
 }
 func (g *generator) run(ctx context.Context, rate int) {
 	if rate <= 0 {
