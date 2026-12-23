@@ -886,7 +886,7 @@ func (sinkS3 *SinkS3) sendWithRetry(key string, body []byte) (int, error) {
 		}
 		time.Sleep(sleepDuration)
 	}
-	return 0, fmt.Errorf("ulog: SinkS3 put failed: %w", lastErr)
+	return 0, fmt.Errorf("ulog: SinkS3 send failed after %d attempts (%d retries): %w", sinkS3.retryMax+1, sinkS3.retryMax, lastErr)
 }
 func (sinkS3 *SinkS3) writeBody(body []byte) (int, error) {
 	if sinkS3.batchSize.Load() == 0 {

@@ -996,7 +996,7 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 		}
 		time.Sleep(sleepDuration)
 	}
-	return 0, fmt.Errorf("ulog: SinkHttp send failed after %d retries: %w", sinkHttp.retryMax, lastErr)
+	return 0, fmt.Errorf("ulog: SinkHttp send failed after %d attempts (%d retries): %w", sinkHttp.retryMax+1, sinkHttp.retryMax, lastErr)
 }
 func (sinkHttp *SinkHttp) shouldSample() bool {
 	rate := sinkHttp.sampleRate.Load()
