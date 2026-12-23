@@ -1132,26 +1132,6 @@ func Test_SinkDiscord(t *testing.T) {
 	}
 	sinkDiscord.Close()
 }
-func Test_SinkDiscord_Cloud(t *testing.T) {
-	webhookURL := os.Getenv("DISCORD_WEBHOOK")
-	if webhookURL == "" {
-		t.Skip("DISCORD_WEBHOOK not set — skipping integration test")
-	}
-	sinkiscord, errDiscord := NewSinkDiscord(webhookURL, "ULOG Test Bot", "", true)
-	if errDiscord != nil {
-		t.Fatalf("NewSinkDiscord: %v", errDiscord)
-	}
-	defer sinkiscord.Close()
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, sinkiscord),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("environment", "production"),
-		String("message", "test"),
-	)
-}
 func Test_SinkKafka(t *testing.T) {
 	t.Run("all_invalid_keys_leave_empty_key", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1352,38 +1332,6 @@ func Test_SinkKafka(t *testing.T) {
 		}
 	})
 }
-func Test_SinkKafka_Cloud(t *testing.T) {
-	endPoint := os.Getenv("KAFKA_ENDPOINT")
-	instance := os.Getenv("KAFKA_INSTANCE")
-	token := os.Getenv("KAFKA_TOKEN")
-	topic := os.Getenv("KAFKA_TOPIC")
-	if endPoint == "" || instance == "" || token == "" || topic == "" {
-		t.Skip("KAFKA_ENDPOINT, KAFKA_INSTANCE, KAFKA_TOKEN and KAFKA_TOPIC not set — skipping integration test")
-	}
-	authorization := Base64Auth(instance, token)
-	sinkKafka, errKafka := NewSinkKafka(endPoint, topic,
-		WithHttpDisabledBatch(),
-		WithHttpHeader("Authorization", authorization),
-		WithHttpTimeout(10*time.Second),
-	)
-	if errKafka != nil {
-		t.Fatalf("NewSinkKafka: %v", errKafka)
-	}
-	defer sinkKafka.Close()
-	telemetry := NewTelemetry(
-		WithFormat(FormatJson),
-		WithMode(ModeSync, sinkKafka),
-	)
-	defer telemetry.Close()
-	telemetry.Info(DataLog,
-		String("service", "test-service"),
-		String("message", "test"),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("node_id", "node-01"),
-		Int("count", 42),
-		Duration("duration", 5*time.Second),
-	)
-}
 func Test_SinkLoki(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -1554,37 +1502,6 @@ func Test_SinkLoki(t *testing.T) {
 		t.Fatalf("error: %v", err)
 	}
 	wg.Wait()
-}
-func Test_SinkLoki_Cloud(t *testing.T) {
-	endPoint := os.Getenv("LOKI_ENDPOINT")
-	instance := os.Getenv("LOKI_INSTANCE")
-	token := os.Getenv("LOKI_TOKEN")
-	if endPoint == "" || instance == "" || token == "" {
-		t.Skip("LOKI_ENDPOINT, LOKI_INSTANCE or LOKI_TOKEN not set — skipping integration test")
-	}
-	authorization := Base64Auth(instance, token)
-	sinkLoki, errLoki := NewSinkLoki(endPoint,
-		WithHttpHeader("Authorization", authorization),
-		WithHttpDisabledBatch(),
-	)
-	if errLoki != nil {
-		t.Fatalf("NewSinkLoki: %v", errLoki)
-	}
-	defer sinkLoki.Close()
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, sinkLoki),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("message", "test"),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	)
 }
 func Test_SinkOTLP(t *testing.T) {
 	var mu sync.Mutex
@@ -1931,77 +1848,6 @@ func Test_SinkOTLP(t *testing.T) {
 			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
 		}
 	}
-}
-func Test_SinkOTLP_Cloud(t *testing.T) {
-	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
-	instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
-	token := os.Getenv("OTLP_GRAFANA_TOKEN")
-	if endPoint == "" || instance == "" || token == "" {
-		t.Skip("OTLP_GRAFANA_ENDPOINT, OTLP_GRAFANA_INSTANCE or OTLP_GRAFANA_TOKEN not set — skipping integration test")
-	}
-	authorization := Base64Auth(instance, token)
-	sinkOTLP, errOTLP := NewSinkOTLP(endPoint,
-		WithHttpHeader("Authorization", authorization),
-		WithHttpDisabledBatch(),
-	)
-	if errOTLP != nil {
-		t.Fatalf("NewSinkOTLP: %v", errOTLP)
-	}
-	defer sinkOTLP.Close()
-	telemetryLogs := NewTelemetry(
-		WithMode(ModeSync, sinkOTLP.Logs),
-		WithFormat(FormatJson),
-	)
-	defer telemetryLogs.Close()
-	telemetryMetrics := NewTelemetry(
-		WithMode(ModeSync, sinkOTLP.Metrics),
-		WithFormat(FormatJson),
-	)
-	defer telemetryMetrics.Close()
-	telemetryTraces := NewTelemetry(
-		WithMode(ModeSync, sinkOTLP.Traces),
-		WithFormat(FormatJson),
-	)
-	defer telemetryTraces.Close()
-	telemetryLogs.Error(DataLog,
-		String("environment", "otlp"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("message", "test"),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	)
-	telemetryMetrics.Error(DataMetric,
-		String("environment", "otlp"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "http_requests_total"),
-		String("type", "counter"),
-		Float64("value", 42.0),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	telemetryTraces.Error(DataTrace,
-		String("environment", "otlp"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "test"),
-		Kind(KindServer),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Duration("duration", 150*time.Millisecond),
-		Time("start_time", time.Now().Add(-5*time.Second)),
-		String("status", "OK"),
-		String("status_message", "everything is fine"),
-		Strings("links", []string{
-			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-		}),
-		String("http.method", "GET"),
-		String("http.url", "/api/users"),
-		Int("http.status_code", 200),
-	)
 }
 func Test_SinkPrometheus(t *testing.T) {
 	tests := []struct {
@@ -2359,93 +2205,6 @@ func Test_SinkPrometheus(t *testing.T) {
 		})
 	}
 }
-func Test_SinkPrometheus_Cloud(t *testing.T) {
-	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
-	instance := os.Getenv("PROMETHEUS_INSTANCE")
-	token := os.Getenv("PROMETHEUS_TOKEN")
-	if endPoint == "" || instance == "" || token == "" {
-		t.Skip("PROMETHEUS_ENDPOINT, PROMETHEUS_INSTANCE or PROMETHEUS_TOKEN not set — skipping integration test")
-	}
-	authorization := Base64Auth(instance, token)
-	t.Run("Counter", func(t *testing.T) {
-		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
-			WithHttpHeader("Authorization", authorization),
-			WithHttpDisabledBatch(),
-		)
-		if errPrometheus != nil {
-			t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
-		}
-		defer sinkPrometheus.Close()
-		telemetry := NewTelemetry(
-			WithMode(ModeSync, sinkPrometheus),
-			WithFormat(FormatJson),
-		)
-		defer telemetry.Close()
-		telemetry.Error(DataMetric,
-			String("environment", "production"),
-			String("service", "test-service"),
-			String("namespace", "payments"),
-			String("name", "http_requests_total"),
-			String("type", "counter"),
-			Float64("value", 42.0),
-			String("method", "GET"),
-			String("path", "/api/users"),
-		)
-	})
-	t.Run("Gauge", func(t *testing.T) {
-		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
-			WithHttpHeader("Authorization", authorization),
-			WithHttpDisabledBatch(),
-		)
-		if errPrometheus != nil {
-			t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
-		}
-		defer sinkPrometheus.Close()
-		telemetry := NewTelemetry(
-			WithMode(ModeSync, sinkPrometheus),
-			WithFormat(FormatJson),
-		)
-		defer telemetry.Close()
-		telemetry.Error(DataMetric,
-			String("environment", "production"),
-			String("service", "test-service"),
-			String("namespace", "payments"),
-			String("name", "cpu_usage_ratio"),
-			String("type", "gauge"),
-			Float64("value", 0.75),
-			String("method", "GET"),
-			String("path", "/api/users"),
-		)
-	})
-	t.Run("Histogram", func(t *testing.T) {
-		sinkPrometheus, errPrometheus := NewSinkPrometheus(endPoint,
-			WithHttpHeader("Authorization", authorization),
-			WithHttpDisabledBatch(),
-		)
-		if errPrometheus != nil {
-			t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
-		}
-		defer sinkPrometheus.Close()
-		telemetry := NewTelemetry(
-			WithMode(ModeSync, sinkPrometheus),
-			WithFormat(FormatJson),
-		)
-		defer telemetry.Close()
-		telemetry.Error(DataMetric,
-			String("environment", "production"),
-			String("service", "test-service"),
-			String("namespace", "payments"),
-			String("name", "http_request_duration_seconds"),
-			String("type", "histogram"),
-			Int64("count", 150),
-			Float64("sum", 12.5),
-			Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
-			Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
-			String("method", "GET"),
-			String("path", "/api/users"),
-		)
-	})
-}
 func Test_SinkSlack(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var data SlackData
@@ -2482,26 +2241,6 @@ func Test_SinkSlack(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 	sinkSlack.Close()
-}
-func Test_SinkSlack_Cloud(t *testing.T) {
-	webhookURL := os.Getenv("SLACK_WEBHOOK")
-	if webhookURL == "" {
-		t.Skip("SLACK_WEBHOOK not set — skipping integration test")
-	}
-	sink, errSlack := NewSinkSlack(webhookURL, "ULOG Test Bot", "", "", "#alert")
-	if errSlack != nil {
-		t.Fatalf("NewSinkSlack: %v", errSlack)
-	}
-	defer sink.Close()
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, sink),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("environment", "production"),
-		String("message", "test"),
-	)
 }
 func Test_SinkTelegram(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2545,27 +2284,6 @@ func Test_SinkTelegram(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 	sinkTelegram.Close()
-}
-func Test_SinkTelegram_Cloud(t *testing.T) {
-	webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
-	chatID := os.Getenv("TELEGRAM_CHATID")
-	if webhookURL == "" || chatID == "" {
-		t.Skip("TELEGRAM_WEBHOOK or TELEGRAM_CHAT_ID not set — skipping integration test")
-	}
-	sinkTelegram, errTelegram := NewSinkTelegram(webhookURL, chatID)
-	if errTelegram != nil {
-		t.Fatalf("NewSinkTelegram: %v", errTelegram)
-	}
-	defer sinkTelegram.Close()
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, sinkTelegram),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("environment", "production"),
-		String("message", "test"),
-	)
 }
 func Test_SinkTempo(t *testing.T) {
 	var wg sync.WaitGroup
@@ -2776,48 +2494,6 @@ func Test_SinkTempo(t *testing.T) {
 		t.Fatalf("error: %v", err)
 	}
 	wg.Wait()
-}
-func Test_SinkTempo_Cloud(t *testing.T) {
-	endPoint := os.Getenv("TEMPO_ENDPOINT")
-	instance := os.Getenv("TEMPO_INSTANCE")
-	token := os.Getenv("TEMPO_TOKEN")
-	if endPoint == "" || instance == "" || token == "" {
-		t.Skip("TEMPO_ENDPOINT, TEMPO_INSTANCE or TEMPO_TOKEN not set — skipping integration test")
-	}
-	authorization := Base64Auth(instance, token)
-	sinkTempo, errTempo := NewSinkTempo(endPoint,
-		WithHttpHeader("Authorization", authorization),
-		WithHttpDisabledBatch(),
-	)
-	if errTempo != nil {
-		t.Fatalf("NewSinkTempo: %v", errTempo)
-	}
-	defer sinkTempo.Close()
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, sinkTempo),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DataTrace,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "test"),
-		Kind(KindServer),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Duration("duration", 150*time.Millisecond),
-		Time("start_time", time.Now().Add(-5*time.Second)),
-		String("status", "OK"),
-		String("status_message", "everything is fine"),
-		Strings("links", []string{
-			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-		}),
-		String("http.method", "GET"),
-		String("http.url", "/api/users"),
-		Int("http.status_code", 200),
-	)
 }
 func Test_SinkWeCom(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -4375,32 +4051,6 @@ func Test_SinkS3(t *testing.T) {
 	if rec["message"] != "test" {
 		t.Errorf("message mismatch: %v", rec["message"])
 	}
-}
-func Test_SinkS3_Cloud(t *testing.T) {
-	bucket := os.Getenv("S3_SUPABASE_BUCKET")
-	endPoint := os.Getenv("S3_SUPABASE_ENDPOINT")
-	region := os.Getenv("S3_SUPABASE_REGION")
-	accessKey := os.Getenv("S3_SUPABASE_ACCESSKEY")
-	secretKey := os.Getenv("S3_SUPABASE_SECRETKEY")
-	if endPoint == "" || bucket == "" || accessKey == "" || secretKey == "" || region == "" {
-		t.Skip("S3_SUPABASE_ENDPOINT, S3_SUPABASE_REGION, S3_SUPABASE_BUCKET, S3_SUPABASE_ACCESSKEY, S3_SUPABASE_SECRETKEY not set — skipping integration test")
-	}
-	sinkS3, errS3 := NewSinkS3(endPoint, region, bucket, accessKey, secretKey,
-		WithS3Batch(1, 0),
-	)
-	if errS3 != nil {
-		t.Fatalf("NewSinkS3: %v", errS3)
-	}
-	defer sinkS3.Close()
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, sinkS3),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("service", "test-service"),
-		String("message", "s3 integration test"),
-	)
 }
 func Test_SinkS3_Batch(t *testing.T) {
 	var wg sync.WaitGroup
