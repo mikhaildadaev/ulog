@@ -221,13 +221,13 @@ func ExampleTelemetry_options_stats() {
 	stats2 := ulog.NewStats()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithStats(stats1),
+		ulog.WithStatsInstance(stats1),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DataLog,
 		ulog.String("message", "first"),
 	)
-	telemetry.SetStats(stats2)
+	telemetry.SetStatsInstance(stats2)
 	telemetry.Info(ulog.DataLog,
 		ulog.String("message", "second"),
 	)
@@ -244,7 +244,7 @@ func ExampleTelemetry_options_statsName() {
 	stats := ulog.NewStats()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithStats(stats),
+		ulog.WithStatsInstance(stats),
 		ulog.WithStatsName(reg, "oldname"),
 	)
 	defer telemetry.Close()
@@ -567,7 +567,7 @@ func ExampleSinkFile_params_stats() {
 		return
 	}
 	sinkFile, errFile := ulog.NewSinkFile(path,
-		ulog.WithFileStats(stats),
+		ulog.WithFileStatsInstance(stats),
 	)
 	if errFile != nil {
 		fmt.Println("skip:", errFile)
@@ -603,7 +603,7 @@ func ExampleSinkFile_params_statsName() {
 		return
 	}
 	sinkFile, errFile := ulog.NewSinkFile(path,
-		ulog.WithFileStats(stats),
+		ulog.WithFileStatsInstance(stats),
 		ulog.WithFileStatsName(reg, "logs-sink"),
 	)
 	if errFile != nil {
@@ -1366,7 +1366,7 @@ func ExampleSinkHttp_params_stats() {
 	defer server.Close()
 	stats := ulog.NewStats()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-		ulog.WithHttpStats(stats),
+		ulog.WithHttpStatsInstance(stats),
 	)
 	if errHttp != nil {
 		fmt.Println("skip:", errHttp)
@@ -1407,7 +1407,7 @@ func ExampleSinkHttp_params_statsName() {
 	reg := ulog.NewStatsRegistry()
 	stats := ulog.NewStats()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-		ulog.WithHttpStats(stats),
+		ulog.WithHttpStatsInstance(stats),
 		ulog.WithHttpStatsName(reg, "logs-sink"),
 	)
 	if errHttp != nil {
@@ -2166,7 +2166,7 @@ func ExampleSinkS3_params_stats() {
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 		ulog.WithS3Batch(100, 5*time.Second),
 		ulog.WithS3Gzip(false),
-		ulog.WithS3Stats(stats),
+		ulog.WithS3StatsInstance(stats),
 	)
 	if errS3 != nil {
 		fmt.Println("skip:", errS3)
@@ -2209,7 +2209,7 @@ func ExampleSinkS3_params_statsName() {
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 		ulog.WithS3Batch(100, 5*time.Second),
 		ulog.WithS3Gzip(false),
-		ulog.WithS3Stats(stats),
+		ulog.WithS3StatsInstance(stats),
 		ulog.WithS3StatsName(reg, "logs-sink"),
 	)
 	if errS3 != nil {
