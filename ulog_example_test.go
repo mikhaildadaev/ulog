@@ -408,7 +408,7 @@ func Example_sinkfile_constructors_newSinkFile() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("service", "exam-service-file"),
+		ulog.String("service", "exam-file"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -646,7 +646,7 @@ func Example_sinkhttp_constructors_newSinkHttp() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "exam-service-http"),
+		ulog.String("service", "exam-http"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -672,7 +672,7 @@ func Example_sinkhttp_factories_newSinkDiscord() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "exam-service-discord"),
+		ulog.String("service", "exam-discord"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -705,7 +705,7 @@ func Example_sinkhttp_factories_newSinkKafka() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "exam-service-kafka"),
+		ulog.String("service", "exam-kafka"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -737,7 +737,7 @@ func Example_sinkhttp_factories_newSinkLoki() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "exam-service-loki"),
+		ulog.String("service", "exam-loki"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -779,7 +779,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 	defer telemetryTrace.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("service", "exam-service-otlp"),
+		ulog.String("service", "exam-otlp"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -788,7 +788,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 	)
 	telemetryMetric.Error(ulog.DataMetric,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-otlp"),
+		ulog.String("service", "exam-otlp"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -798,7 +798,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 	)
 	telemetryTrace.Error(ulog.DataTrace,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-otlp"),
+		ulog.String("service", "exam-otlp"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -845,7 +845,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 	// Counter
 	sendMetric(
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-prometheus"),
+		ulog.String("service", "exam-prometheus"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -856,7 +856,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 	// Gauge
 	sendMetric(
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-prometheus"),
+		ulog.String("service", "exam-prometheus"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "cpu_usage_ratio"),
 		ulog.String("type", "gauge"),
@@ -867,7 +867,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 	// Histogram
 	sendMetric(
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-prometheus"),
+		ulog.String("service", "exam-prometheus"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "http_request_duration_seconds"),
 		ulog.String("type", "histogram"),
@@ -897,7 +897,7 @@ func Example_sinkhttp_factories_newSinkSlack() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("service", "exam-service-slack"),
+		ulog.String("service", "exam-slack"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -924,7 +924,7 @@ func Example_sinkhttp_factories_newSinkTelegram() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "exam-service-telegram"),
+		ulog.String("service", "exam-telegram"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -956,7 +956,7 @@ func Example_sinkhttp_factories_newSinkTempo() {
 	defer telemetryTrace.Close()
 	telemetryTrace.Error(ulog.DataTrace,
 		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-tempo"),
+		ulog.String("service", "exam-tempo"),
 		ulog.String("namespace", "payments"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -993,7 +993,7 @@ func Example_sinkhttp_factories_newSinkWeCom() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "exam-service-wecom"),
+		ulog.String("service", "exam-wecom"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -1827,7 +1827,7 @@ func Example_sinks3_constructors_newSinkS3() {
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("message", "exam-service-s3"),
+		ulog.String("service", "exam-s3"),
 		ulog.String("namespace", "payments"),
 		ulog.String("message", "test"),
 		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
