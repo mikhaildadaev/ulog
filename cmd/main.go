@@ -544,8 +544,8 @@ func (g *generator) emit() {
 func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 	fields := []ulog.Field{
 		ulog.String("environment", "production"),
-		ulog.String("service", comp.name),
-		ulog.String("namespace", "demo"),
+		ulog.String("service", "demo-app"),
+		ulog.String("namespace", comp.name),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
 		ulog.String("user_id", fmt.Sprintf("user-%06d", rand.Intn(10000))),
@@ -573,8 +573,8 @@ func (g *generator) emitMetric(i int64, comp *componentSpec) {
 	name := comp.metricNames[rand.Intn(len(comp.metricNames))]
 	fields := []ulog.Field{
 		ulog.String("environment", "production"),
-		ulog.String("service", comp.name),
-		ulog.String("namespace", "demo"),
+		ulog.String("service", "demo-app"),
+		ulog.String("namespace", comp.name),
 		ulog.String("name", name),
 		ulog.String("method", comp.methods[rand.Intn(len(comp.methods))]),
 		ulog.String("path", comp.paths[rand.Intn(len(comp.paths))]),
@@ -607,8 +607,8 @@ func (g *generator) emitTrace(i int64, comp *componentSpec, traceID, spanID stri
 	duration := time.Duration(rand.Intn(300)+20) * time.Millisecond
 	fields := []ulog.Field{
 		ulog.String("environment", "production"),
-		ulog.String("service", comp.name),
-		ulog.String("namespace", "demo"),
+		ulog.String("service", "demo-app"),
+		ulog.String("namespace", comp.name),
 		ulog.String("name", comp.spanNames[rand.Intn(len(comp.spanNames))]),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
