@@ -251,20 +251,20 @@ func Test_Stats_Isolation(t *testing.T) {
 	sta1 := NewStats()
 	sta2 := NewStats()
 	sinkHttp1, errHttp1 := NewSinkHttp(server1.URL,
-		WithHttpStats(sta1),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
+		WithHttpStatsInstance(sta1),
 	)
 	if errHttp1 != nil {
 		t.Fatal(errHttp1)
 	}
 	defer sinkHttp1.Close()
 	sinkHttp2, errHttp2 := NewSinkHttp(server2.URL,
-		WithHttpStats(sta2),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
 		WithHttpFilterLevel(LevelDebug),
+		WithHttpStatsInstance(sta2),
 	)
 	if errHttp2 != nil {
 		t.Fatal(errHttp2)
@@ -315,7 +315,7 @@ func Test_Stats_OTLP_Cloud(t *testing.T) {
 	sta := NewStats()
 	sinkOTLP, errOTLP := NewSinkOTLP(endPoint,
 		WithHttpHeader("Authorization", "Basic "+token),
-		WithHttpStats(sta),
+		WithHttpStatsInstance(sta),
 		WithHttpDisabledBatch(),
 	)
 	if errOTLP != nil {
@@ -838,7 +838,7 @@ func Test_StatsRegistry_SinkFile(t *testing.T) {
 	reg := NewStatsRegistry()
 	sinkFile, errFile := NewSinkFile(
 		filepath.Join(dir, "test.log"),
-		WithFileStats(sta),
+		WithFileStatsInstance(sta),
 		WithFileStatsName(reg, "file"),
 	)
 	if errFile != nil {
@@ -871,7 +871,7 @@ func Test_StatsRegistry_SinkHttp(t *testing.T) {
 	}))
 	defer srv.Close()
 	sinkHttp, errHttp := NewSinkHttp(srv.URL,
-		WithHttpStats(sta),
+		WithHttpStatsInstance(sta),
 		WithHttpStatsName(reg, "test"),
 		WithHttpDisabledBatch(),
 		WithHttpDisabledCircuit(),
