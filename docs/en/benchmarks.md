@@ -115,16 +115,16 @@ Do not compare these numbers with the Core or SinkFile tables: those measure the
 *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 :::
 
-### SinkS3 Performance
+## SinkS3 Performance
 Benchmark data that measures the internal costs of `SinkS3` using `httptest.Server` without network latency.
 
-#### MultiThread
+### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **AllSupportLevels** | 1.1M       | 1,114        | 2,246         | 6      |
 | Sync  | **AllSupportLevels** | 770.7K     | 1,525        | 2,550         | 8      |
 
-#### SingleThread
+### SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **AllSupportLevels** | 668.2K     | 1,690        | 2,295         | 6      |

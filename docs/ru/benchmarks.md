@@ -116,16 +116,16 @@ Drop-in совместимость со стандартным пакетом `l
 *Протестировано на Intel Core i9-9880H (2.30 ГГц).*
 :::
 
-### SinkS3 Performance
+## SinkS3 Performance
 Данные бенчмарка, измеряющие внутренние затраты `SinkS3` с использованием `httptest.Server` без сетевой задержки.
 
-#### MultiThread
+### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **AllSupportLevels** | 1.1M       | 1,114        | 2,246         | 6      |
 | Sync  | **AllSupportLevels** | 770.7K     | 1,525        | 2,550         | 8      |
 
-#### SingleThread
+### SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **AllSupportLevels** | 668.2K     | 1,690        | 2,295         | 6      |

@@ -116,16 +116,16 @@ Sync MultiThread（约 31,000 B/op）与 Sync SingleThread（约 9,000 B/op）�
 *在 Intel Core i9-9880H (2.30 GHz) 上测试。*
 :::
 
-### SinkS3 Performance
+## SinkS3 Performance
 使用 `httptest.Server` 测量 `SinkS3` 内部开销的基准测试数据，无网络延迟。
 
-#### MultiThread
+### MultiThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **AllSupportLevels** | 1.1M       | 1,114        | 2,246         | 6      |
 | Sync  | **AllSupportLevels** | 770.7K     | 1,525        | 2,550         | 8      |
 
-#### SingleThread
+### SingleThread
 | Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|----------------------|------------|--------------|---------------|--------|
 | Async | **AllSupportLevels** | 668.2K     | 1,690        | 2,295         | 6      |
