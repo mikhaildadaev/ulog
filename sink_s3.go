@@ -673,52 +673,35 @@ func (sinkS3 *SinkS3) flush() error {
 	sinkS3.batchBytesCurrent = 0
 	sinkS3.stats.setBatchBufferSize(0)
 	sinkS3.batchMutex.Unlock()
-	if limit := sinkS3.batchBytes.Load(); limit > 0 {
-		size := 0
-		for _, part := range batch {
-			size += len(part)
+	body, transient, err := sinkS3.rebuildBatchBody(batch)
+	if err != nil {
+		sinkS3.stats.incBatchMergeFailed()
+		if transient {
+			sinkS3.restoreBatch(batch)
 		}
-		if int64(size) > limit {
-			sinkS3.stats.incBatchMergeFailed()
-			return fmt.Errorf("batch size %d exceeds limit %d", size, limit)
+		return err
+	}
+	sentBytes, err := sinkS3.put(len(batch), body)
+	if err != nil {
+		if transient && !errors.Is(err, errSinkS3Unauthorized) && !errors.Is(err, errSinkS3BucketNotFound) && !errors.Is(err, errSinkS3Closed) {
+			sinkS3.restoreBatch(batch)
 		}
+		return err
 	}
 	sinkS3.stats.addBatchSizeTotal(int64(len(batch)))
 	atomicMaxInt64(&sinkS3.stats.batchSizeMax, int64(len(batch)))
 	atomicMinInt64(&sinkS3.stats.batchSizeMin, int64(len(batch)))
-	var body []byte
-	if sinkS3.batchMerger != nil {
-		merged, err := sinkS3.batchMerger(batch)
-		if err != nil {
-			sinkS3.stats.incBatchMergeFailed()
-			return fmt.Errorf("batch merge failed: %w", err)
-		}
-		body = merged
-	} else if len(batch) == 1 {
-		body = bytes.TrimRight(batch[0], "\n")
-	} else {
-		parts := make([][]byte, len(batch))
-		for i, b := range batch {
-			parts[i] = bytes.TrimRight(b, "\n")
-		}
-		body = bytes.Join(parts, []byte{'\n'})
-	}
-	sentBytes, err := sinkS3.put(len(batch), body)
-	if err != nil {
-		return err
-	}
 	sinkS3.stats.incSentN(int64(len(batch)))
 	sinkS3.stats.addSentBytes(int64(sentBytes))
 	sinkS3.stats.incBatchFlushes()
 	return nil
 }
 func (sinkS3 *SinkS3) flushLogged() {
-	if err := sinkS3.flush(); err != nil {
-		if sinkS3.isClosed() {
-			return
-		}
-		fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 flush failed, %v \n", err)
+	err := sinkS3.flush()
+	if err == nil || errors.Is(err, errSinkS3CircuitBreakerOpen) || sinkS3.isClosed() {
+		return
 	}
+	fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 flush failed, %v \n", err)
 }
 func (sinkS3 *SinkS3) isClosed() bool {
 	sinkS3.mutex.Lock()
@@ -748,6 +731,56 @@ func (sinkS3 *SinkS3) objectURL(key string) string {
 	u, _ := url.Parse(sinkS3.s3.endpoint)
 	u.Host = sinkS3.s3.bucket + "." + u.Host
 	return fmt.Sprintf("%s/%s", strings.TrimRight(u.String(), "/"), escaped)
+}
+func (sinkS3 *SinkS3) rebuildBatchBody(batch [][]byte) (body []byte, transient bool, err error) {
+	if limit := sinkS3.batchBytes.Load(); limit > 0 {
+		size := 0
+		for _, part := range batch {
+			size += len(part)
+		}
+		if int64(size) > limit {
+			return nil, false, fmt.Errorf("batch size %d exceeds limit %d", size, limit)
+		}
+	}
+	if sinkS3.batchMerger != nil {
+		merged, err := sinkS3.batchMerger(batch)
+		if err != nil {
+			return nil, false, fmt.Errorf("batch merge failed: %w", err)
+		}
+		return merged, false, nil
+	}
+	if len(batch) == 1 {
+		return bytes.TrimRight(batch[0], "\n"), true, nil
+	}
+	parts := make([][]byte, len(batch))
+	for i, b := range batch {
+		parts[i] = bytes.TrimRight(b, "\n")
+	}
+	return bytes.Join(parts, []byte{'\n'}), true, nil
+}
+func (sinkS3 *SinkS3) restoreBatch(batch [][]byte) {
+	total := 0
+	for _, part := range batch {
+		total += len(part)
+	}
+	sinkS3.batchMutex.Lock()
+	defer sinkS3.batchMutex.Unlock()
+	free := maxBatchBufferSize - len(sinkS3.batchBuffer)
+	if len(batch) > free {
+		overflow := len(batch) - free
+		sinkS3.stats.incBatchOverflowDroppedTotalN(int64(overflow))
+		batch = batch[overflow:]
+		total = 0
+		for _, part := range batch {
+			total += len(part)
+		}
+	}
+	merged := make([][]byte, 0, len(batch)+len(sinkS3.batchBuffer))
+	merged = append(merged, batch...)
+	merged = append(merged, sinkS3.batchBuffer...)
+	sinkS3.batchBuffer = merged
+	sinkS3.batchBytesCurrent += total
+	sinkS3.stats.setBatchBufferSize(int64(len(sinkS3.batchBuffer)))
 }
 func (sinkS3 *SinkS3) send(key string, body []byte) error {
 	u := sinkS3.objectURL(key)
@@ -820,9 +853,13 @@ func (sinkS3 *SinkS3) sendWithRetry(key string, body []byte) (int, error) {
 		if errors.Is(sendErr, errSinkS3Closed) {
 			return 0, sendErr
 		}
-		sinkS3.circuitRecord(sendErr == nil)
+		permanent := errors.Is(sendErr, errSinkS3Unauthorized) || errors.Is(sendErr, errSinkS3BucketNotFound)
+		sinkS3.circuitRecord(!permanent && sendErr == nil)
 		if sendErr == nil {
 			return len(body), nil
+		}
+		if permanent {
+			return 0, sendErr
 		}
 		lastErr = sendErr
 		sinkS3.stats.incFailed()

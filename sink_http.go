@@ -432,6 +432,7 @@ const (
 var (
 	errSinkHttpCircuitBreakerOpen = errors.New("ulog: SinkHttp circuit breaker is open")
 	errSinkHttpClosed             = errors.New("ulog: SinkHttp is closed")
+	errSinkHttpPermanent          = errors.New("ulog: SinkHttp permanent error")
 )
 var fieldExtractor = map[TypeField]func(Field) any{
 	FieldString:   func(field Field) any { return field.valueString },
@@ -718,51 +719,34 @@ func (sinkHttp *SinkHttp) flush() error {
 	sinkHttp.batchBytesCurrent = 0
 	sinkHttp.stats.setBatchBufferSize(0)
 	sinkHttp.batchMutex.Unlock()
-	if limit := sinkHttp.batchBytes.Load(); limit > 0 {
-		size := 0
-		for _, part := range batch {
-			size += len(part)
+	body, transient, err := sinkHttp.rebuildBatchBody(batch)
+	if err != nil {
+		sinkHttp.stats.incBatchMergeFailed()
+		if transient {
+			sinkHttp.restoreBatch(batch)
 		}
-		if int64(size) > limit {
-			sinkHttp.stats.incBatchMergeFailed()
-			return fmt.Errorf("batch size %d exceeds limit %d", size, limit)
+		return err
+	}
+	if _, err = sinkHttp.sendWithRetry(body); err != nil {
+		if transient && !errors.Is(err, errSinkHttpClosed) && !errors.Is(err, errSinkHttpPermanent) {
+			sinkHttp.restoreBatch(batch)
 		}
+		return err
 	}
 	sinkHttp.stats.addBatchSizeTotal(int64(len(batch)))
 	atomicMaxInt64(&sinkHttp.stats.batchSizeMax, int64(len(batch)))
 	atomicMinInt64(&sinkHttp.stats.batchSizeMin, int64(len(batch)))
-	var body []byte
-	if sinkHttp.batchMerger != nil {
-		merged, err := sinkHttp.batchMerger(batch)
-		if err != nil {
-			sinkHttp.stats.incBatchMergeFailed()
-			return fmt.Errorf("batch merge failed: %w", err)
-		}
-		body = merged
-	} else if len(batch) == 1 {
-		body = bytes.TrimRight(batch[0], "\n")
-	} else {
-		parts := make([][]byte, len(batch))
-		for i, b := range batch {
-			parts[i] = bytes.TrimRight(b, "\n")
-		}
-		body = bytes.Join(parts, []byte{'\n'})
-	}
-	if _, err := sinkHttp.sendWithRetry(body); err != nil {
-		return err
-	}
 	sinkHttp.stats.incSentN(int64(len(batch)))
 	sinkHttp.stats.addSentBytes(int64(len(body)))
 	sinkHttp.stats.incBatchFlushes()
 	return nil
 }
 func (sinkHttp *SinkHttp) flushLogged() {
-	if err := sinkHttp.flush(); err != nil {
-		if sinkHttp.isClosed() {
-			return
-		}
-		fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp flush failed, %v \n", err)
+	err := sinkHttp.flush()
+	if err == nil || errors.Is(err, errSinkHttpCircuitBreakerOpen) || sinkHttp.isClosed() {
+		return
 	}
+	fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp flush failed, %v \n", err)
 }
 func (sinkHttp *SinkHttp) isDuplicate(typeData TypeData, typeLevel TypeLevel, fields []Field) bool {
 	if sinkHttp.dedupWindow <= 0 || len(fields) == 0 {
@@ -865,6 +849,56 @@ func (sinkHttp *SinkHttp) isClosed() bool {
 	defer sinkHttp.mutex.Unlock()
 	return sinkHttp.closed
 }
+func (sinkHttp *SinkHttp) rebuildBatchBody(batch [][]byte) (body []byte, transient bool, err error) {
+	if limit := sinkHttp.batchBytes.Load(); limit > 0 {
+		size := 0
+		for _, part := range batch {
+			size += len(part)
+		}
+		if int64(size) > limit {
+			return nil, false, fmt.Errorf("batch size %d exceeds limit %d", size, limit)
+		}
+	}
+	if sinkHttp.batchMerger != nil {
+		merged, err := sinkHttp.batchMerger(batch)
+		if err != nil {
+			return nil, false, fmt.Errorf("batch merge failed: %w", err)
+		}
+		return merged, false, nil
+	}
+	if len(batch) == 1 {
+		return bytes.TrimRight(batch[0], "\n"), true, nil
+	}
+	parts := make([][]byte, len(batch))
+	for i, b := range batch {
+		parts[i] = bytes.TrimRight(b, "\n")
+	}
+	return bytes.Join(parts, []byte{'\n'}), true, nil
+}
+func (sinkHttp *SinkHttp) restoreBatch(batch [][]byte) {
+	total := 0
+	for _, part := range batch {
+		total += len(part)
+	}
+	sinkHttp.batchMutex.Lock()
+	defer sinkHttp.batchMutex.Unlock()
+	free := maxBatchBufferSize - len(sinkHttp.batchBuffer)
+	if len(batch) > free {
+		overflow := len(batch) - free
+		sinkHttp.stats.incBatchOverflowDroppedTotalN(int64(overflow))
+		batch = batch[overflow:]
+		total = 0
+		for _, part := range batch {
+			total += len(part)
+		}
+	}
+	merged := make([][]byte, 0, len(batch)+len(sinkHttp.batchBuffer))
+	merged = append(merged, batch...)
+	merged = append(merged, sinkHttp.batchBuffer...)
+	sinkHttp.batchBuffer = merged
+	sinkHttp.batchBytesCurrent += total
+	sinkHttp.stats.setBatchBufferSize(int64(len(sinkHttp.batchBuffer)))
+}
 func (sinkHttp *SinkHttp) send(body []byte) error {
 	req, err := http.NewRequest(sinkHttp.method, sinkHttp.endPoint, bytes.NewReader(body))
 	if err != nil {
@@ -898,7 +932,7 @@ func (sinkHttp *SinkHttp) send(body []byte) error {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
 			body, _ := io.ReadAll(resp.Body)
-			return fmt.Errorf("ulog: SinkHttp HTTP error: %s %s: %s", sinkHttp.endPoint, resp.Status, strings.TrimSpace(string(body)))
+			return fmt.Errorf("%w: %s %s: %s", errSinkHttpPermanent, sinkHttp.endPoint, resp.Status, strings.TrimSpace(string(body)))
 		}
 		return fmt.Errorf("ulog: SinkHttp HTTP error: %s", resp.Status)
 	}
@@ -929,9 +963,13 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 		if errors.Is(sendErr, errSinkHttpClosed) {
 			return 0, sendErr
 		}
-		sinkHttp.circuitRecord(sendErr == nil)
+		permanent := errors.Is(sendErr, errSinkHttpPermanent)
+		sinkHttp.circuitRecord(!permanent && sendErr == nil)
 		if sendErr == nil {
 			return len(body), nil
+		}
+		if permanent {
+			return 0, sendErr
 		}
 		lastErr = sendErr
 		sinkHttp.stats.incFailed()
@@ -988,7 +1026,7 @@ func (sinkHttp *SinkHttp) writeBody(body []byte) (int, error) {
 	if sinkHttp.batchSize.Load() == 0 {
 		n, err := sinkHttp.sendWithRetry(body)
 		if err == nil {
-			sinkHttp.stats.incSent()
+			sinkHttp.stats.incSentN(1)
 			sinkHttp.stats.addSentBytes(int64(len(body)))
 		}
 		return n, err
