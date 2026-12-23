@@ -701,7 +701,7 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 		metric = protobufAppend(metric, 7, sum)
 	case "gauge":
 		var dp []byte
-		dp = protobufAppend(dp, 3, nowNano)                    // time_unix_nano (start_time у gauge не нужен)
+		dp = protobufAppend(dp, 3, nowNano)                    // time_unix_nano
 		dp = protobufAppend(dp, 4, protobufDouble(data.value)) // as_double
 		for _, a := range otlp.record {
 			dp = protobufAppendKeyValue(dp, 7, a)
@@ -734,7 +734,7 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 		}
 		var histogram []byte
 		histogram = protobufAppend(histogram, 1, point)    // data_points
-		histogram = protobufAppend(histogram, 2, int64(2)) // aggregation_temporality: CUMULATIVE
+		histogram = protobufAppend(histogram, 2, int64(2)) // aggregation_temporality
 		metric = protobufAppend(metric, 9, histogram)
 	}
 	scope := protobufAppend(nil, 1, "ulog")
@@ -797,15 +797,15 @@ func encodeProtobufTraces(otlp otlpData, data tempoData) ([]byte, error) {
 	if data.statusCode != 0 || data.statusMessage != "" {
 		var status []byte
 		if data.statusMessage != "" {
-			status = protobufAppend(status, 2, data.statusMessage) // message — поле 2 (string)
+			status = protobufAppend(status, 2, data.statusMessage) // message (string)
 		}
 		if data.statusCode != 0 {
-			status = protobufAppend(status, 3, int64(data.statusCode)) // code — поле 3 (varint)
+			status = protobufAppend(status, 3, int64(data.statusCode)) // code (varint)
 		}
 		span = protobufAppend(span, 15, status) // status (bytes)
 	}
 	if data.flags != 0 {
-		span = protobufAppend(span, 16, protobufFixed32(uint32(data.flags))) // flags — fixed32!
+		span = protobufAppend(span, 16, protobufFixed32(uint32(data.flags))) // flags (fixed32)
 	}
 	scope := protobufAppend(nil, 1, "ulog")
 	scope = protobufAppend(scope, 2, Version)
