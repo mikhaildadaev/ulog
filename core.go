@@ -109,7 +109,7 @@ type Telemetry interface {
 	SetExtractor(keys ...string)
 	SetFormat(format TypeFormat)
 	SetLevel(level TypeLevel)
-	SetStats(stats *Stats)
+	SetStatsInstance(stats *Stats)
 	SetStatsName(statsRegistry *StatsRegistry, name string)
 	SetMode(mode TypeMode, writer io.Writer, bufferSize ...int)
 	SetTheme(theme TypeTheme)
@@ -354,9 +354,9 @@ func WithLevel(level TypeLevel) universalTelemetryOptions {
 		universalTelemetry.level.Store(int32(level))
 	}
 }
-func WithStats(stats *Stats) universalTelemetryOptions {
+func WithStatsInstance(stats *Stats) universalTelemetryOptions {
 	return func(universalTelemetry *universalTelemetry) {
-		universalTelemetry.setStats(stats)
+		universalTelemetry.setStatsInstance(stats)
 	}
 }
 func WithStatsName(statsRegistry *StatsRegistry, name string) universalTelemetryOptions {
@@ -370,7 +370,7 @@ func WithStatsName(statsRegistry *StatsRegistry, name string) universalTelemetry
 		universalTelemetry.statsName = name
 		universalTelemetry.statsRegistry = statsRegistry
 		if stats, ok := statsRegistry.Get(name); ok {
-			universalTelemetry.setStats(stats)
+			universalTelemetry.setStatsInstance(stats)
 		}
 	}
 }
@@ -598,7 +598,7 @@ func (universalTelemetry *universalTelemetry) SetFormat(format TypeFormat) {
 func (universalTelemetry *universalTelemetry) SetLevel(level TypeLevel) {
 	universalTelemetry.level.Store(int32(level))
 }
-func (universalTelemetry *universalTelemetry) SetStats(stats *Stats) {
+func (universalTelemetry *universalTelemetry) SetStatsInstance(stats *Stats) {
 	universalTelemetry.mutex.Lock()
 	defer universalTelemetry.mutex.Unlock()
 	if stats == nil {
@@ -701,7 +701,7 @@ func closeWriter(writer io.Writer) error {
 }
 
 // Private methods
-func (universalTelemetry *universalTelemetry) setStats(stats *Stats) {
+func (universalTelemetry *universalTelemetry) setStatsInstance(stats *Stats) {
 	if stats == nil {
 		return
 	}
