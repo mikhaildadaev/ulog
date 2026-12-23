@@ -646,7 +646,6 @@ func Example_sinkhttp_constructors_newSinkHttp() {
 		ulog.WithHttpTimeout(2*time.Second),
 	)
 	if errHttp != nil {
-		fmt.Println("skip:", errHttp)
 		return
 	}
 	defer sinkHttp.Close()
