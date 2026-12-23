@@ -264,16 +264,21 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 }
 func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
 	baseURL := strings.TrimRight(endPoint, "/")
-	sinkLoki, errLoki := NewSinkLoki(baseURL, params...)
+	personalChannel := func(suffix string) []httpParams {
+		local := append([]httpParams{}, WithHttpStatsInstance(NewStats()))
+		local = append(local, params...)
+		return append(local, withHttpStatsSuffix(suffix))
+	}
+	sinkLoki, errLoki := NewSinkLoki(baseURL, personalChannel("-logs")...)
 	if errLoki != nil {
 		return nil, fmt.Errorf("ulog: otlp logs sink: %w", errLoki)
 	}
-	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseURL, params...)
+	sinkPrometheus, errPrometheus := NewSinkPrometheus(baseURL, personalChannel("-metrics")...)
 	if errPrometheus != nil {
 		_ = sinkLoki.Close()
 		return nil, fmt.Errorf("ulog: otlp metrics sink: %w", errPrometheus)
 	}
-	sinkTempo, errTempo := NewSinkTempo(baseURL, params...)
+	sinkTempo, errTempo := NewSinkTempo(baseURL, personalChannel("-traces")...)
 	if errTempo != nil {
 		_ = sinkLoki.Close()
 		_ = sinkPrometheus.Close()
