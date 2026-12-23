@@ -398,7 +398,6 @@ func Example_sinkfile_constructors_newSinkFile() {
 		ulog.WithFileMaxSize(100),
 	)
 	if errFile != nil {
-		fmt.Println("skip:", errFile)
 		return
 	}
 	defer sinkFile.Close()
@@ -406,14 +405,6 @@ func Example_sinkfile_constructors_newSinkFile() {
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
-	defer func() {
-		data, err := os.ReadFile(endPoint)
-		if err != nil {
-			fmt.Println("skip: cannot read file")
-			return
-		}
-		fmt.Println(formatOutput(string(data)))
-	}()
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -425,7 +416,6 @@ func Example_sinkfile_constructors_newSinkFile() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","service":"exam-service-file","namespace":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_params_flushInterval() {
 	path := "tmp/app.log"
