@@ -1079,6 +1079,21 @@ func Test_Sink_MixedWriters(t *testing.T) {
 		t.Errorf("io.Writer: expected level 'info', got %v", bufJSON["level"])
 	}
 }
+func Test_Sink_Stress_TimeConcurrent(t *testing.T) {
+	var wg sync.WaitGroup
+	for i := 0; i < 100; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			buf := &bytes.Buffer{}
+			for j := 0; j < 1000; j++ {
+				buf.Reset()
+				getTime(buf, time.Now())
+			}
+		}()
+	}
+	wg.Wait()
+}
 func Test_SinkDiscord(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -1594,13 +1609,22 @@ func Test_SinkOTLP(t *testing.T) {
 		t.Fatalf("NewSinkOTLP: %v", errOTLP)
 	}
 	defer sinkOTLP.Close()
-	teeSink := NewTeeSink(sinkOTLP.Logs, sinkOTLP.Metrics, sinkOTLP.Traces)
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, teeSink),
+	telemetryLogs := NewTelemetry(
+		WithMode(ModeSync, sinkOTLP.Logs),
 		WithFormat(FormatJson),
 	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
+	defer telemetryLogs.Close()
+	telemetryMetrics := NewTelemetry(
+		WithMode(ModeSync, sinkOTLP.Metrics),
+		WithFormat(FormatJson),
+	)
+	defer telemetryMetrics.Close()
+	telemetryTraces := NewTelemetry(
+		WithMode(ModeSync, sinkOTLP.Traces),
+		WithFormat(FormatJson),
+	)
+	defer telemetryTraces.Close()
+	telemetryLogs.Error(DataLog,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1609,7 +1633,7 @@ func Test_SinkOTLP(t *testing.T) {
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetry.Error(DataMetric,
+	telemetryMetrics.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1619,7 +1643,7 @@ func Test_SinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DataMetric,
+	telemetryMetrics.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1629,7 +1653,7 @@ func Test_SinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DataMetric,
+	telemetryMetrics.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1642,7 +1666,7 @@ func Test_SinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DataTrace,
+	telemetryTraces.Error(DataTrace,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1924,13 +1948,22 @@ func Test_SinkOTLP_Cloud(t *testing.T) {
 		t.Fatalf("NewSinkOTLP: %v", errOTLP)
 	}
 	defer sinkOTLP.Close()
-	teeSink := NewTeeSink(sinkOTLP.Logs, sinkOTLP.Metrics, sinkOTLP.Traces)
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, teeSink),
+	telemetryLogs := NewTelemetry(
+		WithMode(ModeSync, sinkOTLP.Logs),
 		WithFormat(FormatJson),
 	)
-	defer telemetry.Close()
-	telemetry.Error(DataLog,
+	defer telemetryLogs.Close()
+	telemetryMetrics := NewTelemetry(
+		WithMode(ModeSync, sinkOTLP.Metrics),
+		WithFormat(FormatJson),
+	)
+	defer telemetryMetrics.Close()
+	telemetryTraces := NewTelemetry(
+		WithMode(ModeSync, sinkOTLP.Traces),
+		WithFormat(FormatJson),
+	)
+	defer telemetryTraces.Close()
+	telemetryLogs.Error(DataLog,
 		String("environment", "otlp"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1939,7 +1972,7 @@ func Test_SinkOTLP_Cloud(t *testing.T) {
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetry.Error(DataMetric,
+	telemetryMetrics.Error(DataMetric,
 		String("environment", "otlp"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1949,7 +1982,7 @@ func Test_SinkOTLP_Cloud(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DataTrace,
+	telemetryTraces.Error(DataTrace,
 		String("environment", "otlp"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -3872,6 +3905,404 @@ func Test_SinkHttp_Sampling(t *testing.T) {
 			expected, count)
 	}
 }
+func Test_SinkHttp_Stress_ConcurrentWrite(t *testing.T) {
+	var (
+		mutex        sync.Mutex
+		requestCount int
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mutex.Lock()
+		requestCount++
+		mutex.Unlock()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
+		WithHttpDisabledBatch(),
+		WithHttpDisabledCircuit(),
+		WithHttpFilterLevel(LevelDebug),
+	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
+	attributes := WriteAttributes{
+		typeData:  DataLog,
+		typeLevel: LevelInfo,
+	}
+	const (
+		goroutines   = 100
+		perGoroutine = 100
+	)
+	var wg sync.WaitGroup
+	wg.Add(goroutines)
+	var writeErrors atomic.Int64
+	for i := 0; i < goroutines; i++ {
+		go func(id int) {
+			defer wg.Done()
+			for j := 0; j < perGoroutine; j++ {
+				fields := []Field{
+					String("message", fmt.Sprintf("test-%d-%d", id, j)),
+					Int("id", id),
+					Int("j", j),
+				}
+				if _, err := sinkHttp.WriteWithAttributes(attributes, fields); err != nil {
+					writeErrors.Add(1)
+				}
+			}
+		}(i)
+	}
+	wg.Wait()
+	if n := writeErrors.Load(); n != 0 {
+		t.Errorf("unexpected write errors: %d", n)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		mutex.Lock()
+		count := requestCount
+		mutex.Unlock()
+		if count >= goroutines*perGoroutine {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mutex.Lock()
+	finalCount := requestCount
+	mutex.Unlock()
+	if finalCount != goroutines*perGoroutine {
+		t.Errorf("expected %d requests, got %d", goroutines*perGoroutine, finalCount)
+	}
+}
+func Test_SinkHttp_Stress_BatchTickerStress(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
+		WithHttpBatch(10, 100*time.Millisecond),
+		WithHttpFilterLevel(LevelDebug),
+	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
+	for i := 0; i < 100; i++ {
+		WithHttpBatch(10, time.Duration(50+i)*time.Millisecond)(sinkHttp)
+	}
+	attributes := WriteAttributes{
+		typeData:  DataLog,
+		typeLevel: LevelInfo,
+	}
+	fields := []Field{String("message", "test")}
+	_, err := sinkHttp.WriteWithAttributes(attributes, fields)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	time.Sleep(300 * time.Millisecond)
+	sinkHttp.batchMutex.Lock()
+	ticker := sinkHttp.batchTicker
+	sinkHttp.batchMutex.Unlock()
+	if ticker == nil {
+		t.Error("ticker is nil after stress")
+	}
+}
+func Test_SinkHttp_Stress_BatchToggle(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
+		WithHttpBatch(10, 50*time.Millisecond),
+		WithHttpFilterLevel(LevelDebug),
+	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
+	attributes := WriteAttributes{
+		typeData:  DataLog,
+		typeLevel: LevelInfo,
+	}
+	fields := []Field{String("message", "test")}
+	sinkHttp.WriteWithAttributes(attributes, fields)
+	WithHttpDisabledBatch()(sinkHttp)
+	sinkHttp.WriteWithAttributes(attributes, fields)
+	WithHttpBatch(5, 50*time.Millisecond)(sinkHttp)
+	for i := 0; i < 5; i++ {
+		sinkHttp.WriteWithAttributes(attributes, fields)
+	}
+	time.Sleep(200 * time.Millisecond)
+	sinkHttp.batchMutex.Lock()
+	ticker := sinkHttp.batchTicker
+	sinkHttp.batchMutex.Unlock()
+	if ticker == nil {
+		t.Error("ticker should be set")
+	}
+}
+func Test_SinkHttp_Stress_CircuitStuckProbe(t *testing.T) {
+	var requestCount atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestCount.Add(1)
+		time.Sleep(200 * time.Millisecond)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
+		WithHttpDisabledBatch(),
+		WithHttpCircuitBreaker(2, 50*time.Millisecond),
+		WithHttpRetry(0, 0),
+	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
+	attributes := WriteAttributes{
+		typeLevel: LevelError,
+		typeData:  DataLog,
+	}
+	fields := []Field{String("msg", "test")}
+	sinkHttp.WriteWithAttributes(attributes, fields)
+	sinkHttp.WriteWithAttributes(attributes, fields)
+	if sinkHttp.circuitState.Load() != circuitStateOpen {
+		t.Fatalf("should be Open, got %d", sinkHttp.circuitState.Load())
+	}
+	time.Sleep(60 * time.Millisecond)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		sinkHttp.WriteWithAttributes(attributes, fields)
+	}()
+	deadline := time.Now().Add(500 * time.Millisecond)
+	for sinkHttp.circuitHalfOpenProbeInFlight.Load() && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if sinkHttp.circuitHalfOpenProbeInFlight.Load() {
+		t.Error("probe should be reset after timeout")
+	}
+	<-done
+}
+func Test_SinkHttp_Stress_CircuitToggle(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
+		WithHttpDisabledBatch(),
+		WithHttpCircuitBreaker(2, 50*time.Millisecond),
+		WithHttpRetry(0, 0),
+	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
+	attributes := WriteAttributes{
+		typeLevel: LevelError,
+		typeData:  DataLog,
+	}
+	fields := []Field{String("msg", "test")}
+	sinkHttp.WriteWithAttributes(attributes, fields)
+	sinkHttp.WriteWithAttributes(attributes, fields)
+	if sinkHttp.circuitState.Load() != circuitStateOpen {
+		t.Fatal("should be Open")
+	}
+	WithHttpDisabledCircuit()(sinkHttp)
+	if sinkHttp.circuitState.Load() != circuitStateClosed {
+		t.Error("state should be Closed after disable")
+	}
+	if sinkHttp.circuitFailures.Load() != 0 {
+		t.Error("failures should be 0")
+	}
+	_, err := sinkHttp.WriteWithAttributes(attributes, fields)
+	if errors.Is(err, errSinkHttpCircuitBreakerOpen) {
+		t.Error("circuit breaker should be disabled")
+	}
+}
+func Test_SinkHttp_Stress_Deduplication_EvictionStress(t *testing.T) {
+	t.Run("SizeEviction", func(t *testing.T) {
+		var (
+			mutex        sync.Mutex
+			requestCount int
+		)
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mutex.Lock()
+			requestCount++
+			mutex.Unlock()
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		const (
+			maxSize    = 100
+			totalWrite = 1200
+		)
+		sinkHttp, errHttp := NewSinkHttp(server.URL,
+			WithHttpDedupWindow(1*time.Hour),
+			WithHttpDedupWindowMaxSize(maxSize),
+			WithHttpDisabledBatch(),
+			WithHttpDisabledCircuit(),
+			WithHttpFilterLevel(LevelDebug),
+		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
+		defer sinkHttp.Close()
+		attributes := WriteAttributes{
+			typeData:  DataLog,
+			typeLevel: LevelInfo,
+		}
+		for i := 0; i < totalWrite; i++ {
+			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
+			sinkHttp.WriteWithAttributes(attributes, fields)
+		}
+		deadline := time.Now().Add(10 * time.Second)
+		for time.Now().Before(deadline) {
+			if sinkHttp.dedupCacheCount.Load() <= maxSize {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		cacheSize := sinkHttp.dedupCacheCount.Load()
+		if cacheSize > maxSize {
+			t.Errorf("dedupCacheCount = %d, want <= %d after size-based eviction",
+				cacheSize, maxSize)
+		}
+		if cacheSize == 0 {
+			t.Error("dedupCacheCount = 0 — eviction removed everything (unexpected)")
+		}
+	})
+	t.Run("TTLEviction", func(t *testing.T) {
+		var (
+			mutex        sync.Mutex
+			requestCount int
+		)
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mutex.Lock()
+			requestCount++
+			mutex.Unlock()
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkHttp, errHttp := NewSinkHttp(server.URL,
+			WithHttpDedupWindow(100*time.Millisecond),
+			WithHttpDedupWindowMaxSize(10),
+			WithHttpDisabledBatch(),
+			WithHttpDisabledCircuit(),
+			WithHttpFilterLevel(LevelDebug),
+		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
+		defer sinkHttp.Close()
+		attributes := WriteAttributes{
+			typeData:  DataLog,
+			typeLevel: LevelInfo,
+		}
+		for i := 0; i < 50; i++ {
+			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
+			sinkHttp.WriteWithAttributes(attributes, fields)
+		}
+		deadline := time.Now().Add(2 * time.Second)
+		for time.Now().Before(deadline) {
+			if sinkHttp.dedupCacheCount.Load() == 0 {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		cacheSize := sinkHttp.dedupCacheCount.Load()
+		if cacheSize != 0 {
+			t.Errorf("dedupCacheCount = %d, want 0 after TTL eviction", cacheSize)
+		}
+	})
+	t.Run("UniqueInWindow", func(t *testing.T) {
+		var (
+			mutex        sync.Mutex
+			requestCount int
+		)
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mutex.Lock()
+			requestCount++
+			mutex.Unlock()
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkHttp, errHttp := NewSinkHttp(server.URL,
+			WithHttpDedupWindow(500*time.Millisecond),
+			WithHttpDisabledBatch(),
+			WithHttpDisabledCircuit(),
+			WithHttpFilterLevel(LevelDebug),
+		)
+		if errHttp != nil {
+			t.Fatal(errHttp)
+		}
+		defer sinkHttp.Close()
+		attributes := WriteAttributes{
+			typeData:  DataLog,
+			typeLevel: LevelInfo,
+		}
+		for i := 0; i < 100; i++ {
+			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
+			sinkHttp.WriteWithAttributes(attributes, fields)
+		}
+		time.Sleep(100 * time.Millisecond)
+		mutex.Lock()
+		count := requestCount
+		mutex.Unlock()
+		if count != 100 {
+			t.Errorf("expected 100 requests, got %d", count)
+		}
+		cacheSize := sinkHttp.dedupCacheCount.Load()
+		if cacheSize != 100 {
+			t.Errorf("dedupCacheCount = %d, want 100 (TTL not yet triggered)", cacheSize)
+		}
+	})
+}
+func Test_SinkHttp_Stress_LongRun(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping long run test in short mode")
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
+		WithHttpBatch(10, 50*time.Millisecond),
+		WithHttpDedupWindow(100*time.Millisecond),
+		WithHttpCircuitBreaker(10, 100*time.Millisecond),
+		WithHttpFilterLevel(LevelDebug),
+	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
+	attributes := WriteAttributes{
+		typeData:  DataLog,
+		typeLevel: LevelInfo,
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	var count atomic.Int64
+	var wg sync.WaitGroup
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for time.Now().Before(deadline) {
+				fields := []Field{
+					String("message", "test-"+strconv.Itoa(id)),
+					Int("id", id),
+				}
+				sinkHttp.WriteWithAttributes(attributes, fields)
+				count.Add(1)
+			}
+		}(i)
+	}
+	wg.Wait()
+	t.Logf("wrote %d messages in 5 seconds", count.Load())
+	if count.Load() == 0 {
+		t.Error("expected messages to be written")
+	}
+	if sinkHttp.closed {
+		t.Error("sink should not be closed")
+	}
+}
 func Test_SinkS3(t *testing.T) {
 	var mu sync.Mutex
 	var gotAuth, gotPath string
@@ -4192,420 +4623,81 @@ func Test_SinkS3_Retry(t *testing.T) {
 		t.Errorf("expected at least 3 attempts, got %d", got)
 	}
 }
-func Test_Stress_Sink_TimeConcurrent(t *testing.T) {
-	var wg sync.WaitGroup
-	for i := 0; i < 100; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			buf := &bytes.Buffer{}
-			for j := 0; j < 1000; j++ {
-				buf.Reset()
-				getTime(buf, time.Now())
-			}
-		}()
-	}
-	wg.Wait()
-}
-func Test_Stress_SinkHttp_ConcurrentWrite(t *testing.T) {
+func Test_TeeSink(t *testing.T) {
 	var (
-		mutex        sync.Mutex
-		requestCount int
+		mu     sync.Mutex
+		got    = map[string]int{}
+		bodies = map[string][]byte{}
 	)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mutex.Lock()
-		requestCount++
-		mutex.Unlock()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		got[r.URL.Path]++
+		bodies[r.URL.Path] = body
+		mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	}))
-	defer server.Close()
-	sinkHttp, errHttp := NewSinkHttp(server.URL,
+	defer srv.Close()
+	sinkLogs, err := NewSinkHttp(srv.URL+"/v1/logs",
 		WithHttpDisabledBatch(),
-		WithHttpDisabledCircuit(),
-		WithHttpFilterLevel(LevelDebug),
 	)
-	if errHttp != nil {
-		t.Fatal(errHttp)
-	}
-	defer sinkHttp.Close()
-	attributes := WriteAttributes{
-		typeData:  DataLog,
-		typeLevel: LevelInfo,
-	}
-	const (
-		goroutines   = 100
-		perGoroutine = 100
-	)
-	var wg sync.WaitGroup
-	wg.Add(goroutines)
-	var writeErrors atomic.Int64
-	for i := 0; i < goroutines; i++ {
-		go func(id int) {
-			defer wg.Done()
-			for j := 0; j < perGoroutine; j++ {
-				fields := []Field{
-					String("message", fmt.Sprintf("test-%d-%d", id, j)),
-					Int("id", id),
-					Int("j", j),
-				}
-				if _, err := sinkHttp.WriteWithAttributes(attributes, fields); err != nil {
-					writeErrors.Add(1)
-				}
-			}
-		}(i)
-	}
-	wg.Wait()
-	if n := writeErrors.Load(); n != 0 {
-		t.Errorf("unexpected write errors: %d", n)
-	}
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		mutex.Lock()
-		count := requestCount
-		mutex.Unlock()
-		if count >= goroutines*perGoroutine {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	mutex.Lock()
-	finalCount := requestCount
-	mutex.Unlock()
-	if finalCount != goroutines*perGoroutine {
-		t.Errorf("expected %d requests, got %d", goroutines*perGoroutine, finalCount)
-	}
-}
-func Test_Stress_SinkHttp_BatchTickerStress(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkHttp, errHttp := NewSinkHttp(server.URL,
-		WithHttpBatch(10, 100*time.Millisecond),
-		WithHttpFilterLevel(LevelDebug),
-	)
-	if errHttp != nil {
-		t.Fatal(errHttp)
-	}
-	defer sinkHttp.Close()
-	for i := 0; i < 100; i++ {
-		WithHttpBatch(10, time.Duration(50+i)*time.Millisecond)(sinkHttp)
-	}
-	attributes := WriteAttributes{
-		typeData:  DataLog,
-		typeLevel: LevelInfo,
-	}
-	fields := []Field{String("message", "test")}
-	_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatalf("NewSinkHttp(logs): %v", err)
 	}
-	time.Sleep(300 * time.Millisecond)
-	sinkHttp.batchMutex.Lock()
-	ticker := sinkHttp.batchTicker
-	sinkHttp.batchMutex.Unlock()
-	if ticker == nil {
-		t.Error("ticker is nil after stress")
-	}
-}
-func Test_Stress_SinkHttp_BatchToggle(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkHttp, errHttp := NewSinkHttp(server.URL,
-		WithHttpBatch(10, 50*time.Millisecond),
-		WithHttpFilterLevel(LevelDebug),
-	)
-	if errHttp != nil {
-		t.Fatal(errHttp)
-	}
-	defer sinkHttp.Close()
-	attributes := WriteAttributes{
-		typeData:  DataLog,
-		typeLevel: LevelInfo,
-	}
-	fields := []Field{String("message", "test")}
-	sinkHttp.WriteWithAttributes(attributes, fields)
-	WithHttpDisabledBatch()(sinkHttp)
-	sinkHttp.WriteWithAttributes(attributes, fields)
-	WithHttpBatch(5, 50*time.Millisecond)(sinkHttp)
-	for i := 0; i < 5; i++ {
-		sinkHttp.WriteWithAttributes(attributes, fields)
-	}
-	time.Sleep(200 * time.Millisecond)
-	sinkHttp.batchMutex.Lock()
-	ticker := sinkHttp.batchTicker
-	sinkHttp.batchMutex.Unlock()
-	if ticker == nil {
-		t.Error("ticker should be set")
-	}
-}
-func Test_Stress_SinkHttp_CircuitStuckProbe(t *testing.T) {
-	var requestCount atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requestCount.Add(1)
-		time.Sleep(200 * time.Millisecond)
-		w.WriteHeader(http.StatusInternalServerError)
-	}))
-	defer server.Close()
-	sinkHttp, errHttp := NewSinkHttp(server.URL,
+	sinkMetrics, err := NewSinkHttp(srv.URL+"/v1/metrics",
 		WithHttpDisabledBatch(),
-		WithHttpCircuitBreaker(2, 50*time.Millisecond),
-		WithHttpRetry(0, 0),
 	)
-	if errHttp != nil {
-		t.Fatal(errHttp)
+	if err != nil {
+		t.Fatalf("NewSinkHttp(metrics): %v", err)
 	}
-	defer sinkHttp.Close()
-	attributes := WriteAttributes{
-		typeLevel: LevelError,
-		typeData:  DataLog,
-	}
-	fields := []Field{String("msg", "test")}
-	sinkHttp.WriteWithAttributes(attributes, fields)
-	sinkHttp.WriteWithAttributes(attributes, fields)
-	if sinkHttp.circuitState.Load() != circuitStateOpen {
-		t.Fatalf("should be Open, got %d", sinkHttp.circuitState.Load())
-	}
-	time.Sleep(60 * time.Millisecond)
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		sinkHttp.WriteWithAttributes(attributes, fields)
-	}()
-	deadline := time.Now().Add(500 * time.Millisecond)
-	for sinkHttp.circuitHalfOpenProbeInFlight.Load() && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
-	if sinkHttp.circuitHalfOpenProbeInFlight.Load() {
-		t.Error("probe should be reset after timeout")
-	}
-	<-done
-}
-func Test_Stress_SinkHttp_CircuitToggle(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusInternalServerError)
-	}))
-	defer server.Close()
-	sinkHttp, errHttp := NewSinkHttp(server.URL,
+	sinkTraces, err := NewSinkHttp(srv.URL+"/v1/traces",
 		WithHttpDisabledBatch(),
-		WithHttpCircuitBreaker(2, 50*time.Millisecond),
-		WithHttpRetry(0, 0),
 	)
-	if errHttp != nil {
-		t.Fatal(errHttp)
+	if err != nil {
+		t.Fatalf("NewSinkHttp(traces): %v", err)
 	}
-	defer sinkHttp.Close()
-	attributes := WriteAttributes{
-		typeLevel: LevelError,
-		typeData:  DataLog,
-	}
-	fields := []Field{String("msg", "test")}
-	sinkHttp.WriteWithAttributes(attributes, fields)
-	sinkHttp.WriteWithAttributes(attributes, fields)
-	if sinkHttp.circuitState.Load() != circuitStateOpen {
-		t.Fatal("should be Open")
-	}
-	WithHttpDisabledCircuit()(sinkHttp)
-	if sinkHttp.circuitState.Load() != circuitStateClosed {
-		t.Error("state should be Closed after disable")
-	}
-	if sinkHttp.circuitFailures.Load() != 0 {
-		t.Error("failures should be 0")
-	}
-	_, err := sinkHttp.WriteWithAttributes(attributes, fields)
-	if errors.Is(err, errSinkHttpCircuitBreakerOpen) {
-		t.Error("circuit breaker should be disabled")
-	}
-}
-func Test_Stress_SinkHttp_Deduplication_EvictionStress(t *testing.T) {
-	t.Run("SizeEviction", func(t *testing.T) {
-		var (
-			mutex        sync.Mutex
-			requestCount int
-		)
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			mutex.Lock()
-			requestCount++
-			mutex.Unlock()
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
-		const (
-			maxSize    = 100
-			totalWrite = 1200
-		)
-		sinkHttp, errHttp := NewSinkHttp(server.URL,
-			WithHttpDedupWindow(1*time.Hour),
-			WithHttpDedupWindowMaxSize(maxSize),
-			WithHttpDisabledBatch(),
-			WithHttpDisabledCircuit(),
-			WithHttpFilterLevel(LevelDebug),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
-		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeData:  DataLog,
-			typeLevel: LevelInfo,
-		}
-		for i := 0; i < totalWrite; i++ {
-			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sinkHttp.WriteWithAttributes(attributes, fields)
-		}
-		deadline := time.Now().Add(10 * time.Second)
-		for time.Now().Before(deadline) {
-			if sinkHttp.dedupCacheCount.Load() <= maxSize {
-				break
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
-		cacheSize := sinkHttp.dedupCacheCount.Load()
-		if cacheSize > maxSize {
-			t.Errorf("dedupCacheCount = %d, want <= %d after size-based eviction",
-				cacheSize, maxSize)
-		}
-		if cacheSize == 0 {
-			t.Error("dedupCacheCount = 0 — eviction removed everything (unexpected)")
-		}
-	})
-	t.Run("TTLEviction", func(t *testing.T) {
-		var (
-			mutex        sync.Mutex
-			requestCount int
-		)
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			mutex.Lock()
-			requestCount++
-			mutex.Unlock()
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
-		sinkHttp, errHttp := NewSinkHttp(server.URL,
-			WithHttpDedupWindow(100*time.Millisecond),
-			WithHttpDedupWindowMaxSize(10),
-			WithHttpDisabledBatch(),
-			WithHttpDisabledCircuit(),
-			WithHttpFilterLevel(LevelDebug),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
-		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeData:  DataLog,
-			typeLevel: LevelInfo,
-		}
-		for i := 0; i < 50; i++ {
-			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sinkHttp.WriteWithAttributes(attributes, fields)
-		}
-		deadline := time.Now().Add(2 * time.Second)
-		for time.Now().Before(deadline) {
-			if sinkHttp.dedupCacheCount.Load() == 0 {
-				break
-			}
-			time.Sleep(10 * time.Millisecond)
-		}
-		cacheSize := sinkHttp.dedupCacheCount.Load()
-		if cacheSize != 0 {
-			t.Errorf("dedupCacheCount = %d, want 0 after TTL eviction", cacheSize)
-		}
-	})
-	t.Run("UniqueInWindow", func(t *testing.T) {
-		var (
-			mutex        sync.Mutex
-			requestCount int
-		)
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			mutex.Lock()
-			requestCount++
-			mutex.Unlock()
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
-		sinkHttp, errHttp := NewSinkHttp(server.URL,
-			WithHttpDedupWindow(500*time.Millisecond),
-			WithHttpDisabledBatch(),
-			WithHttpDisabledCircuit(),
-			WithHttpFilterLevel(LevelDebug),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
-		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeData:  DataLog,
-			typeLevel: LevelInfo,
-		}
-		for i := 0; i < 100; i++ {
-			fields := []Field{String("message", fmt.Sprintf("unique-%d", i))}
-			sinkHttp.WriteWithAttributes(attributes, fields)
-		}
-		time.Sleep(100 * time.Millisecond)
-		mutex.Lock()
-		count := requestCount
-		mutex.Unlock()
-		if count != 100 {
-			t.Errorf("expected 100 requests, got %d", count)
-		}
-		cacheSize := sinkHttp.dedupCacheCount.Load()
-		if cacheSize != 100 {
-			t.Errorf("dedupCacheCount = %d, want 100 (TTL not yet triggered)", cacheSize)
-		}
-	})
-}
-func Test_Stress_SinkHttp_LongRun(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping long run test in short mode")
-	}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkHttp, errHttp := NewSinkHttp(server.URL,
-		WithHttpBatch(10, 50*time.Millisecond),
-		WithHttpDedupWindow(100*time.Millisecond),
-		WithHttpCircuitBreaker(10, 100*time.Millisecond),
-		WithHttpFilterLevel(LevelDebug),
+	teeSink := NewTeeSink(sinkLogs, sinkMetrics, sinkTraces)
+	defer teeSink.Close()
+	telemetry := NewTelemetry(
+		WithMode(ModeSync, teeSink),
+		WithFormat(FormatJson),
 	)
-	if errHttp != nil {
-		t.Fatal(errHttp)
+	defer telemetry.Close()
+	telemetry.Error(DataLog,
+		String("service", "test-service-loki"),
+		String("message", "test log"),
+	)
+	telemetry.Error(DataMetric,
+		String("service", "test-service-prometheus"),
+		String("name", "http_requests_total"),
+		String("type", "counter"),
+		Float64("value", 42.0),
+	)
+	telemetry.Error(DataTrace,
+		String("service", "test-service-tempo"),
+		String("name", "test"),
+		Kind(KindServer),
+		Duration("duration", 150*time.Millisecond),
+		String("status", "OK"),
+	)
+	mu.Lock()
+	defer mu.Unlock()
+	for path, want := range map[string]int{
+		"/v1/logs":    1,
+		"/v1/metrics": 1,
+		"/v1/traces":  1,
+	} {
+		if got[path] != want {
+			t.Errorf("path %s: got %d requests, want %d", path, got[path], want)
+		}
 	}
-	defer sinkHttp.Close()
-	attributes := WriteAttributes{
-		typeData:  DataLog,
-		typeLevel: LevelInfo,
-	}
-	deadline := time.Now().Add(5 * time.Second)
-	var count atomic.Int64
-	var wg sync.WaitGroup
-	for i := 0; i < 10; i++ {
-		wg.Add(1)
-		go func(id int) {
-			defer wg.Done()
-			for time.Now().Before(deadline) {
-				fields := []Field{
-					String("message", "test-"+strconv.Itoa(id)),
-					Int("id", id),
-				}
-				sinkHttp.WriteWithAttributes(attributes, fields)
-				count.Add(1)
-			}
-		}(i)
-	}
-	wg.Wait()
-	t.Logf("wrote %d messages in 5 seconds", count.Load())
-	if count.Load() == 0 {
-		t.Error("expected messages to be written")
-	}
-	if sinkHttp.closed {
-		t.Error("sink should not be closed")
+	for path, body := range bodies {
+		if len(body) == 0 {
+			t.Errorf("path %s: empty body", path)
+		}
 	}
 }
-func Test_Stress_TeeSink_CloseIdempotent(t *testing.T) {
+func Test_TeeSink_Stress_CloseIdempotent(t *testing.T) {
 	var closeCount atomic.Int32
 	fake := &fakeCloser{closeCount: &closeCount}
 	tee := NewTeeSink(fake)
@@ -4621,7 +4713,7 @@ func Test_Stress_TeeSink_CloseIdempotent(t *testing.T) {
 		t.Errorf("Close called %d times, want 1", closeCount.Load())
 	}
 }
-func Test_Stress_TeeSink_ReplaceDoesNotClose(t *testing.T) {
+func Test_TeeSink_Stress_ReplaceDoesNotClose(t *testing.T) {
 	var closeCount atomic.Int32
 	fake := &fakeCloser{closeCount: &closeCount}
 	tee := NewTeeSink(fake)
