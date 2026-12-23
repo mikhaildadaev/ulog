@@ -225,7 +225,7 @@ func main() {
     httpStats := ulog.NewStats()
     s3Stats := ulog.NewStats()
     sinkFile, errFile := ulog.NewSinkFile("tmp/app.log",
-        ulog.WithFileStats(fileStats),
+        ulog.WithFileStatsInstance(fileStats),
         ulog.WithFileStatsName(appReg, "file"),
     )
     if errFile != nil {
@@ -234,7 +234,7 @@ func main() {
     defer sinkFile.Close()
     sinkHttp, errHttp := ulog.NewSinkHttp(url,
         ulog.WithHttpBatch(100, 5*time.Second),
-        ulog.WithHttpStats(httpStats),
+        ulog.WithHttpStatsInstance(httpStats),
         ulog.WithHttpStatsName(appReg, "http"),
     )
     if errHttp != nil {
@@ -243,9 +243,9 @@ func main() {
     defer sinkHttp.Close()
     sinkS3, errS3 := ulog.NewSinkS3("https://s3.us-east-1.amazonaws.com", "us-east-1", "bucket", "ACCESSKEY", "SECRETKEY",
         ulog.WithS3Batch(1000, 5*time.Second),
-        ulog.WithS3Prefix("logs"),
-        ulog.WithS3Stats(s3Stats),
+        ulog.WithS3StatsInstance(s3Stats),
         ulog.WithS3StatsName(appReg, "s3"),
+        ulog.WithS3Prefix("logs"),
     )
     if errS3 != nil {
         log.Fatalf("ulog: cannot create s3 sink: %v", errS3)
@@ -256,7 +256,7 @@ func main() {
     telemetryAsync := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatJson),
         ulog.WithMode(ulog.ModeAsync, teeSink, 10000),
-        ulog.WithStats(coreStats),
+        ulog.WithStatsInstance(coreStats),
         ulog.WithStatsName(appReg, "core"),
     )
     defer telemetryAsync.Close()
