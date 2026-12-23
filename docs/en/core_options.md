@@ -128,7 +128,7 @@ telemetry.Info(ulog.DataLog,
 ```
 
 ## WithStatsInstance/SetStatsInstance
-Attach a `Stats` instance that collects ulog's own operational counters: sent and dropped entries, batch statistics, circuit breaker state, dedup hits and sampling. The instance is also wired into the async writer, so the counters work in both sync and async modes. By default every `Telemetry` uses the global instance available via `ulog.StatsGet()`. `SetStatsInstance(nil)` is a no-op. Expose the counters in Prometheus format with `ulog.StatsHandler(stats)` — this is the intended way to read them.
+Attach a `Stats` instance that collects ulog's own operational counters: sent and dropped entries, batch statistics, circuit breaker state, dedup hits and sampling. The instance is also wired into the async writer, so the counters work in both sync and async modes. By default every `Telemetry` uses the global instance. `SetStatsInstance(nil)` is a no-op. Expose the counters in Prometheus format with `ulog.StatsHandler(stats)` — this is the intended way to read them.
 ```go
 stats1 := ulog.NewStats()
 stats2 := ulog.NewStats()
