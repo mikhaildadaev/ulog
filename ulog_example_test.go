@@ -35,7 +35,7 @@ import (
 	"github.com/mikhaildadaev/ulog/v2"
 )
 
-func ExampleNewTelemetry() {
+func Example_core_constructors_newTelemetry() {
 	buf := &bytes.Buffer{}
 	ctx := context.Background()
 	ctx = context.WithValue(ctx, "node_id", "123-abc")
@@ -86,7 +86,7 @@ func ExampleNewTelemetry() {
 	// [INFO] type="metric" name="payments" value=99.99
 	// [INFO] type="trace" name="payment_processing" duration=150 span_id="span-456"
 }
-func ExampleNewTelemetryLog() {
+func Example_core_constructors_newTelemetryLog() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, buf),
@@ -104,7 +104,7 @@ func ExampleNewTelemetryLog() {
 	// [ERROR] type="log" message="user john failed to login"
 	// [ERROR] type="log" message="another error message"
 }
-func ExampleTelemetry_options_extractor() {
+func Example_core_options_extractor() {
 	buf := &bytes.Buffer{}
 	ctx := context.Background()
 	ctx = context.WithValue(ctx, "node_id", "123-abc")
@@ -149,7 +149,7 @@ func ExampleTelemetry_options_extractor() {
 	// {"level":"info","type":"metric","name":"logins","value":1.0,"trace_id":"abc-123"}
 	// {"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"trace_id":"abc-123"}
 }
-func ExampleTelemetry_options_format() {
+func Example_core_options_format() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
@@ -169,7 +169,7 @@ func ExampleTelemetry_options_format() {
 	// {"level":"info","type":"log","message":"json message"}
 	// [INFO] type="log" message="text message"
 }
-func ExampleTelemetry_options_level() {
+func Example_core_options_level() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
 		ulog.WithLevel(ulog.LevelDebug),
@@ -197,7 +197,7 @@ func ExampleTelemetry_options_level() {
 	// {"level":"info","type":"log","message":"info message"}
 	// {"level":"warn","type":"log","message":"warn message"}
 }
-func ExampleTelemetry_options_mode() {
+func Example_core_options_mode() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeAsync, buf, 1000),
@@ -216,7 +216,7 @@ func ExampleTelemetry_options_mode() {
 	// {"level":"info","type":"log","message":"async message"}
 	// {"level":"info","type":"log","message":"sync message"}
 }
-func ExampleTelemetry_options_stats() {
+func Example_core_options_stats() {
 	stats1 := ulog.NewStats()
 	stats2 := ulog.NewStats()
 	telemetry := ulog.NewTelemetry(
@@ -237,7 +237,7 @@ func ExampleTelemetry_options_stats() {
 	// 1
 	// 1
 }
-func ExampleTelemetry_options_statsName() {
+func Example_core_options_statsName() {
 	reg := ulog.NewStatsRegistry()
 	// Alternative: expose the whole registry as one Prometheus endpoint
 	// http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
@@ -265,7 +265,7 @@ func ExampleTelemetry_options_statsName() {
 	// false
 	// true
 }
-func ExampleTelemetry_options_theme() {
+func Example_core_options_theme() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatText),
@@ -286,7 +286,7 @@ func ExampleTelemetry_options_theme() {
 	// [INFO] type="log" message="dark message"
 	// [INFO] type="log" message="light message"
 }
-func ExampleTelemetry_types_datas() {
+func Example_core_types_datas() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
@@ -312,7 +312,7 @@ func ExampleTelemetry_types_datas() {
 	// {"level":"info","type":"metric","name":"logins","value":1.0}
 	// {"level":"info","type":"trace","span_id":"def","name":"login","duration":150}
 }
-func ExampleTelemetry_types_fields() {
+func Example_core_types_fields() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
@@ -387,13 +387,12 @@ func ExampleTelemetry_types_fields() {
 	// {"level":"info","type":"log","time":"2026-04-22T12:00:00.000000+00:00"}
 	// {"level":"info","type":"log","times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]}
 }
-func ExampleSinkFile() {
-	path := "tmp/app.log"
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		fmt.Println("skip:", err)
+func Example_sinkfile_constructors_newSinkFile() {
+	endPoint := os.Getenv("PATH_ENDPOINT")
+	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 		return
 	}
-	sinkFile, errFile := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(endPoint,
 		ulog.WithFileMaxAge(30),
 		ulog.WithFileMaxBackups(10),
 		ulog.WithFileMaxSize(100),
@@ -403,27 +402,32 @@ func ExampleSinkFile() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryLog := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer func() {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(endPoint)
 		if err != nil {
 			fmt.Println("skip: cannot read file")
 			return
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "critical error"),
-		ulog.String("service", "billing"),
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("service", "exam-service-file"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","service":"exam-service-file","namespace":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func ExampleSinkFile_params_flushInterval() {
+func Example_sinkfile_params_flushInterval() {
 	path := "tmp/app.log"
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
@@ -457,7 +461,7 @@ func ExampleSinkFile_params_flushInterval() {
 	// Output:
 	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func ExampleSinkFile_params_maxAge() {
+func Example_sinkfile_params_maxAge() {
 	path := "tmp/app.log"
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
@@ -491,7 +495,7 @@ func ExampleSinkFile_params_maxAge() {
 	// Output:
 	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func ExampleSinkFile_params_maxBackups() {
+func Example_sinkfile_params_maxBackups() {
 	path := "tmp/app.log"
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
@@ -525,7 +529,7 @@ func ExampleSinkFile_params_maxBackups() {
 	// Output:
 	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func ExampleSinkFile_params_maxSize() {
+func Example_sinkfile_params_maxSize() {
 	path := "tmp/app.log"
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
@@ -559,7 +563,7 @@ func ExampleSinkFile_params_maxSize() {
 	// Output:
 	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func ExampleSinkFile_params_stats() {
+func Example_sinkfile_params_stats() {
 	stats := ulog.NewStats()
 	path := "tmp/app.log"
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
@@ -594,7 +598,7 @@ func ExampleSinkFile_params_stats() {
 	// Output:
 	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func ExampleSinkFile_params_statsName() {
+func Example_sinkfile_params_statsName() {
 	reg := ulog.NewStatsRegistry()
 	stats := ulog.NewStats()
 	path := "tmp/app.log"
@@ -631,18 +635,12 @@ func ExampleSinkFile_params_statsName() {
 	// Output:
 	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func ExampleSinkHttp() {
-	received := make(chan string, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-		received <- string(body)
-	}))
-	defer server.Close()
-	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
+func Example_sinkhttp_constructors_newSinkHttp() {
+	endPoint := os.Getenv("HOST_ENDPOINT")
+	if endPoint == "" {
+		return
+	}
+	sinkHttp, errHttp := ulog.NewSinkHttp(endPoint,
 		ulog.WithHttpBatch(100, 5*time.Second),
 		ulog.WithHttpRetry(1, 100*time.Millisecond),
 		ulog.WithHttpTimeout(2*time.Second),
@@ -652,27 +650,370 @@ func ExampleSinkHttp() {
 		return
 	}
 	defer sinkHttp.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryLog := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
-	defer func() {
-		select {
-		case body := <-received:
-			fmt.Println(formatOutput(body))
-		case <-time.After(2 * time.Second):
-			fmt.Println("skip: no request received")
-		}
-	}()
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "exam-service-http"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_batch() {
+func Example_sinkhttp_factories_newSinkDiscord() {
+	webhookURL := os.Getenv("DISCORD_WEBHOOK")
+	if webhookURL == "" {
+		return
+	}
+	sinkDiscord, errDiscord := ulog.NewSinkDiscord(webhookURL, "ULOG Test Bot", "", true)
+	if errDiscord != nil {
+		return
+	}
+	defer sinkDiscord.Close()
+	telemetryLog := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkDiscord),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "exam-service-discord"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+}
+func Example_sinkhttp_factories_newSinkKafka() {
+	endPoint := os.Getenv("KAFKA_ENDPOINT")
+	instance := os.Getenv("KAFKA_INSTANCE")
+	token := os.Getenv("KAFKA_TOKEN")
+	topic := os.Getenv("KAFKA_TOPIC")
+	if endPoint == "" || instance == "" || token == "" || topic == "" {
+		return
+	}
+	authorization := ulog.Base64Auth(instance, token)
+	sinkKafka, errKafka := ulog.NewSinkKafka(endPoint, topic,
+		ulog.WithHttpHeader("Authorization", authorization),
+		ulog.WithHttpDisabledBatch(),
+	)
+	if errKafka != nil {
+		return
+	}
+	defer sinkKafka.Close()
+	telemetryLog := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkKafka),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "exam-service-kafka"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+}
+func Example_sinkhttp_factories_newSinkLoki() {
+	endPoint := os.Getenv("LOKI_ENDPOINT")
+	instance := os.Getenv("LOKI_INSTANCE")
+	token := os.Getenv("LOKI_TOKEN")
+	if endPoint == "" || instance == "" || token == "" {
+		return
+	}
+	authorization := ulog.Base64Auth(instance, token)
+	sinkLoki, errLoki := ulog.NewSinkLoki(endPoint,
+		ulog.WithHttpHeader("Authorization", authorization),
+		ulog.WithHttpDisabledBatch(),
+	)
+	if errLoki != nil {
+		return
+	}
+	defer sinkLoki.Close()
+	telemetryLog := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkLoki),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "exam-service-loki"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+}
+func Example_sinkhttp_factories_newSinkOTLP() {
+	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
+	instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
+	token := os.Getenv("OTLP_GRAFANA_TOKEN")
+	if endPoint == "" || instance == "" || token == "" {
+		return
+	}
+	authorization := ulog.Base64Auth(instance, token)
+	sinkOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
+		ulog.WithHttpHeader("Authorization", authorization),
+		ulog.WithHttpDisabledBatch(),
+	)
+	if errOTLP != nil {
+		return
+	}
+	defer sinkOTLP.Close()
+	telemetryLog := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkOTLP.Logs),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryLog.Close()
+	telemetryMetric := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkOTLP.Metrics),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryMetric.Close()
+	telemetryTrace := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkOTLP.Traces),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryTrace.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("service", "exam-service-otlp"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	telemetryMetric.Error(ulog.DataMetric,
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service-otlp"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	telemetryTrace.Error(ulog.DataTrace,
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service-otlp"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "test"),
+		ulog.Kind(ulog.KindServer),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		ulog.Duration("duration", 150*time.Millisecond),
+		ulog.Time("start_time", time.Now().Add(-5*time.Second)),
+		ulog.String("status", "OK"),
+		ulog.String("status_message", "everything is fine"),
+		ulog.Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		ulog.String("http.method", "GET"),
+		ulog.String("http.url", "/api/users"),
+		ulog.Int("http.status_code", 200),
+	)
+	// Output:
+}
+func Example_sinkhttp_factories_newSinkPrometheus() {
+	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
+	instance := os.Getenv("PROMETHEUS_INSTANCE")
+	token := os.Getenv("PROMETHEUS_TOKEN")
+	if endPoint == "" || instance == "" || token == "" {
+		return
+	}
+	authorization := ulog.Base64Auth(instance, token)
+	sendMetric := func(fields ...ulog.Field) {
+		sinkPrometheus, err := ulog.NewSinkPrometheus(endPoint,
+			ulog.WithHttpHeader("Authorization", authorization),
+			ulog.WithHttpDisabledBatch(),
+		)
+		if err != nil {
+			return
+		}
+		defer sinkPrometheus.Close()
+		telemetryMetric := ulog.NewTelemetry(
+			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
+			ulog.WithFormat(ulog.FormatJson),
+		)
+		defer telemetryMetric.Close()
+		telemetryMetric.Error(ulog.DataMetric, fields...)
+	}
+	// Counter
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service-prometheus"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Gauge
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service-prometheus"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "cpu_usage_ratio"),
+		ulog.String("type", "gauge"),
+		ulog.Float64("value", 0.75),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Histogram
+	sendMetric(
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service-prometheus"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "http_request_duration_seconds"),
+		ulog.String("type", "histogram"),
+		ulog.Int64("count", 150),
+		ulog.Float64("sum", 12.5),
+		ulog.Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
+		ulog.Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	// Output:
+}
+func Example_sinkhttp_factories_newSinkSlack() {
+	webhookURL := os.Getenv("SLACK_WEBHOOK")
+	if webhookURL == "" {
+		return
+	}
+	sink, errSlack := ulog.NewSinkSlack(webhookURL, "ULOG Test Bot", "", "", "#alert")
+	if errSlack != nil {
+		return
+	}
+	defer sink.Close()
+	telemetryLog := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sink),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("service", "exam-service-slack"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+}
+func Example_sinkhttp_factories_newSinkTelegram() {
+	webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
+	chatID := os.Getenv("TELEGRAM_CHATID")
+	if webhookURL == "" || chatID == "" {
+		return
+	}
+	sinkTelegram, errTelegram := ulog.NewSinkTelegram(webhookURL, chatID)
+	if errTelegram != nil {
+		return
+	}
+	defer sinkTelegram.Close()
+	telemetryLog := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkTelegram),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "exam-service-telegram"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+}
+func Example_sinkhttp_factories_newSinkTempo() {
+	endPoint := os.Getenv("TEMPO_ENDPOINT")
+	instance := os.Getenv("TEMPO_INSTANCE")
+	token := os.Getenv("TEMPO_TOKEN")
+	if endPoint == "" || instance == "" || token == "" {
+		return
+	}
+	authorization := ulog.Base64Auth(instance, token)
+	sinkTempo, errTempo := ulog.NewSinkTempo(endPoint,
+		ulog.WithHttpHeader("Authorization", authorization),
+		ulog.WithHttpDisabledBatch(),
+	)
+	if errTempo != nil {
+		return
+	}
+	defer sinkTempo.Close()
+	telemetryTrace := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkTempo),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryTrace.Close()
+	telemetryTrace.Error(ulog.DataTrace,
+		ulog.String("environment", "production"),
+		ulog.String("service", "test-service-tempo"),
+		ulog.String("namespace", "payments"),
+		ulog.String("name", "test"),
+		ulog.Kind(ulog.KindServer),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		ulog.Duration("duration", 150*time.Millisecond),
+		ulog.Time("start_time", time.Now().Add(-5*time.Second)),
+		ulog.String("status", "OK"),
+		ulog.String("status_message", "everything is fine"),
+		ulog.Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		ulog.String("http.method", "GET"),
+		ulog.String("http.url", "/api/users"),
+		ulog.Int("http.status_code", 200),
+	)
+	// Output:
+}
+func Example_sinkhttp_factories_newSinkWeCom() {
+	webhookURL := os.Getenv("WECOM_WEBHOOK")
+	if webhookURL == "" {
+		return
+	}
+	sinkWeCom, errWeCom := ulog.NewSinkWeCom(webhookURL)
+	if errWeCom != nil {
+		return
+	}
+	defer sinkWeCom.Close()
+	telemetryLog := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkWeCom),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "exam-service-wecom"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+}
+func Example_sinkhttp_params_batch() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -711,7 +1052,7 @@ func ExampleSinkHttp_params_batch() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_batchBytes() {
+func Example_sinkhttp_params_batchBytes() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -751,7 +1092,7 @@ func ExampleSinkHttp_params_batchBytes() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_batchMerger() {
+func Example_sinkhttp_params_batchMerger() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -794,7 +1135,7 @@ func ExampleSinkHttp_params_batchMerger() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_circuitBreaker() {
+func Example_sinkhttp_params_circuitBreaker() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -833,7 +1174,7 @@ func ExampleSinkHttp_params_circuitBreaker() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_dedupWindow() {
+func Example_sinkhttp_params_dedupWindow() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -872,7 +1213,7 @@ func ExampleSinkHttp_params_dedupWindow() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_dedupWindowMaxSize() {
+func Example_sinkhttp_params_dedupWindowMaxSize() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -912,7 +1253,7 @@ func ExampleSinkHttp_params_dedupWindowMaxSize() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_disabledBatch() {
+func Example_sinkhttp_params_disabledBatch() {
 	received := make(chan string, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -959,7 +1300,7 @@ func ExampleSinkHttp_params_disabledBatch() {
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 	// {"level":"warn","type":"log","message":"retry exceeded","service":"billing"}
 }
-func ExampleSinkHttp_params_disabledCircuit() {
+func Example_sinkhttp_params_disabledCircuit() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -998,7 +1339,7 @@ func ExampleSinkHttp_params_disabledCircuit() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_disabledKeepAlive() {
+func Example_sinkhttp_params_disabledKeepAlive() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1037,7 +1378,7 @@ func ExampleSinkHttp_params_disabledKeepAlive() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_filterLevel() {
+func Example_sinkhttp_params_filterLevel() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1076,7 +1417,7 @@ func ExampleSinkHttp_params_filterLevel() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_filterType() {
+func Example_sinkhttp_params_filterType() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1115,7 +1456,7 @@ func ExampleSinkHttp_params_filterType() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_formatter() {
+func Example_sinkhttp_params_formatter() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1157,7 +1498,7 @@ func ExampleSinkHttp_params_formatter() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_header() {
+func Example_sinkhttp_params_header() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1197,7 +1538,7 @@ func ExampleSinkHttp_params_header() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_method() {
+func Example_sinkhttp_params_method() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1236,7 +1577,7 @@ func ExampleSinkHttp_params_method() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_retry() {
+func Example_sinkhttp_params_retry() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1275,7 +1616,7 @@ func ExampleSinkHttp_params_retry() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_sampleRate() {
+func Example_sinkhttp_params_sampleRate() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1314,7 +1655,7 @@ func ExampleSinkHttp_params_sampleRate() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_sampleWindow() {
+func Example_sinkhttp_params_sampleWindow() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1353,7 +1694,7 @@ func ExampleSinkHttp_params_sampleWindow() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_stats() {
+func Example_sinkhttp_params_stats() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1393,7 +1734,7 @@ func ExampleSinkHttp_params_stats() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_statsName() {
+func Example_sinkhttp_params_statsName() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1435,7 +1776,7 @@ func ExampleSinkHttp_params_statsName() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkHttp_params_timeout() {
+func Example_sinkhttp_params_timeout() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1474,7 +1815,39 @@ func ExampleSinkHttp_params_timeout() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3() {
+func Example_sinks3_constructors_newSinkS3() {
+	bucket := os.Getenv("S3_SUPABASE_BUCKET")
+	endPoint := os.Getenv("S3_SUPABASE_ENDPOINT")
+	region := os.Getenv("S3_SUPABASE_REGION")
+	accessKey := os.Getenv("S3_SUPABASE_ACCESSKEY")
+	secretKey := os.Getenv("S3_SUPABASE_SECRETKEY")
+	if endPoint == "" || bucket == "" || accessKey == "" || secretKey == "" || region == "" {
+		return
+	}
+	sinkS3, errS3 := ulog.NewSinkS3(endPoint, region, bucket, accessKey, secretKey,
+		ulog.WithS3Batch(1, 0),
+	)
+	if errS3 != nil {
+		return
+	}
+	defer sinkS3.Close()
+	telemetryLog := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, sinkS3),
+		ulog.WithFormat(ulog.FormatJson),
+	)
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("message", "exam-service-s3"),
+		ulog.String("namespace", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+}
+func Example_sinks3_params_batch() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1488,8 +1861,6 @@ func ExampleSinkS3() {
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 		ulog.WithS3Batch(100, 5*time.Second),
 		ulog.WithS3Gzip(false),
-		ulog.WithS3Retry(1, 100*time.Millisecond),
-		ulog.WithS3Timeout(2*time.Second),
 	)
 	if errS3 != nil {
 		fmt.Println("skip:", errS3)
@@ -1516,47 +1887,7 @@ func ExampleSinkS3() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_batch() {
-	received := make(chan string, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-		received <- string(body)
-	}))
-	defer server.Close()
-	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
-		ulog.WithS3Batch(100, 5*time.Second),
-		ulog.WithS3Gzip(false),
-	)
-	if errS3 != nil {
-		fmt.Println("skip:", errS3)
-		return
-	}
-	defer func() {
-		select {
-		case body := <-received:
-			fmt.Println(formatOutput(body))
-		case <-time.After(2 * time.Second):
-			fmt.Println("skip: no request received")
-		}
-	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
-	)
-	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
-}
-func ExampleSinkS3_params_batchBytes() {
+func Example_sinks3_params_batchBytes() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1597,7 +1928,7 @@ func ExampleSinkS3_params_batchBytes() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_batchMerger() {
+func Example_sinks3_params_batchMerger() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1646,7 +1977,7 @@ func ExampleSinkS3_params_batchMerger() {
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 	// {"level":"error","type":"log","message":"refund failed","service":"billing"}
 }
-func ExampleSinkS3_params_circuitBreaker() {
+func Example_sinks3_params_circuitBreaker() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1686,7 +2017,7 @@ func ExampleSinkS3_params_circuitBreaker() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_disabledBatch() {
+func Example_sinks3_params_disabledBatch() {
 	received := make(chan string, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1734,7 +2065,7 @@ func ExampleSinkS3_params_disabledBatch() {
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 	// {"level":"warn","type":"log","message":"retry exceeded","service":"billing"}
 }
-func ExampleSinkS3_params_disabledCircuit() {
+func Example_sinks3_params_disabledCircuit() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1774,7 +2105,7 @@ func ExampleSinkS3_params_disabledCircuit() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_disabledKeepAlive() {
+func Example_sinks3_params_disabledKeepAlive() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1814,7 +2145,7 @@ func ExampleSinkS3_params_disabledKeepAlive() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_filterLevel() {
+func Example_sinks3_params_filterLevel() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1854,7 +2185,7 @@ func ExampleSinkS3_params_filterLevel() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_filterType() {
+func Example_sinks3_params_filterType() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1894,7 +2225,7 @@ func ExampleSinkS3_params_filterType() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_formatter() {
+func Example_sinks3_params_formatter() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1938,7 +2269,7 @@ func ExampleSinkS3_params_formatter() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_gzip() {
+func Example_sinks3_params_gzip() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1990,7 +2321,7 @@ func ExampleSinkS3_params_gzip() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_pathStyle() {
+func Example_sinks3_params_pathStyle() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2030,7 +2361,7 @@ func ExampleSinkS3_params_pathStyle() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_prefix() {
+func Example_sinks3_params_prefix() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2071,7 +2402,7 @@ func ExampleSinkS3_params_prefix() {
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
 
-func ExampleSinkS3_params_retry() {
+func Example_sinks3_params_retry() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2111,7 +2442,7 @@ func ExampleSinkS3_params_retry() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_sessionToken() {
+func Example_sinks3_params_sessionToken() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2151,7 +2482,7 @@ func ExampleSinkS3_params_sessionToken() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_stats() {
+func Example_sinks3_params_stats() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2193,7 +2524,7 @@ func ExampleSinkS3_params_stats() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_statsName() {
+func Example_sinks3_params_statsName() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2237,7 +2568,7 @@ func ExampleSinkS3_params_statsName() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func ExampleSinkS3_params_timeout() {
+func Example_sinks3_params_timeout() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2276,333 +2607,6 @@ func ExampleSinkS3_params_timeout() {
 	)
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
-}
-func ExampleNewSinkDiscord() {
-	webhookURL := os.Getenv("DISCORD_WEBHOOK")
-	if webhookURL == "" {
-		return
-	}
-	sinkDiscord, errDiscord := ulog.NewSinkDiscord(webhookURL, "ULOG Test Bot", "", true)
-	if errDiscord != nil {
-		return
-	}
-	defer sinkDiscord.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkDiscord),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("message", "test-discord"),
-	)
-	// Output:
-}
-func ExampleNewSinkKafka() {
-	endPoint := os.Getenv("KAFKA_ENDPOINT")
-	instance := os.Getenv("KAFKA_INSTANCE")
-	token := os.Getenv("KAFKA_TOKEN")
-	topic := os.Getenv("KAFKA_TOPIC")
-	if endPoint == "" || instance == "" || token == "" || topic == "" {
-		return
-	}
-	authorization := ulog.Base64Auth(instance, token)
-	sinkKafka, errKafka := ulog.NewSinkKafka(endPoint, topic,
-		ulog.WithHttpHeader("Authorization", authorization),
-		ulog.WithHttpDisabledBatch(),
-	)
-	if errKafka != nil {
-		return
-	}
-	defer sinkKafka.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkKafka),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-kafka"),
-		ulog.String("namespace", "payments"),
-		ulog.String("message", "test"),
-		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	)
-	// Output:
-}
-func ExampleNewSinkLoki() {
-	endPoint := os.Getenv("LOKI_ENDPOINT")
-	instance := os.Getenv("LOKI_INSTANCE")
-	token := os.Getenv("LOKI_TOKEN")
-	if endPoint == "" || instance == "" || token == "" {
-		return
-	}
-	authorization := ulog.Base64Auth(instance, token)
-	sinkLoki, errLoki := ulog.NewSinkLoki(endPoint,
-		ulog.WithHttpHeader("Authorization", authorization),
-		ulog.WithHttpDisabledBatch(),
-	)
-	if errLoki != nil {
-		return
-	}
-	defer sinkLoki.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkLoki),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-loki"),
-		ulog.String("namespace", "payments"),
-		ulog.String("message", "test"),
-		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	)
-	// Output:
-}
-func ExampleNewSinkOTLP() {
-	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
-	instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
-	token := os.Getenv("OTLP_GRAFANA_TOKEN")
-	if endPoint == "" || instance == "" || token == "" {
-		return
-	}
-	authorization := ulog.Base64Auth(instance, token)
-	sinkOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
-		ulog.WithHttpHeader("Authorization", authorization),
-		ulog.WithHttpDisabledBatch(),
-	)
-	if errOTLP != nil {
-		return
-	}
-	defer sinkOTLP.Close()
-	telemetryLogs := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkOTLP.Logs),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetryLogs.Close()
-	telemetryMetrics := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkOTLP.Metrics),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetryMetrics.Close()
-	telemetryTraces := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkOTLP.Traces),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetryTraces.Close()
-	telemetryLogs.Error(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-otlp"),
-		ulog.String("namespace", "payments"),
-		ulog.String("message", "test"),
-		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	)
-	telemetryMetrics.Error(ulog.DataMetric,
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-otlp"),
-		ulog.String("namespace", "payments"),
-		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
-		ulog.Float64("value", 42.0),
-		ulog.String("method", "GET"),
-		ulog.String("path", "/api/users"),
-	)
-	telemetryTraces.Error(ulog.DataTrace,
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-otlp"),
-		ulog.String("namespace", "payments"),
-		ulog.String("name", "test"),
-		ulog.Kind(ulog.KindServer),
-		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		ulog.Duration("duration", 150*time.Millisecond),
-		ulog.Time("start_time", time.Now().Add(-5*time.Second)),
-		ulog.String("status", "OK"),
-		ulog.String("status_message", "everything is fine"),
-		ulog.Strings("links", []string{
-			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-		}),
-		ulog.String("http.method", "GET"),
-		ulog.String("http.url", "/api/users"),
-		ulog.Int("http.status_code", 200),
-	)
-	// Output:
-}
-func ExampleNewSinkPrometheus() {
-	endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
-	instance := os.Getenv("PROMETHEUS_INSTANCE")
-	token := os.Getenv("PROMETHEUS_TOKEN")
-	if endPoint == "" || instance == "" || token == "" {
-		return
-	}
-	authorization := ulog.Base64Auth(instance, token)
-	sendMetric := func(fields ...ulog.Field) {
-		sinkPrometheus, err := ulog.NewSinkPrometheus(endPoint,
-			ulog.WithHttpHeader("Authorization", authorization),
-			ulog.WithHttpDisabledBatch(),
-		)
-		if err != nil {
-			return
-		}
-		defer sinkPrometheus.Close()
-		telemetry := ulog.NewTelemetry(
-			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
-			ulog.WithFormat(ulog.FormatJson),
-		)
-		defer telemetry.Close()
-		telemetry.Error(ulog.DataMetric, fields...)
-	}
-	// Counter
-	sendMetric(
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-prometheus"),
-		ulog.String("namespace", "payments"),
-		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
-		ulog.Float64("value", 42.0),
-		ulog.String("method", "GET"),
-		ulog.String("path", "/api/users"),
-	)
-	// Gauge
-	sendMetric(
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-prometheus"),
-		ulog.String("namespace", "payments"),
-		ulog.String("name", "cpu_usage_ratio"),
-		ulog.String("type", "gauge"),
-		ulog.Float64("value", 0.75),
-		ulog.String("method", "GET"),
-		ulog.String("path", "/api/users"),
-	)
-	// Histogram
-	sendMetric(
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-prometheus"),
-		ulog.String("namespace", "payments"),
-		ulog.String("name", "http_request_duration_seconds"),
-		ulog.String("type", "histogram"),
-		ulog.Int64("count", 150),
-		ulog.Float64("sum", 12.5),
-		ulog.Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
-		ulog.Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
-		ulog.String("method", "GET"),
-		ulog.String("path", "/api/users"),
-	)
-	// Output:
-}
-func ExampleNewSinkSlack() {
-	webhookURL := os.Getenv("SLACK_WEBHOOK")
-	if webhookURL == "" {
-		return
-	}
-	sink, errSlack := ulog.NewSinkSlack(webhookURL, "ULOG Test Bot", "", "", "#alert")
-	if errSlack != nil {
-		return
-	}
-	defer sink.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sink),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("message", "test-slack"),
-	)
-	// Output:
-}
-func ExampleNewSinkTelegram() {
-	webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
-	chatID := os.Getenv("TELEGRAM_CHATID")
-	if webhookURL == "" || chatID == "" {
-		return
-	}
-	sinkTelegram, errTelegram := ulog.NewSinkTelegram(webhookURL, chatID)
-	if errTelegram != nil {
-		return
-	}
-	defer sinkTelegram.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkTelegram),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("message", "test-telegram"),
-	)
-	// Output:
-}
-func ExampleNewSinkTempo() {
-	endPoint := os.Getenv("TEMPO_ENDPOINT")
-	instance := os.Getenv("TEMPO_INSTANCE")
-	token := os.Getenv("TEMPO_TOKEN")
-	if endPoint == "" || instance == "" || token == "" {
-		return
-	}
-	authorization := ulog.Base64Auth(instance, token)
-	sinkTempo, errTempo := ulog.NewSinkTempo(endPoint,
-		ulog.WithHttpHeader("Authorization", authorization),
-		ulog.WithHttpDisabledBatch(),
-	)
-	if errTempo != nil {
-		return
-	}
-	defer sinkTempo.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkTempo),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataTrace,
-		ulog.String("environment", "production"),
-		ulog.String("service", "test-service-tempo"),
-		ulog.String("namespace", "payments"),
-		ulog.String("name", "test"),
-		ulog.Kind(ulog.KindServer),
-		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		ulog.Duration("duration", 150*time.Millisecond),
-		ulog.Time("start_time", time.Now().Add(-5*time.Second)),
-		ulog.String("status", "OK"),
-		ulog.String("status_message", "everything is fine"),
-		ulog.Strings("links", []string{
-			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-		}),
-		ulog.String("http.method", "GET"),
-		ulog.String("http.url", "/api/users"),
-		ulog.Int("http.status_code", 200),
-	)
-	// Output:
-}
-func ExampleNewSinkWeCom() {
-	webhookURL := os.Getenv("WECOM_WEBHOOK")
-	if webhookURL == "" {
-		return
-	}
-	sinkWeCom, errWeCom := ulog.NewSinkWeCom(webhookURL)
-	if errWeCom != nil {
-		return
-	}
-	defer sinkWeCom.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkWeCom),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("message", "test-wecom"),
-	)
-	// Output:
 }
 
 // Private functions
