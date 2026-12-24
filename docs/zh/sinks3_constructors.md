@@ -11,48 +11,39 @@ outline: deep
 ## NewSinkHttp
 创建一个 S3 接收器，用于将日志发送到远程端点，内置 `Batch`, `Gzip`, `Retry`, `Timeout`。
 ```go
-received := make(chan string, 1)
-server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-	received <- string(body)
-}))
-defer server.Close()
-sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
-	ulog.WithS3Batch(100, 5*time.Second),
-	ulog.WithS3Gzip(false),
-	ulog.WithS3Retry(1, 100*time.Millisecond),
-	ulog.WithS3Timeout(2*time.Second),
-)
-if errS3 != nil {
-	fmt.Println("skip:", errS3)
+bucket := os.Getenv("S3_SUPABASE_BUCKET")
+endPoint := os.Getenv("S3_SUPABASE_ENDPOINT")
+region := os.Getenv("S3_SUPABASE_REGION")
+accessKey := os.Getenv("S3_SUPABASE_ACCESSKEY")
+secretKey := os.Getenv("S3_SUPABASE_SECRETKEY")
+if endPoint == "" || bucket == "" || accessKey == "" || secretKey == "" || region == "" {
 	return
 }
-defer func() {
-	select {
-	case body := <-received:
-		fmt.Print(formatOutput(body))
-	case <-time.After(2 * time.Second):
-		fmt.Println("skip: no request received")
-	}
-}()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+sinkS3, errS3 := ulog.NewSinkS3(endPoint, region, bucket, accessKey, secretKey,
+	ulog.WithS3Batch(1, 0),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+if errS3 != nil {
+	return
+}
+defer sinkS3.Close()
+telemetryLog := ulog.NewTelemetry(
+	ulog.WithMode(ulog.ModeSync, sinkS3),
+	ulog.WithFormat(ulog.FormatJson),
+)
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 | Name                                                                                   | Description                                                                             | Default          |
