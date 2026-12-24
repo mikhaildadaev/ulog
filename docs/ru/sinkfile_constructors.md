@@ -11,42 +11,44 @@ outline: deep
 ## NewSinkFile
 Атомарная ротация файлов со сжатием `gzip`. Неблокирующая — ваш сервис не зависнет во время ротации.
 ```go
-path := "tmp/app.log"
-if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, errFile := ulog.NewSinkFile(path,
+sinkFile, errFile := ulog.NewSinkFile(endPoint,
 	ulog.WithFileMaxAge(30),
 	ulog.WithFileMaxBackups(10),
 	ulog.WithFileMaxSize(100),
 )
 if errFile != nil {
-	fmt.Println("skip:", errFile)
 	return
 }
 defer sinkFile.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
-defer func() {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		fmt.Println("skip: cannot read file")
-		return
-	}
-	fmt.Print(formatOutput(string(data)))
-}()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "critical error"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"critical error","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 | Name                                                                              | Description                                                    | Default          | 

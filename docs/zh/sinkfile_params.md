@@ -11,8 +11,14 @@ outline: deep
 ## WithFileFlushInterval
 设置缓冲区定期刷写到磁盘的时间间隔。
 ```go
-path := "tmp/app.log"
-if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -24,7 +30,7 @@ if errFile != nil {
 	return
 }
 defer sinkFile.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
@@ -36,22 +42,33 @@ defer func() {
 	}
 	fmt.Print(formatOutput(string(data)))
 }()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "critical error"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"critical error","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithFileMaxAge
 设置旧日志文件的最大保留天数。超过此期限的文件将在轮换时自动删除。
 ```go
-path := "tmp/app.log"
-if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -63,7 +80,7 @@ if errFile != nil {
 	return
 }
 defer sinkFile.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
@@ -75,22 +92,33 @@ defer func() {
 	}
 	fmt.Print(formatOutput(string(data)))
 }()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "critical error"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"critical error","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithFileMaxBackups
 设置旧日志文件的最大保留数量。超过此限制时，最旧的备份文件将在轮换时删除。
 ```go
-path := "tmp/app.log"
-if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -114,22 +142,33 @@ defer func() {
 	}
 	fmt.Print(formatOutput(string(data)))
 }()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "critical error"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"critical error","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithFileMaxSize
 设置触发轮换的最大文件大小（以兆字节为单位）。当前日志文件超过此大小时，将被重命名、压缩，并创建新文件。
 ```go
-path := "tmp/app.log"
-if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -153,23 +192,34 @@ defer func() {
 	}
 	fmt.Print(formatOutput(string(data)))
 }()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "critical error"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"critical error","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithFileStats
 将自定义指标 `Stats` 附加到文件 sink。该 sink 的所有计数器（写入、轮转、错误）都将上报到指定的指标对象，而不是默认的 `Stats`。如果传入 `nil`，该参数将被忽略，sink 会继续使用默认的 `Stats`。
 ```go
 stats := ulog.NewStats()
-path := "tmp/app.log"
-if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -193,15 +243,20 @@ defer func() {
 	}
 	fmt.Print(formatOutput(string(data)))
 }()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "critical error"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"critical error","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithFileStatsName
@@ -209,8 +264,14 @@ telemetry.Error(ulog.DataLog,
 ```go
 reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
-path := "tmp/app.log"
-if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -235,13 +296,18 @@ defer func() {
 	}
 	fmt.Print(formatOutput(string(data)))
 }()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "critical error"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"critical error","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
