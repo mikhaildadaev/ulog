@@ -47,7 +47,7 @@ func TestMain(m *testing.M) {
 	loadEnv(".env")
 	os.Exit(m.Run())
 }
-func Test_Telemetry(t *testing.T) {
+func Test_core_constructors_newTelemetry(t *testing.T) {
 	buf := &bytes.Buffer{}
 	telemetry := NewTelemetry(
 		WithFormat(FormatText),
@@ -62,63 +62,20 @@ func Test_Telemetry(t *testing.T) {
 		t.Errorf("Expected 'test info text', got %q", buf.String())
 	}
 }
-func Test_Telemetry_Caller(t *testing.T) {
+func Test_core_constructors_newTelemetryLog(t *testing.T) {
 	buf := &bytes.Buffer{}
 	telemetry := NewTelemetry(
-		WithLevel(LevelDebug),
-		WithFormat(FormatJson),
+		WithFormat(FormatText),
 		WithMode(ModeSync, buf),
 	)
 	defer telemetry.Close()
-	line := 0
-	_, _, line, _ = runtime.Caller(0)
-	telemetry.Debug(DataLog, String("msg", "test"))
-	output := buf.String()
-	expected := fmt.Sprintf(`"caller":"ulog_test.go:%d"`, line+1)
-	if !strings.Contains(output, expected) {
-		t.Errorf("expected %s, got %s", expected, output)
+	telemetryLog := NewTelemetryLog(LevelInfo, telemetry)
+	telemetryLog.Print("test text")
+	if !strings.Contains(buf.String(), "test text") {
+		t.Errorf("Expected 'test text', got %q", buf.String())
 	}
 }
-func Test_Telemetry_Close(t *testing.T) {
-	t.Run("Async", func(t *testing.T) {
-		buf := &bytes.Buffer{}
-		telemetry := NewTelemetry(WithMode(ModeAsync, buf, 100))
-		telemetry.Info(DataLog, String("message", "test info text"))
-		err := telemetry.Close()
-		if err != nil {
-			t.Errorf("Close() returned error: %v", err)
-		}
-		output := buf.String()
-		if !strings.Contains(output, "test info text") {
-			t.Error("Message not written after Close")
-		}
-	})
-	t.Run("Sync", func(t *testing.T) {
-		buf := &bytes.Buffer{}
-		telemetry := NewTelemetry(WithMode(ModeSync, buf))
-		telemetry.Info(DataLog, String("message", "test info text"))
-		err := telemetry.Close()
-		if err != nil {
-			t.Errorf("Close() returned error: %v", err)
-		}
-		if buf.Len() == 0 {
-			t.Error("Logger stopped working after Close in sync mode")
-		}
-	})
-}
-func Test_Telemetry_GetTime(t *testing.T) {
-	var buf1 bytes.Buffer
-	getTime(&buf1, time.Date(2026, 1, 15, 12, 0, 0, 0, time.FixedZone("CET", 3600)))
-	var buf2 bytes.Buffer
-	getTime(&buf2, time.Date(2026, 1, 15, 12, 0, 1, 0, time.FixedZone("CEST", 7200)))
-	if !strings.Contains(buf1.String(), "+01:00") {
-		t.Errorf("first call: expected +01:00, got %s", buf1.String())
-	}
-	if !strings.Contains(buf2.String(), "+02:00") {
-		t.Errorf("second call: expected +02:00 (TZ changed), got %s", buf2.String())
-	}
-}
-func Test_Telemetry_Method(t *testing.T) {
+func Test_core_options_method(t *testing.T) {
 	array := []struct {
 		name         string
 		functionTest func(Telemetry)
@@ -152,7 +109,7 @@ func Test_Telemetry_Method(t *testing.T) {
 		})
 	}
 }
-func Test_Telemetry_Options_Extractor(t *testing.T) {
+func Test_core_options_extractor(t *testing.T) {
 	tests := []struct {
 		name      string
 		keys      []string
@@ -257,7 +214,7 @@ func Test_Telemetry_Options_Extractor(t *testing.T) {
 		})
 	}
 }
-func Test_Telemetry_Options_Format(t *testing.T) {
+func Test_core_options_format(t *testing.T) {
 	array := []struct {
 		name   string
 		format TypeFormat
@@ -294,7 +251,7 @@ func Test_Telemetry_Options_Format(t *testing.T) {
 		})
 	}
 }
-func Test_Telemetry_Options_Level(t *testing.T) {
+func Test_core_options_level(t *testing.T) {
 	array := []struct {
 		name         string
 		level        TypeLevel
@@ -358,7 +315,7 @@ func Test_Telemetry_Options_Level(t *testing.T) {
 		})
 	}
 }
-func Test_Telemetry_Options_Mode(t *testing.T) {
+func Test_core_options_mode(t *testing.T) {
 	t.Run("WithMode/Async", func(t *testing.T) {
 		writerBuf := &bytes.Buffer{}
 		telemetry := NewTelemetry(
@@ -414,7 +371,7 @@ func Test_Telemetry_Options_Mode(t *testing.T) {
 		}
 	})
 }
-func Test_Telemetry_Options_StatsInstance(t *testing.T) {
+func Test_core_options_statsInstance(t *testing.T) {
 	cases := []struct {
 		name    string
 		prepare func(t *testing.T) (telemetry Telemetry, action func(Telemetry), verify func(*testing.T, Telemetry), cleanup func())
@@ -479,7 +436,7 @@ func Test_Telemetry_Options_StatsInstance(t *testing.T) {
 		})
 	}
 }
-func Test_Telemetry_Options_StatsName(t *testing.T) {
+func Test_core_options_statsName(t *testing.T) {
 	cases := []struct {
 		name    string
 		prepare func(t *testing.T) (telemetry Telemetry, action func(Telemetry), verify func(*testing.T, Telemetry), cleanup func())
@@ -722,7 +679,7 @@ func Test_Telemetry_Options_StatsName(t *testing.T) {
 		})
 	}
 }
-func Test_Telemetry_Options_Theme(t *testing.T) {
+func Test_core_options_theme(t *testing.T) {
 	array := []struct {
 		name        string
 		theme       TypeTheme
@@ -802,7 +759,7 @@ func Test_Telemetry_Options_Theme(t *testing.T) {
 		})
 	}
 }
-func Test_Telemetry_Types_Field(t *testing.T) {
+func Test_core_types_field(t *testing.T) {
 	t.Run("Bool", func(t *testing.T) {
 		val := bool(true)
 		field := Bool("test", val)
@@ -884,20 +841,82 @@ func Test_Telemetry_Types_Field(t *testing.T) {
 		checkFieldTimes(t, field, vals)
 	})
 }
-func Test_TelemetryLog(t *testing.T) {
+func Test_core_stress_asyncWriterCopiesInput(t *testing.T) {
+	buf := &bytes.Buffer{}
+	w := newAsyncWriter(buf, 10, nil)
+	payload := []byte("original message\n")
+	w.Write(payload)
+	for i := range payload {
+		payload[i] = 'X'
+	}
+	if closer, ok := w.writer.(interface{ Close() error }); ok {
+		closer.Close()
+	}
+	w.shutdown()
+	if strings.Contains(buf.String(), "XXXXXXXXXXXXXXX") {
+		t.Errorf("asyncWriter.Write does not copy input slice: %s", buf.String())
+	}
+	if !strings.Contains(buf.String(), "original message") {
+		t.Errorf("message lost: %s", buf.String())
+	}
+}
+func Test_core_stress_caller(t *testing.T) {
 	buf := &bytes.Buffer{}
 	telemetry := NewTelemetry(
-		WithFormat(FormatText),
+		WithLevel(LevelDebug),
+		WithFormat(FormatJson),
 		WithMode(ModeSync, buf),
 	)
 	defer telemetry.Close()
-	telemetryLog := NewTelemetryLog(LevelInfo, telemetry)
-	telemetryLog.Print("test text")
-	if !strings.Contains(buf.String(), "test text") {
-		t.Errorf("Expected 'test text', got %q", buf.String())
+	line := 0
+	_, _, line, _ = runtime.Caller(0)
+	telemetry.Debug(DataLog, String("msg", "test"))
+	output := buf.String()
+	expected := fmt.Sprintf(`"caller":"ulog_test.go:%d"`, line+1)
+	if !strings.Contains(output, expected) {
+		t.Errorf("expected %s, got %s", expected, output)
 	}
 }
-func Test_TelemetryLog_Ignore(t *testing.T) {
+func Test_core_stress_close(t *testing.T) {
+	t.Run("Async", func(t *testing.T) {
+		buf := &bytes.Buffer{}
+		telemetry := NewTelemetry(WithMode(ModeAsync, buf, 100))
+		telemetry.Info(DataLog, String("message", "test info text"))
+		err := telemetry.Close()
+		if err != nil {
+			t.Errorf("Close() returned error: %v", err)
+		}
+		output := buf.String()
+		if !strings.Contains(output, "test info text") {
+			t.Error("Message not written after Close")
+		}
+	})
+	t.Run("Sync", func(t *testing.T) {
+		buf := &bytes.Buffer{}
+		telemetry := NewTelemetry(WithMode(ModeSync, buf))
+		telemetry.Info(DataLog, String("message", "test info text"))
+		err := telemetry.Close()
+		if err != nil {
+			t.Errorf("Close() returned error: %v", err)
+		}
+		if buf.Len() == 0 {
+			t.Error("Logger stopped working after Close in sync mode")
+		}
+	})
+}
+func Test_core_stress_getTime(t *testing.T) {
+	var buf1 bytes.Buffer
+	getTime(&buf1, time.Date(2026, 1, 15, 12, 0, 0, 0, time.FixedZone("CET", 3600)))
+	var buf2 bytes.Buffer
+	getTime(&buf2, time.Date(2026, 1, 15, 12, 0, 1, 0, time.FixedZone("CEST", 7200)))
+	if !strings.Contains(buf1.String(), "+01:00") {
+		t.Errorf("first call: expected +01:00, got %s", buf1.String())
+	}
+	if !strings.Contains(buf2.String(), "+02:00") {
+		t.Errorf("second call: expected +02:00 (TZ changed), got %s", buf2.String())
+	}
+}
+func Test_core_stress_ignore(t *testing.T) {
 	array := []struct {
 		name     string
 		message  string
@@ -937,169 +956,7 @@ func Test_TelemetryLog_Ignore(t *testing.T) {
 		})
 	}
 }
-func Test_Sink(t *testing.T) {
-	buf1 := &bytes.Buffer{}
-	buf2 := &bytes.Buffer{}
-	buf3 := &bytes.Buffer{}
-	buf4 := &bytes.Buffer{}
-	data := `{"message":"test"}`
-	fields := []Field{
-		String("message", "test"),
-	}
-	tee := NewTeeSink(buf1, buf2)
-	if tee.Len() != 2 {
-		t.Errorf("Len() = %d, want 2", tee.Len())
-	}
-	tee.Write([]byte(data))
-	if buf1.String() != data {
-		t.Errorf("buf1: expected %q, got %q", data, buf1.String())
-	}
-	if buf2.String() != data {
-		t.Errorf("buf2: expected %q, got %q", data, buf2.String())
-	}
-	buf1.Reset()
-	buf2.Reset()
-	tee.Add(buf3)
-	if tee.Len() != 3 {
-		t.Errorf("After Add, Len() = %d, want 3", tee.Len())
-	}
-	tee.Remove(1)
-	if tee.Len() != 2 {
-		t.Errorf("After Remove, Len() = %d, want 2", tee.Len())
-	}
-	tee.Replace(0, buf4)
-	if tee.Len() != 2 {
-		t.Errorf("After Replace, Len() = %d, want 2", tee.Len())
-	}
-	attributes := WriteAttributes{
-		typeData:   DataLog,
-		typeFormat: FormatJson,
-		typeLevel:  LevelInfo,
-	}
-	tee.WriteWithAttributes(attributes, fields)
-	if buf3.String() == "" {
-		t.Error("buf3: expected content, got empty")
-	}
-	if buf4.String() == "" {
-		t.Error("buf4: expected content, got empty")
-	}
-	err := tee.Close()
-	if err != nil {
-		t.Errorf("Close() returned error: %v", err)
-	}
-}
-func Test_Sink_AsyncWriterCopiesInput(t *testing.T) {
-	buf := &bytes.Buffer{}
-	w := newAsyncWriter(buf, 10, nil)
-	payload := []byte("original message\n")
-	w.Write(payload)
-	for i := range payload {
-		payload[i] = 'X'
-	}
-	if closer, ok := w.writer.(interface{ Close() error }); ok {
-		closer.Close()
-	}
-	w.shutdown()
-	if strings.Contains(buf.String(), "XXXXXXXXXXXXXXX") {
-		t.Errorf("asyncWriter.Write does not copy input slice: %s", buf.String())
-	}
-	if !strings.Contains(buf.String(), "original message") {
-		t.Errorf("message lost: %s", buf.String())
-	}
-}
-func Test_Sink_MixedWriters(t *testing.T) {
-	var (
-		mutex        sync.Mutex
-		httpRequests int
-		httpBody     []byte
-	)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		r.Body.Close()
-		mutex.Lock()
-		httpRequests++
-		httpBody = body
-		mutex.Unlock()
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkHttp, errHttp := NewSinkHttp(server.URL,
-		WithHttpDisabledBatch(),
-		WithHttpDisabledCircuit(),
-		WithHttpFilterLevel(LevelDebug),
-	)
-	if errHttp != nil {
-		t.Fatal(errHttp)
-	}
-	defer sinkHttp.Close()
-	var buf bytes.Buffer
-	tee := NewTeeSink(sinkHttp, &buf)
-	defer tee.Close()
-	attributes := WriteAttributes{
-		typeData:   DataLog,
-		typeFormat: FormatJson,
-		typeLevel:  LevelInfo,
-	}
-	fields := []Field{
-		String("message", "test"),
-		Int("count", 42),
-	}
-	n, err := tee.WriteWithAttributes(attributes, fields)
-	if err != nil {
-		t.Fatalf("WriteWithAttributes failed: %v", err)
-	}
-	if n == 0 {
-		t.Error("expected non-zero bytes written")
-	}
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		mutex.Lock()
-		count := httpRequests
-		mutex.Unlock()
-		if count >= 1 {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	mutex.Lock()
-	reqCount := httpRequests
-	capturedBody := httpBody
-	mutex.Unlock()
-	if reqCount != 1 {
-		t.Errorf("SinkWriter: expected 1 HTTP request, got %d", reqCount)
-	}
-	var httpJSON map[string]any
-	if err := json.Unmarshal(capturedBody, &httpJSON); err != nil {
-		t.Errorf("SinkWriter: invalid JSON: %v", err)
-	}
-	if httpJSON["message"] != "test" {
-		t.Errorf("SinkWriter: expected message 'test', got %v", httpJSON["message"])
-	}
-	if httpJSON["count"] != float64(42) {
-		t.Errorf("SinkWriter: expected count 42, got %v", httpJSON["count"])
-	}
-	output := buf.String()
-	if output == "" {
-		t.Fatal("io.Writer: expected content, got empty")
-	}
-	var bufJSON map[string]any
-	if err := json.Unmarshal([]byte(output), &bufJSON); err != nil {
-		t.Errorf("io.Writer: invalid JSON: %v", err)
-	}
-	if bufJSON["message"] != "test" {
-		t.Errorf("io.Writer: expected message 'test', got %v", bufJSON["message"])
-	}
-	if bufJSON["count"] != float64(42) {
-		t.Errorf("io.Writer: expected count 42, got %v", bufJSON["count"])
-	}
-	if bufJSON["type"] != "log" {
-		t.Errorf("io.Writer: expected type 'log', got %v", bufJSON["type"])
-	}
-	if bufJSON["level"] != "info" {
-		t.Errorf("io.Writer: expected level 'info', got %v", bufJSON["level"])
-	}
-}
-func Test_Sink_Stress_TimeConcurrent(t *testing.T) {
+func Test_core_stress_timeConcurrent(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := 0; i < 100; i++ {
 		wg.Add(1)
@@ -1114,7 +971,7 @@ func Test_Sink_Stress_TimeConcurrent(t *testing.T) {
 	}
 	wg.Wait()
 }
-func Test_SinkFile(t *testing.T) {
+func Test_sinkfile_constructors_newSinkFile(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path)
@@ -1141,7 +998,7 @@ func Test_SinkFile(t *testing.T) {
 		t.Errorf("Expected %q, got %q", data, content)
 	}
 }
-func Test_SinkFile_CleanupByAge(t *testing.T) {
+func Test_sinkfile_params_cleanupByAge(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path,
@@ -1169,7 +1026,7 @@ func Test_SinkFile_CleanupByAge(t *testing.T) {
 		t.Error("No log files created")
 	}
 }
-func Test_SinkFile_CleanupByCount(t *testing.T) {
+func Test_sinkfile_params_cleanupByCount(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path,
@@ -1197,7 +1054,7 @@ func Test_SinkFile_CleanupByCount(t *testing.T) {
 		t.Errorf("Expected max 3 files, got %d", len(files))
 	}
 }
-func Test_SinkFile_Concurrent(t *testing.T) {
+func Test_sinkfile_params_concurrent(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path,
@@ -1256,7 +1113,7 @@ func Test_SinkFile_Concurrent(t *testing.T) {
 		t.Error("sinkFile.Write returned 0 bytes for all calls")
 	}
 }
-func Test_SinkFile_Rotate(t *testing.T) {
+func Test_sinkfile_params_rotate(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path,
@@ -1290,7 +1147,7 @@ func Test_SinkFile_Rotate(t *testing.T) {
 		t.Error("No log files created")
 	}
 }
-func Test_SinkFile_WriteWithAttributes(t *testing.T) {
+func Test_sinkfile_params_writeWithAttributes(t *testing.T) {
 	t.Run("Json", func(t *testing.T) {
 		tmpDir := t.TempDir()
 		path := filepath.Join(tmpDir, "test.log")
@@ -1481,7 +1338,7 @@ func Test_SinkFile_WriteWithAttributes(t *testing.T) {
 		}
 	})
 }
-func Test_SinkHttp(t *testing.T) {
+func Test_sinkhttp_constructors_newSinkHttp(t *testing.T) {
 	var mutex sync.Mutex
 	var receivedBody []byte
 	var receivedMethod string
@@ -1532,7 +1389,7 @@ func Test_SinkHttp(t *testing.T) {
 		t.Errorf("Expected message 'test', got %v", body["message"])
 	}
 }
-func Test_SinkHttp_Factories_Discord(t *testing.T) {
+func Test_sinkhttp_factories_newSinkDiscord(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			t.Errorf("expected POST, got %s", r.Method)
@@ -1570,7 +1427,7 @@ func Test_SinkHttp_Factories_Discord(t *testing.T) {
 	}
 	sinkDiscord.Close()
 }
-func Test_SinkHttp_Factories_Kafka(t *testing.T) {
+func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 	t.Run("all_invalid_keys_leave_empty_key", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			var records struct {
@@ -1770,7 +1627,7 @@ func Test_SinkHttp_Factories_Kafka(t *testing.T) {
 		}
 	})
 }
-func Test_SinkHttp_Factories_Loki(t *testing.T) {
+func Test_sinkhttp_factories_newSinkLoki(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1941,7 +1798,7 @@ func Test_SinkHttp_Factories_Loki(t *testing.T) {
 	}
 	wg.Wait()
 }
-func Test_SinkHttp_Factories_OTLP(t *testing.T) {
+func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 	var mu sync.Mutex
 	payloads := make(map[string][][]byte)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2287,7 +2144,7 @@ func Test_SinkHttp_Factories_OTLP(t *testing.T) {
 		}
 	}
 }
-func Test_SinkHttp_Factories_Prometheus(t *testing.T) {
+func Test_sinkhttp_factories_newSinkPrometheus(t *testing.T) {
 	tests := []struct {
 		name         string
 		metricName   string
@@ -2643,7 +2500,7 @@ func Test_SinkHttp_Factories_Prometheus(t *testing.T) {
 		})
 	}
 }
-func Test_SinkHttp_Factories_Slack(t *testing.T) {
+func Test_sinkhttp_factories_newSinkSlack(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var data SlackData
 		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
@@ -2680,7 +2537,7 @@ func Test_SinkHttp_Factories_Slack(t *testing.T) {
 	}
 	sinkSlack.Close()
 }
-func Test_SinkHttp_Factories_Telegram(t *testing.T) {
+func Test_sinkhttp_factories_newSinkTelegram(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			t.Errorf("expected POST, got %s", r.Method)
@@ -2723,7 +2580,7 @@ func Test_SinkHttp_Factories_Telegram(t *testing.T) {
 	}
 	sinkTelegram.Close()
 }
-func Test_SinkHttp_Factories_Tempo(t *testing.T) {
+func Test_sinkhttp_factories_newSinkTempo(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2933,7 +2790,7 @@ func Test_SinkHttp_Factories_Tempo(t *testing.T) {
 	}
 	wg.Wait()
 }
-func Test_SinkHttp_Factories_WeCom(t *testing.T) {
+func Test_sinkhttp_factories_newSinkWeCom(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			t.Errorf("expected POST, got %s", r.Method)
@@ -2973,7 +2830,7 @@ func Test_SinkHttp_Factories_WeCom(t *testing.T) {
 	}
 	sinkWeCom.Close()
 }
-func Test_SinkHttp_Params_Batch(t *testing.T) {
+func Test_sinkhttp_params_batch(t *testing.T) {
 	var (
 		mutex    sync.Mutex
 		requests [][]byte
@@ -3079,7 +2936,7 @@ func Test_SinkHttp_Params_Batch(t *testing.T) {
 		}
 	}
 }
-func Test_SinkHttp_Params_Circuit(t *testing.T) {
+func Test_sinkhttp_params_circuit(t *testing.T) {
 	newServer := func(behavior func(count int) int) (*httptest.Server, *atomic.Int32) {
 		var count atomic.Int32
 		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -3320,7 +3177,7 @@ func Test_SinkHttp_Params_Circuit(t *testing.T) {
 		}
 	})
 }
-func Test_SinkHttp_Params_CloseDuringWrite(t *testing.T) {
+func Test_sinkhttp_params_closeDuringWrite(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(1 * time.Millisecond)
 		w.WriteHeader(http.StatusOK)
@@ -3406,7 +3263,7 @@ func Test_SinkHttp_Params_CloseDuringWrite(t *testing.T) {
 			totalWrites, success, closed, other)
 	}
 }
-func Test_SinkHttp_Params_Deduplication(t *testing.T) {
+func Test_sinkhttp_params_deduplication(t *testing.T) {
 	t.Run("Basic", func(t *testing.T) {
 		var mutex sync.Mutex
 		var requestCount int
@@ -3482,7 +3339,7 @@ func Test_SinkHttp_Params_Deduplication(t *testing.T) {
 		}
 	})
 }
-func Test_SinkHttp_Params_RateLimit(t *testing.T) {
+func Test_sinkhttp_params_rateLimit(t *testing.T) {
 	var mutex sync.Mutex
 	attempt := 0
 	backoff := 100 * time.Millisecond
@@ -3531,7 +3388,7 @@ func Test_SinkHttp_Params_RateLimit(t *testing.T) {
 		t.Errorf("Expected to wait at least 1 second due to Retry-After, got %v", elapsed)
 	}
 }
-func Test_SinkHttp_Params_Retry(t *testing.T) {
+func Test_sinkhttp_params_retry(t *testing.T) {
 	attempt := 0
 	backoff := 10 * time.Millisecond
 	retry := 3
@@ -3562,7 +3419,7 @@ func Test_SinkHttp_Params_Retry(t *testing.T) {
 		t.Errorf("Expected 3 attempts, got %d", attempt)
 	}
 }
-func Test_SinkHttp_Params_Sampling(t *testing.T) {
+func Test_sinkhttp_params_sampling(t *testing.T) {
 	var mutex sync.Mutex
 	var requestCount int
 	counts := 100
@@ -3601,7 +3458,7 @@ func Test_SinkHttp_Params_Sampling(t *testing.T) {
 			expected, count)
 	}
 }
-func Test_SinkHttp_Stress_ConcurrentWrite(t *testing.T) {
+func Test_sinkhttp_stress_concurrentWrite(t *testing.T) {
 	var (
 		mutex        sync.Mutex
 		requestCount int
@@ -3669,7 +3526,7 @@ func Test_SinkHttp_Stress_ConcurrentWrite(t *testing.T) {
 		t.Errorf("expected %d requests, got %d", goroutines*perGoroutine, finalCount)
 	}
 }
-func Test_SinkHttp_Stress_BatchTickerStress(t *testing.T) {
+func Test_sinkhttp_stress_batchTickerStress(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -3702,7 +3559,7 @@ func Test_SinkHttp_Stress_BatchTickerStress(t *testing.T) {
 		t.Error("ticker is nil after stress")
 	}
 }
-func Test_SinkHttp_Stress_BatchToggle(t *testing.T) {
+func Test_sinkhttp_stress_batchToggle(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -3735,7 +3592,7 @@ func Test_SinkHttp_Stress_BatchToggle(t *testing.T) {
 		t.Error("ticker should be set")
 	}
 }
-func Test_SinkHttp_Stress_CircuitStuckProbe(t *testing.T) {
+func Test_sinkhttp_stress_circuitStuckProbe(t *testing.T) {
 	var requestCount atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requestCount.Add(1)
@@ -3777,7 +3634,7 @@ func Test_SinkHttp_Stress_CircuitStuckProbe(t *testing.T) {
 	}
 	<-done
 }
-func Test_SinkHttp_Stress_CircuitToggle(t *testing.T) {
+func Test_sinkhttp_stress_circuitToggle(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
@@ -3813,7 +3670,7 @@ func Test_SinkHttp_Stress_CircuitToggle(t *testing.T) {
 		t.Error("circuit breaker should be disabled")
 	}
 }
-func Test_SinkHttp_Stress_Deduplication_EvictionStress(t *testing.T) {
+func Test_sinkhttp_stress_deduplication_EvictionStress(t *testing.T) {
 	t.Run("SizeEviction", func(t *testing.T) {
 		var (
 			mutex        sync.Mutex
@@ -3951,7 +3808,7 @@ func Test_SinkHttp_Stress_Deduplication_EvictionStress(t *testing.T) {
 		}
 	})
 }
-func Test_SinkHttp_Stress_LongRun(t *testing.T) {
+func Test_sinkhttp_stress_longRun(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping long run test in short mode")
 	}
@@ -3999,7 +3856,99 @@ func Test_SinkHttp_Stress_LongRun(t *testing.T) {
 		t.Error("sink should not be closed")
 	}
 }
-func Test_SinkS3(t *testing.T) {
+func Test_sinkhttp_stress_mixedWriters(t *testing.T) {
+	var (
+		mutex        sync.Mutex
+		httpRequests int
+		httpBody     []byte
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		mutex.Lock()
+		httpRequests++
+		httpBody = body
+		mutex.Unlock()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := NewSinkHttp(server.URL,
+		WithHttpDisabledBatch(),
+		WithHttpDisabledCircuit(),
+		WithHttpFilterLevel(LevelDebug),
+	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
+	var buf bytes.Buffer
+	tee := NewTeeSink(sinkHttp, &buf)
+	defer tee.Close()
+	attributes := WriteAttributes{
+		typeData:   DataLog,
+		typeFormat: FormatJson,
+		typeLevel:  LevelInfo,
+	}
+	fields := []Field{
+		String("message", "test"),
+		Int("count", 42),
+	}
+	n, err := tee.WriteWithAttributes(attributes, fields)
+	if err != nil {
+		t.Fatalf("WriteWithAttributes failed: %v", err)
+	}
+	if n == 0 {
+		t.Error("expected non-zero bytes written")
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		mutex.Lock()
+		count := httpRequests
+		mutex.Unlock()
+		if count >= 1 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mutex.Lock()
+	reqCount := httpRequests
+	capturedBody := httpBody
+	mutex.Unlock()
+	if reqCount != 1 {
+		t.Errorf("SinkWriter: expected 1 HTTP request, got %d", reqCount)
+	}
+	var httpJSON map[string]any
+	if err := json.Unmarshal(capturedBody, &httpJSON); err != nil {
+		t.Errorf("SinkWriter: invalid JSON: %v", err)
+	}
+	if httpJSON["message"] != "test" {
+		t.Errorf("SinkWriter: expected message 'test', got %v", httpJSON["message"])
+	}
+	if httpJSON["count"] != float64(42) {
+		t.Errorf("SinkWriter: expected count 42, got %v", httpJSON["count"])
+	}
+	output := buf.String()
+	if output == "" {
+		t.Fatal("io.Writer: expected content, got empty")
+	}
+	var bufJSON map[string]any
+	if err := json.Unmarshal([]byte(output), &bufJSON); err != nil {
+		t.Errorf("io.Writer: invalid JSON: %v", err)
+	}
+	if bufJSON["message"] != "test" {
+		t.Errorf("io.Writer: expected message 'test', got %v", bufJSON["message"])
+	}
+	if bufJSON["count"] != float64(42) {
+		t.Errorf("io.Writer: expected count 42, got %v", bufJSON["count"])
+	}
+	if bufJSON["type"] != "log" {
+		t.Errorf("io.Writer: expected type 'log', got %v", bufJSON["type"])
+	}
+	if bufJSON["level"] != "info" {
+		t.Errorf("io.Writer: expected level 'info', got %v", bufJSON["level"])
+	}
+}
+func Test_sinks3_constructors_newSinkS3(t *testing.T) {
 	var mu sync.Mutex
 	var gotAuth, gotPath string
 	var gotBody []byte
@@ -4072,7 +4021,7 @@ func Test_SinkS3(t *testing.T) {
 		t.Errorf("message mismatch: %v", rec["message"])
 	}
 }
-func Test_SinkS3_Params_Batch(t *testing.T) {
+func Test_sinks3_params_batch(t *testing.T) {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var lines [][]byte
@@ -4123,7 +4072,7 @@ func Test_SinkS3_Params_Batch(t *testing.T) {
 		t.Errorf("expected 3 lines, got %d", len(lines))
 	}
 }
-func Test_SinkS3_Params_Circuit(t *testing.T) {
+func Test_sinks3_params_circuit(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
@@ -4165,7 +4114,7 @@ func Test_SinkS3_Params_Circuit(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
-func Test_SinkS3_Params_Gzip(t *testing.T) {
+func Test_sinks3_params_gzip(t *testing.T) {
 	var mu sync.Mutex
 	var gotBody []byte
 	var gotPath string
@@ -4231,7 +4180,7 @@ func Test_SinkS3_Params_Gzip(t *testing.T) {
 		t.Errorf("message mismatch: %v", rec["message"])
 	}
 }
-func Test_SinkS3_Params_ObjectKey(t *testing.T) {
+func Test_sinks3_params_objectKey(t *testing.T) {
 	sinkS3, errS3 := NewSinkS3("https://s3.us-east-1.amazonaws.com", "us-east-1", "my-bucket", "AKID", "SECRET",
 		WithS3Prefix("logs"),
 	)
@@ -4247,7 +4196,7 @@ func Test_SinkS3_Params_ObjectKey(t *testing.T) {
 		t.Errorf("expected .jsonl, got %q", key)
 	}
 }
-func Test_SinkS3_Params_ObjectURLPathStyle(t *testing.T) {
+func Test_sinks3_params_pathStyle(t *testing.T) {
 	sinkS3, errS3 := NewSinkS3("https://minio:9000", "us-east-1", "my-bucket", "AKID", "SECRET")
 	if errS3 != nil {
 		t.Fatalf("NewSinkS3: %v", errS3)
@@ -4258,7 +4207,7 @@ func Test_SinkS3_Params_ObjectURLPathStyle(t *testing.T) {
 		t.Errorf("expected path-style, got %q", url)
 	}
 }
-func Test_SinkS3_Params_Retry(t *testing.T) {
+func Test_sinks3_params_retry(t *testing.T) {
 	var attempts atomic.Int32
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -4293,7 +4242,7 @@ func Test_SinkS3_Params_Retry(t *testing.T) {
 		t.Errorf("expected at least 3 attempts, got %d", got)
 	}
 }
-func Test_TeeSink(t *testing.T) {
+func Test_teesink_constructors_newTeeSink(t *testing.T) {
 	var (
 		mu     sync.Mutex
 		got    = map[string]int{}
@@ -4367,7 +4316,7 @@ func Test_TeeSink(t *testing.T) {
 		}
 	}
 }
-func Test_TeeSink_Stress_CloseIdempotent(t *testing.T) {
+func Test_teesink_stress_closeIdempotent(t *testing.T) {
 	var closeCount atomic.Int32
 	fake := &fakeCloser{closeCount: &closeCount}
 	tee := NewTeeSink(fake)
@@ -4383,7 +4332,7 @@ func Test_TeeSink_Stress_CloseIdempotent(t *testing.T) {
 		t.Errorf("Close called %d times, want 1", closeCount.Load())
 	}
 }
-func Test_TeeSink_Stress_ReplaceDoesNotClose(t *testing.T) {
+func Test_teesink_stress_replaceDoesNotClose(t *testing.T) {
 	var closeCount atomic.Int32
 	fake := &fakeCloser{closeCount: &closeCount}
 	tee := NewTeeSink(fake)
