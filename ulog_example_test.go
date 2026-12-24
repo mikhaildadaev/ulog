@@ -216,7 +216,7 @@ func Example_core_options_mode() {
 	// {"level":"info","type":"log","message":"async message"}
 	// {"level":"info","type":"log","message":"sync message"}
 }
-func Example_core_options_stats() {
+func Example_core_options_statsInstance() {
 	stats1 := ulog.NewStats()
 	stats2 := ulog.NewStats()
 	telemetry := ulog.NewTelemetry(
@@ -553,7 +553,7 @@ func Example_sinkfile_params_maxSize() {
 	// Output:
 	// {"level":"error","type":"log","message":"critical error","service":"billing"}
 }
-func Example_sinkfile_params_stats() {
+func Example_sinkfile_params_statsInstance() {
 	stats := ulog.NewStats()
 	path := "tmp/app.log"
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
@@ -1683,7 +1683,7 @@ func Example_sinkhttp_params_sampleWindow() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func Example_sinkhttp_params_stats() {
+func Example_sinkhttp_params_statsInstance() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2471,7 +2471,7 @@ func Example_sinks3_params_sessionToken() {
 	// Output:
 	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
 }
-func Example_sinks3_params_stats() {
+func Example_sinks3_params_statsInstance() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
