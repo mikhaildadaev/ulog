@@ -28,6 +28,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -217,6 +218,9 @@ func Example_core_options_mode() {
 	// {"level":"info","type":"log","message":"sync message"}
 }
 func Example_core_options_statsInstance() {
+	// Alternative: expose both instances as Prometheus endpoints
+	// http.Handle("/stats1", ulog.StatsHandler(stats1))
+	// http.Handle("/stats2", ulog.StatsHandler(stats2))
 	stats1 := ulog.NewStats()
 	stats2 := ulog.NewStats()
 	telemetry := ulog.NewTelemetry(
@@ -389,7 +393,14 @@ func Example_core_types_fields() {
 }
 func Example_sinkfile_constructors_newSinkFile() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
+	if endPoint == "" {
+		endPoint = "tmp/exam.log"
+		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+			return
+		}
+	}
 	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
 		return
 	}
 	sinkFile, errFile := ulog.NewSinkFile(endPoint,
@@ -405,6 +416,14 @@ func Example_sinkfile_constructors_newSinkFile() {
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
+	defer func() {
+		data, err := os.ReadFile(endPoint)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Println(formatOutput(string(data)))
+	}()
 	defer telemetryLog.Close()
 	telemetryLog.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -416,14 +435,21 @@ func Example_sinkfile_constructors_newSinkFile() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_params_flushInterval() {
-	path := "tmp/app.log"
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	endPoint := os.Getenv("PATH_ENDPOINT")
+	if endPoint == "" {
+		endPoint = "tmp/exam.log"
+		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+			return
+		}
+	}
+	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, errFile := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(endPoint,
 		ulog.WithFileFlushInterval(2*time.Second),
 	)
 	if errFile != nil {
@@ -431,33 +457,44 @@ func Example_sinkfile_params_flushInterval() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryLog := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer func() {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(endPoint)
 		if err != nil {
 			fmt.Println("skip: cannot read file")
 			return
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "critical error"),
-		ulog.String("service", "billing"),
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-file"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_params_maxAge() {
-	path := "tmp/app.log"
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	endPoint := os.Getenv("PATH_ENDPOINT")
+	if endPoint == "" {
+		endPoint = "tmp/exam.log"
+		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+			return
+		}
+	}
+	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, errFile := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(endPoint,
 		ulog.WithFileMaxAge(30),
 	)
 	if errFile != nil {
@@ -465,33 +502,44 @@ func Example_sinkfile_params_maxAge() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryLog := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer func() {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(endPoint)
 		if err != nil {
 			fmt.Println("skip: cannot read file")
 			return
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "critical error"),
-		ulog.String("service", "billing"),
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-file"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_params_maxBackups() {
-	path := "tmp/app.log"
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	endPoint := os.Getenv("PATH_ENDPOINT")
+	if endPoint == "" {
+		endPoint = "tmp/exam.log"
+		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+			return
+		}
+	}
+	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, errFile := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(endPoint,
 		ulog.WithFileMaxBackups(10),
 	)
 	if errFile != nil {
@@ -499,33 +547,44 @@ func Example_sinkfile_params_maxBackups() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryLog := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer func() {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(endPoint)
 		if err != nil {
 			fmt.Println("skip: cannot read file")
 			return
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "critical error"),
-		ulog.String("service", "billing"),
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-file"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_params_maxSize() {
-	path := "tmp/app.log"
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	endPoint := os.Getenv("PATH_ENDPOINT")
+	if endPoint == "" {
+		endPoint = "tmp/exam.log"
+		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+			return
+		}
+	}
+	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, errFile := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(endPoint,
 		ulog.WithFileMaxSize(100),
 	)
 	if errFile != nil {
@@ -533,34 +592,45 @@ func Example_sinkfile_params_maxSize() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryLog := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer func() {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(endPoint)
 		if err != nil {
 			fmt.Println("skip: cannot read file")
 			return
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "critical error"),
-		ulog.String("service", "billing"),
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-file"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_params_statsInstance() {
 	stats := ulog.NewStats()
-	path := "tmp/app.log"
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	endPoint := os.Getenv("PATH_ENDPOINT")
+	if endPoint == "" {
+		endPoint = "tmp/exam.log"
+		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+			return
+		}
+	}
+	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, errFile := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(endPoint,
 		ulog.WithFileStatsInstance(stats),
 	)
 	if errFile != nil {
@@ -568,35 +638,46 @@ func Example_sinkfile_params_statsInstance() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryLog := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer func() {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(endPoint)
 		if err != nil {
 			fmt.Println("skip: cannot read file")
 			return
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "critical error"),
-		ulog.String("service", "billing"),
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-file"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_params_statsName() {
 	reg := ulog.NewStatsRegistry()
 	stats := ulog.NewStats()
-	path := "tmp/app.log"
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	endPoint := os.Getenv("PATH_ENDPOINT")
+	if endPoint == "" {
+		endPoint = "tmp/exam.log"
+		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+			return
+		}
+	}
+	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 		fmt.Println("skip:", err)
 		return
 	}
-	sinkFile, errFile := ulog.NewSinkFile(path,
+	sinkFile, errFile := ulog.NewSinkFile(endPoint,
 		ulog.WithFileStatsInstance(stats),
 		ulog.WithFileStatsName(reg, "logs-sink"),
 	)
@@ -605,25 +686,30 @@ func Example_sinkfile_params_statsName() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryLog := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer func() {
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(endPoint)
 		if err != nil {
 			fmt.Println("skip: cannot read file")
 			return
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "critical error"),
-		ulog.String("service", "billing"),
+	defer telemetryLog.Close()
+	telemetryLog.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-file"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"critical error","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_constructors_newSinkHttp() {
 	endPoint := os.Getenv("HOST_ENDPOINT")
