@@ -11,47 +11,37 @@ outline: deep
 ## NewSinkHttp
 创建一个 HTTP 接收器，用于将日志发送到远程端点，内置 `Batch`, `Retry`, `Timeout`。
 ```go
-received := make(chan string, 1)
-server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-	received <- string(body)
-}))
-defer server.Close()
-sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
+endPoint := os.Getenv("HOST_ENDPOINT")
+if endPoint == "" {
+	return
+}
+sinkHttp, errHttp := ulog.NewSinkHttp(endPoint,
 	ulog.WithHttpBatch(100, 5*time.Second),
 	ulog.WithHttpRetry(1, 100*time.Millisecond),
 	ulog.WithHttpTimeout(2*time.Second),
 )
 if errHttp != nil {
-	fmt.Println("skip:", errHttp)
 	return
 }
 defer sinkHttp.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
-defer func() {
-	select {
-	case body := <-received:
-		fmt.Print(formatOutput(body))
-	case <-time.After(2 * time.Second):
-		fmt.Println("skip: no request received")
-	}
-}()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 | Name                                                                                         | Description                                                                            | Default          |

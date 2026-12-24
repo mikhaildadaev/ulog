@@ -20,14 +20,19 @@ if errDiscord != nil {
 	return
 }
 defer sinkDiscord.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkDiscord),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("message", "test-discord"),
+	ulog.String("namespace", "exam-discord"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
@@ -50,15 +55,15 @@ if errKafka != nil {
 	return
 }
 defer sinkKafka.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkKafka),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-kafka"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-kafka"),
+	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
 	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
@@ -84,15 +89,15 @@ if errLoki != nil {
 	return
 }
 defer sinkLoki.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkLoki),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-loki"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-loki"),
+	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
 	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
@@ -133,10 +138,10 @@ telemetryTraces := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetryTraces.Close()
-telemetryLogs.Error(ulog.DataLog,
+telemetryLog.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-otlp"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-otlp"),
+	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
 	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
@@ -144,8 +149,8 @@ telemetryLogs.Error(ulog.DataLog,
 )
 telemetryMetrics.Error(ulog.DataMetric,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-otlp"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-otlp"),
+	ulog.String("service", "payments"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
 	ulog.Float64("value", 42.0),
@@ -154,8 +159,8 @@ telemetryMetrics.Error(ulog.DataMetric,
 )
 telemetryTraces.Error(ulog.DataTrace,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-otlp"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-otlp"),
+	ulog.String("service", "payments"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
 	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -193,18 +198,18 @@ sendMetric := func(fields ...ulog.Field) {
 		return
 	}
 	defer sinkPrometheus.Close()
-	telemetry := ulog.NewTelemetry(
+	telemetryMetrics := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkPrometheus),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetry.Close()
-	telemetry.Error(ulog.DataMetric, fields...)
+	defer telemetryMetrics.Close()
+	telemetryMetrics.Error(ulog.DataMetric, fields...)
 }
 // Counter
 sendMetric(
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-prometheus"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-prometheus"),
+	ulog.String("service", "payments"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
 	ulog.Float64("value", 42.0),
@@ -214,8 +219,8 @@ sendMetric(
 // Gauge
 sendMetric(
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-prometheus"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-prometheus"),
+	ulog.String("service", "payments"),
 	ulog.String("name", "cpu_usage_ratio"),
 	ulog.String("type", "gauge"),
 	ulog.Float64("value", 0.75),
@@ -225,8 +230,8 @@ sendMetric(
 // Histogram
 sendMetric(
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-prometheus"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-prometheus"),
+	ulog.String("service", "payments"),
 	ulog.String("name", "http_request_duration_seconds"),
 	ulog.String("type", "histogram"),
 	ulog.Int64("count", 150),
@@ -250,14 +255,19 @@ if errSlack != nil {
 	return
 }
 defer sink.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sink),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("message", "test-slack"),
+	ulog.String("namespace", "exam-slack"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
@@ -274,14 +284,19 @@ if errTelegram != nil {
 	return
 }
 defer sinkTelegram.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkTelegram),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("message", "test-telegram"),
+	ulog.String("namespace", "exam-telegram"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
@@ -303,15 +318,15 @@ if errTempo != nil {
 	return
 }
 defer sinkTempo.Close()
-telemetry := ulog.NewTelemetry(
+telemetryTraces := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkTempo),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataTrace,
+defer telemetryTraces.Close()
+telemetryTraces.Error(ulog.DataTrace,
 	ulog.String("environment", "production"),
-	ulog.String("service", "test-service-tempo"),
-	ulog.String("namespace", "payments"),
+	ulog.String("namespace", "exam-tempo"),
+	ulog.String("service", "payments"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
 	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
@@ -342,13 +357,18 @@ if errWeCom != nil {
 	return
 }
 defer sinkWeCom.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkWeCom),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
-	ulog.String("message", "test-wecom"),
+	ulog.String("namespace", "exam-wecom"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```

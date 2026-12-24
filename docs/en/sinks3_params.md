@@ -38,19 +38,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3BatchBytes
@@ -84,19 +89,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3BatchMerger
@@ -133,23 +143,34 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, sinkS3),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "refund failed"),
-	ulog.String("service", "billing"),
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "refund test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"refund test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3CircuitBreaker
@@ -182,19 +203,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3DisabledBatch
@@ -219,7 +245,7 @@ if errS3 != nil {
 	return
 }
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
@@ -234,19 +260,30 @@ defer func() {
 		}
 	}
 }()
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.Warn(ulog.DataLog,
-	ulog.String("message", "retry exceeded"),
-	ulog.String("service", "billing"),
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "retry test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"retry test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3DisabledCircuit
@@ -279,19 +316,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3DisabledKeepAlive
@@ -324,19 +366,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3FilterLevel
@@ -369,19 +416,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3FilterType
@@ -414,19 +466,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3Formatter
@@ -463,19 +520,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3Gzip
@@ -520,19 +582,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3PathStyle
@@ -565,19 +632,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3Prefix
@@ -610,19 +682,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3Retry
@@ -655,19 +732,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3SessionToken
@@ -700,19 +782,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3StatsInstance
@@ -747,19 +834,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3StatsName
@@ -796,19 +888,24 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithS3Timeout
@@ -841,17 +938,22 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+defer telemetryLog.Close()
+telemetryLog.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
