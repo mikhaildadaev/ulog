@@ -438,12 +438,17 @@ var (
 	}
 	processStart = time.Now()
 	skipKeysLoki = []string{
+		// structural: consumed by the encoder
 		"message", "trace_id", "span_id", "flags",
 	}
 	skipKeysPrometheus = []string{
-		"name", "value", "type", "count", "sum", "bucket_counts", "explicit_bounds",
+		// structural: consumed by the encoder
+		"name", "value", "type", "count", "sum", "bucket_counts", "explicit_bounds", "flags",
+		// high-cardinality: must not become labels
+		"trace_id", "span_id", "parent_span_id", "user_id",
 	}
 	skipKeysTempo = []string{
+		// structural: consumed by the encoder
 		"name", "kind", "links", "trace_id", "span_id", "parent_span_id", "duration", "start_time", "status", "status_message", "trace_state", "flags",
 	}
 )
@@ -474,7 +479,9 @@ type prometheusData struct {
 	count   uint64
 	format  string
 	name    string
+	spanID  string
 	sum     float64
+	traceID string
 	value   float64
 }
 type tempoData struct {
@@ -683,6 +690,19 @@ func encodeProtobufLogs(otlp otlpData, attributes WriteAttributes, data lokiData
 func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 	startNano := protobufFixed64(uint64(processStart.UnixNano()))
 	nowNano := protobufFixed64(uint64(time.Now().UnixNano()))
+	var exemplar []byte
+	if data.format == "counter" && data.traceID != "" && data.spanID != "" {
+		traceID, err := hex.DecodeString(data.traceID)
+		if err == nil && len(traceID) == 16 {
+			spanID, spanErr := hex.DecodeString(data.spanID)
+			if spanErr == nil && len(spanID) == 8 {
+				exemplar = protobufAppend(exemplar, 2, nowNano)                    // time_unix_nano (fixed64)
+				exemplar = protobufAppend(exemplar, 3, protobufDouble(data.value)) // as_double
+				exemplar = protobufAppend(exemplar, 4, traceID)                    // trace_id (bytes)
+				exemplar = protobufAppend(exemplar, 5, spanID)                     // span_id (bytes)
+			}
+		}
+	}
 	var metric []byte
 	metric = protobufAppend(metric, 1, data.name) // name
 	switch data.format {
@@ -691,6 +711,9 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 		dp = protobufAppend(dp, 2, startNano)                  // start_time_unix_nano (fixed64)
 		dp = protobufAppend(dp, 3, nowNano)                    // time_unix_nano (fixed64)
 		dp = protobufAppend(dp, 4, protobufDouble(data.value)) // as_double
+		if exemplar != nil {
+			dp = protobufAppend(dp, 5, exemplar) // exemplars
+		}
 		for _, a := range otlp.record {
 			dp = protobufAppendKeyValue(dp, 7, a) // attributes
 		}
@@ -706,6 +729,7 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 		for _, a := range otlp.record {
 			dp = protobufAppendKeyValue(dp, 7, a)
 		}
+		// Gauge exemplars are dropped by Prometheus (OpenMetrics) anyway.
 		var gauge []byte
 		gauge = protobufAppend(gauge, 1, dp) // data_points
 		metric = protobufAppend(metric, 5, gauge)
@@ -729,6 +753,7 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 			packedEB = append(packedEB, buf[:]...)
 		}
 		point = protobufAppend(point, 7, packedEB)
+		// Histogram exemplars: pending, needs per-observation value semantics.
 		for _, a := range otlp.record {
 			point = protobufAppendKeyValue(point, 9, a) // attributes
 		}
@@ -1045,6 +1070,18 @@ func getPrometheusData(fields []Field) (prometheusData, error) {
 				result.bounds = field.valueFloats64
 			} else {
 				return prometheusData{}, fmt.Errorf("metric explicit_bounds must be float64, got type: %d", field.typeValue)
+			}
+		case "trace_id":
+			if field.typeValue == FieldString {
+				if normalized, normErr := normalize("trace_id", field.valueString); normErr == nil {
+					result.traceID = normalized
+				}
+			}
+		case "span_id":
+			if field.typeValue == FieldString {
+				if normalized, normErr := normalize("span_id", field.valueString); normErr == nil {
+					result.spanID = normalized
+				}
 			}
 		}
 	}
