@@ -175,7 +175,7 @@ func NewTelemetry(options ...universalTelemetryOptions) Telemetry {
 	}
 	return universalTelemetry
 }
-func NewTelemetryLog(level TypeLevel, telemetry Telemetry, options ...standardTelemetryOptions) *log.Logger {
+func NewTelemetryLogger(level TypeLevel, telemetry Telemetry, options ...standardTelemetryOptions) *log.Logger {
 	standardTelemetry := &standardTelemetry{
 		telemetry: telemetry,
 	}
