@@ -698,8 +698,8 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 			if spanErr == nil && len(spanID) == 8 {
 				exemplar = protobufAppend(exemplar, 2, nowNano)                    // time_unix_nano (fixed64)
 				exemplar = protobufAppend(exemplar, 3, protobufDouble(data.value)) // as_double
-				exemplar = protobufAppend(exemplar, 4, traceID)                    // trace_id (bytes)
-				exemplar = protobufAppend(exemplar, 5, spanID)                     // span_id (bytes)
+				exemplar = protobufAppend(exemplar, 10, spanID)                    // span_id (bytes)
+				exemplar = protobufAppend(exemplar, 11, traceID)                   // trace_id (bytes)
 			}
 		}
 	}
