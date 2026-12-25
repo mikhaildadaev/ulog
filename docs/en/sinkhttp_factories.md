@@ -20,12 +20,12 @@ if errDiscord != nil {
 	return
 }
 defer sinkDiscord.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkDiscord),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-discord"),
 	ulog.String("service", "payments"),
@@ -55,12 +55,12 @@ if errKafka != nil {
 	return
 }
 defer sinkKafka.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkKafka),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-kafka"),
 	ulog.String("service", "payments"),
@@ -89,12 +89,12 @@ if errLoki != nil {
 	return
 }
 defer sinkLoki.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkLoki),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-loki"),
 	ulog.String("service", "payments"),
@@ -123,21 +123,21 @@ if errOTLP != nil {
 	return
 }
 defer sinkOTLP.Close()
-telemetryLogs := ulog.NewTelemetry(
+telemetryLog := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkOTLP.Logs),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLogs.Close()
-telemetryMetrics := ulog.NewTelemetry(
+defer telemetryLog.Close()
+telemetryMetric := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkOTLP.Metrics),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryMetrics.Close()
-telemetryTraces := ulog.NewTelemetry(
+defer telemetryMetric.Close()
+telemetryTrace := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkOTLP.Traces),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryTraces.Close()
+defer telemetryTrace.Close()
 telemetryLog.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-otlp"),
@@ -147,7 +147,7 @@ telemetryLog.Error(ulog.DataLog,
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetryMetrics.Error(ulog.DataMetric,
+telemetryMetric.Error(ulog.DataMetric,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-otlp"),
 	ulog.String("service", "payments"),
@@ -157,7 +157,7 @@ telemetryMetrics.Error(ulog.DataMetric,
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
 )
-telemetryTraces.Error(ulog.DataTrace,
+telemetryTrace.Error(ulog.DataTrace,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-otlp"),
 	ulog.String("service", "payments"),
@@ -198,12 +198,12 @@ sendMetric := func(fields ...ulog.Field) {
 		return
 	}
 	defer sinkPrometheus.Close()
-	telemetryMetrics := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkPrometheus),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryMetrics.Close()
-	telemetryMetrics.Error(ulog.DataMetric, fields...)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataMetric, fields...)
 }
 // Counter
 sendMetric(
@@ -255,12 +255,12 @@ if errSlack != nil {
 	return
 }
 defer sink.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sink),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-slack"),
 	ulog.String("service", "payments"),
@@ -284,12 +284,12 @@ if errTelegram != nil {
 	return
 }
 defer sinkTelegram.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkTelegram),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-telegram"),
 	ulog.String("service", "payments"),
@@ -318,12 +318,12 @@ if errTempo != nil {
 	return
 }
 defer sinkTempo.Close()
-telemetryTraces := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkTempo),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryTraces.Close()
-telemetryTraces.Error(ulog.DataTrace,
+defer telemetry.Close()
+telemetry.Error(ulog.DataTrace,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-tempo"),
 	ulog.String("service", "payments"),
@@ -357,12 +357,12 @@ if errWeCom != nil {
 	return
 }
 defer sinkWeCom.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkWeCom),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-wecom"),
 	ulog.String("service", "payments"),

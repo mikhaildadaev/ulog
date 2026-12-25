@@ -38,12 +38,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -89,12 +89,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -143,12 +143,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, sinkS3),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -157,7 +157,7 @@ telemetryLog.Error(ulog.DataLog,
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetryLog.Error(ulog.DataLog,
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -203,12 +203,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -245,7 +245,7 @@ if errS3 != nil {
 	return
 }
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
@@ -260,8 +260,8 @@ defer func() {
 		}
 	}
 }()
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -270,7 +270,7 @@ telemetryLog.Error(ulog.DataLog,
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetryLog.Error(ulog.DataLog,
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -316,12 +316,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -366,12 +366,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -416,12 +416,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -466,12 +466,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -520,12 +520,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -582,12 +582,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -632,12 +632,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -682,12 +682,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -732,12 +732,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -782,12 +782,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -834,12 +834,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -888,12 +888,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),
@@ -938,12 +938,12 @@ defer func() {
 	}
 }()
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),

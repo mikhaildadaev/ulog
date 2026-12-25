@@ -26,12 +26,12 @@ if errS3 != nil {
 	return
 }
 defer sinkS3.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeSync, sinkS3),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("service", "payments"),

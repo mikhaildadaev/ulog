@@ -24,12 +24,12 @@ if errHttp != nil {
 	return
 }
 defer sinkHttp.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("service", "payments"),

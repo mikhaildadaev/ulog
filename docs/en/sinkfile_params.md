@@ -30,7 +30,7 @@ if errFile != nil {
 	return
 }
 defer sinkFile.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
@@ -42,8 +42,8 @@ defer func() {
 	}
 	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-file"),
 	ulog.String("service", "payments"),
@@ -80,7 +80,7 @@ if errFile != nil {
 	return
 }
 defer sinkFile.Close()
-telemetryLog := ulog.NewTelemetry(
+telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
@@ -92,8 +92,8 @@ defer func() {
 	}
 	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-file"),
 	ulog.String("service", "payments"),
@@ -142,8 +142,8 @@ defer func() {
 	}
 	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-file"),
 	ulog.String("service", "payments"),
@@ -192,8 +192,8 @@ defer func() {
 	}
 	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-file"),
 	ulog.String("service", "payments"),
@@ -243,8 +243,8 @@ defer func() {
 	}
 	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-file"),
 	ulog.String("service", "payments"),
@@ -296,8 +296,8 @@ defer func() {
 	}
 	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
-defer telemetryLog.Close()
-telemetryLog.Error(ulog.DataLog,
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-file"),
 	ulog.String("service", "payments"),
