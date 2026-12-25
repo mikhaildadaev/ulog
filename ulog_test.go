@@ -4273,19 +4273,35 @@ func Test_sinks3_params_gzip(t *testing.T) {
 	}
 }
 func Test_sinks3_params_objectKey(t *testing.T) {
-	sinkS3, errS3 := NewSinkS3("https://s3.us-east-1.amazonaws.com", "us-east-1", "my-bucket", "AKID", "SECRET",
-		WithS3Prefix("logs"),
-	)
-	if errS3 != nil {
-		t.Fatalf("NewSinkS3: %v", errS3)
+	tests := []struct {
+		name     string
+		gzip     bool
+		expected string
+	}{
+		{name: "gzip_enabled", gzip: true, expected: ".jsonl.gz"},
+		{name: "gzip_disabled", gzip: false, expected: ".jsonl"},
 	}
-	defer sinkS3.Close()
-	key := sinkS3.objectKey(1)
-	if !strings.HasPrefix(key, "logs/") {
-		t.Errorf("expected prefix logs/, got %q", key)
-	}
-	if !strings.HasSuffix(key, ".jsonl") {
-		t.Errorf("expected .jsonl, got %q", key)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			params := []s3Params{WithS3Prefix("logs")}
+			if tt.gzip {
+				params = append(params, WithS3Gzip(true))
+			} else {
+				params = append(params, WithS3Gzip(false))
+			}
+			sinkS3, errS3 := NewSinkS3("https://s3.us-east-1.amazonaws.com", "us-east-1", "my-bucket", "AKID", "SECRET", params...)
+			if errS3 != nil {
+				t.Fatalf("NewSinkS3: %v", errS3)
+			}
+			defer sinkS3.Close()
+			key := sinkS3.objectKey(1)
+			if !strings.HasPrefix(key, "logs/") {
+				t.Errorf("expected prefix logs/, got %q", key)
+			}
+			if !strings.HasSuffix(key, tt.expected) {
+				t.Errorf("expected suffix %q, got %q", tt.expected, key)
+			}
+		})
 	}
 }
 func Test_sinks3_params_pathStyle(t *testing.T) {
