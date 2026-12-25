@@ -69,8 +69,8 @@ func Test_core_constructors_newTelemetryLog(t *testing.T) {
 		WithMode(ModeSync, buf),
 	)
 	defer telemetry.Close()
-	telemetryLog := NewTelemetryLog(LevelInfo, telemetry)
-	telemetryLog.Print("test text")
+	telemetryLogger := NewTelemetryLogger(LevelInfo, telemetry)
+	telemetryLogger.Print("test text")
 	if !strings.Contains(buf.String(), "test text") {
 		t.Errorf("Expected 'test text', got %q", buf.String())
 	}
@@ -938,8 +938,8 @@ func Test_core_stress_ignore(t *testing.T) {
 				WithMode(ModeSync, buf),
 			)
 			defer telemetry.Close()
-			telemetryLog := NewTelemetryLog(LevelError, telemetry)
-			telemetryLog.Print(elem.message)
+			telemetryLogger := NewTelemetryLogger(LevelError, telemetry)
+			telemetryLogger.Print(elem.message)
 			output := buf.String()
 			if elem.expected {
 				if output != "" {
@@ -1821,22 +1821,22 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		t.Fatalf("NewSinkOTLP: %v", errOTLP)
 	}
 	defer sinkOTLP.Close()
-	telemetryLogs := NewTelemetry(
+	telemetryLog := NewTelemetry(
 		WithMode(ModeSync, sinkOTLP.Logs),
 		WithFormat(FormatJson),
 	)
-	defer telemetryLogs.Close()
-	telemetryMetrics := NewTelemetry(
+	defer telemetryLog.Close()
+	telemetryMetric := NewTelemetry(
 		WithMode(ModeSync, sinkOTLP.Metrics),
 		WithFormat(FormatJson),
 	)
-	defer telemetryMetrics.Close()
-	telemetryTraces := NewTelemetry(
+	defer telemetryMetric.Close()
+	telemetryTrace := NewTelemetry(
 		WithMode(ModeSync, sinkOTLP.Traces),
 		WithFormat(FormatJson),
 	)
-	defer telemetryTraces.Close()
-	telemetryLogs.Error(DataLog,
+	defer telemetryTrace.Close()
+	telemetryLog.Error(DataLog,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1845,7 +1845,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetryMetrics.Error(DataMetric,
+	telemetryMetric.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1855,7 +1855,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetryMetrics.Error(DataMetric,
+	telemetryMetric.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1865,7 +1865,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetryMetrics.Error(DataMetric,
+	telemetryMetric.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1878,7 +1878,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetryTraces.Error(DataTrace,
+	telemetryTrace.Error(DataTrace,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
