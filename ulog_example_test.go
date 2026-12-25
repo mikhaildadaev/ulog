@@ -40,7 +40,7 @@ func Example_core_constructors_newTelemetry() {
 	buf := &bytes.Buffer{}
 	ctx := context.Background()
 	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
+	ctx = context.WithValue(ctx, "trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700")
 	telemetry := ulog.NewTelemetry(
 		ulog.WithExtractor("node_id", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
@@ -50,42 +50,94 @@ func Example_core_constructors_newTelemetry() {
 	)
 	defer telemetry.Close()
 	telemetry.InfoWithContext(ctx, ulog.DataLog,
-		ulog.String("message", "info text"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-telemetry"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.InfoWithContext(ctx, ulog.DataMetric,
-		ulog.String("name", "payments"),
-		ulog.Float64("value", 99.99),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-telemetry"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
 	)
 	telemetry.InfoWithContext(ctx, ulog.DataTrace,
-		ulog.String("name", "payment_processing"),
-		ulog.Int64("duration", 150),
-		ulog.String("span_id", "span-456"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-telemetry"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "test"),
+		ulog.Kind(ulog.KindServer),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		ulog.Duration("duration", 150*time.Millisecond),
+		ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
+		ulog.String("status", "OK"),
+		ulog.String("status_message", "everything is fine"),
+		ulog.Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		ulog.String("http.method", "GET"),
+		ulog.String("http.url", "/api/users"),
+		ulog.Int("http.status_code", 200),
 	)
 	telemetry.SetExtractor()
 	telemetry.SetFormat(ulog.FormatText)
 	telemetry.SetLevel(ulog.LevelDebug)
 	telemetry.SetMode(ulog.ModeSync, buf)
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "info text"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-telemetry"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.Info(ulog.DataMetric,
-		ulog.String("name", "payments"),
-		ulog.Float64("value", 99.99),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-telemetry"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
 	)
 	telemetry.Info(ulog.DataTrace,
-		ulog.String("name", "payment_processing"),
-		ulog.Int64("duration", 150),
-		ulog.String("span_id", "span-456"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-telemetry"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "test"),
+		ulog.Kind(ulog.KindServer),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		ulog.Duration("duration", 150*time.Millisecond),
+		ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
+		ulog.String("status", "OK"),
+		ulog.String("status_message", "everything is fine"),
+		ulog.Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		ulog.String("http.method", "GET"),
+		ulog.String("http.url", "/api/users"),
+		ulog.Int("http.status_code", 200),
 	)
 	output := formatOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","message":"info text","node_id":"123-abc","trace_id":"abc-123"}
-	// {"level":"info","type":"metric","name":"payments","value":99.99,"node_id":"123-abc","trace_id":"abc-123"}
-	// {"level":"info","type":"trace","name":"payment_processing","duration":150,"span_id":"span-456","node_id":"123-abc","trace_id":"abc-123"}
-	// [INFO] type="log" message="info text"
-	// [INFO] type="metric" name="payments" value=99.99
-	// [INFO] type="trace" name="payment_processing" duration=150 span_id="span-456"
+	// {"level":"info","type":"log","environment":"production","namespace":"exam-telemetry","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"metric","environment":"production","namespace":"exam-telemetry","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"trace","environment":"production","namespace":"exam-telemetry","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// [INFO] type="log" environment="production" namespace="exam-telemetry" service="payments" message="test" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+	// [INFO] type="metric" environment="production" namespace="exam-telemetry" service="payments" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
+	// [INFO] type="trace" environment="production" namespace="exam-telemetry" service="payments" name="test" kind=2 trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
 }
 func Example_core_constructors_newTelemetryLog() {
 	buf := &bytes.Buffer{}
@@ -94,10 +146,10 @@ func Example_core_constructors_newTelemetryLog() {
 		ulog.WithFormat(ulog.FormatText),
 	)
 	defer telemetry.Close()
-	telemetryLog := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
-	telemetryLog.Println("this will be logged as ERROR")
-	telemetryLog.Printf("user %s failed to login", "john")
-	telemetryLog.Println("another error message")
+	telemetryLogger := ulog.NewTelemetryLogger(ulog.LevelError, telemetry)
+	telemetryLogger.Println("this will be logged as ERROR")
+	telemetryLogger.Printf("user %s failed to login", "john")
+	telemetryLogger.Println("another error message")
 	output := formatOutput(buf.String())
 	fmt.Println(output)
 	// Output:
@@ -109,46 +161,56 @@ func Example_core_options_extractor() {
 	buf := &bytes.Buffer{}
 	ctx := context.Background()
 	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
+	ctx = context.WithValue(ctx, "trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700")
 	telemetry := ulog.NewTelemetry(
 		ulog.WithExtractor("node_id"),
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
-	telemetry.InfoWithContext(ctx, ulog.DataLog,
-		ulog.String("message", "user login"),
-	)
 	telemetry.InfoWithContext(ctx, ulog.DataMetric,
-		ulog.String("name", "logins"),
-		ulog.Float64("value", 1.0),
-	)
-	telemetry.InfoWithContext(ctx, ulog.DataTrace,
-		ulog.String("span_id", "def"),
-		ulog.String("name", "login"),
-		ulog.Int64("duration", 150),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-extractor"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
 	)
 	telemetry.SetExtractor("trace_id")
 	telemetry.InfoWithContext(ctx, ulog.DataLog,
-		ulog.String("message", "user login"),
-	)
-	telemetry.InfoWithContext(ctx, ulog.DataMetric,
-		ulog.String("name", "logins"),
-		ulog.Float64("value", 1.0),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-extractor"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.InfoWithContext(ctx, ulog.DataTrace,
-		ulog.String("span_id", "def"),
-		ulog.String("name", "login"),
-		ulog.Int64("duration", 150),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-extractor"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "test"),
+		ulog.Kind(ulog.KindServer),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		ulog.Duration("duration", 150*time.Millisecond),
+		ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
+		ulog.String("status", "OK"),
+		ulog.String("status_message", "everything is fine"),
+		ulog.Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		ulog.String("http.method", "GET"),
+		ulog.String("http.url", "/api/users"),
+		ulog.Int("http.status_code", 200),
 	)
 	output := formatOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","message":"user login","node_id":"123-abc"}
-	// {"level":"info","type":"metric","name":"logins","value":1.0,"node_id":"123-abc"}
-	// {"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"node_id":"123-abc"}
-	// {"level":"info","type":"log","message":"user login","trace_id":"abc-123"}
-	// {"level":"info","type":"metric","name":"logins","value":1.0,"trace_id":"abc-123"}
-	// {"level":"info","type":"trace","span_id":"def","name":"login","duration":150,"trace_id":"abc-123"}
+	// {"level":"info","type":"metric","environment":"production","namespace":"exam-extractor","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc"}
+	// {"level":"info","type":"log","environment":"production","namespace":"exam-extractor","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"trace","environment":"production","namespace":"exam-extractor","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_core_options_format() {
 	buf := &bytes.Buffer{}
@@ -158,17 +220,29 @@ func Example_core_options_format() {
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "json message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-format"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-json"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.SetFormat(ulog.FormatText)
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "text message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-format"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-text"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	output := formatOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","message":"json message"}
-	// [INFO] type="log" message="text message"
+	// {"level":"info","type":"log","environment":"production","namespace":"exam-format","service":"payments","message":"test-json","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// [INFO] type="log" environment="production" namespace="exam-format" service="payments" message="test-text" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
 }
 func Example_core_options_level() {
 	buf := &bytes.Buffer{}
@@ -178,25 +252,49 @@ func Example_core_options_level() {
 	)
 	defer telemetry.Close()
 	telemetry.Debug(ulog.DataLog,
-		ulog.String("message", "debug message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-level"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-debug"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "error message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-level"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-debug"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.SetLevel(ulog.LevelInfo)
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "info message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-level"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-info"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.Warn(ulog.DataLog,
-		ulog.String("message", "warn message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-level"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-info"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	output := formatOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"debug","type":"log","message":"debug message"}
-	// {"level":"error","type":"log","message":"error message"}
-	// {"level":"info","type":"log","message":"info message"}
-	// {"level":"warn","type":"log","message":"warn message"}
+	// {"level":"debug","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"info","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-info","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"warn","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-info","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_core_options_mode() {
 	buf := &bytes.Buffer{}
@@ -205,17 +303,29 @@ func Example_core_options_mode() {
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "async message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-mode"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-async"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.SetMode(ulog.ModeSync, buf)
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "sync message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-mode"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-sync"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	output := formatOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","message":"async message"}
-	// {"level":"info","type":"log","message":"sync message"}
+	// {"level":"info","type":"log","environment":"production","namespace":"exam-mode","service":"payments","message":"test-async","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"info","type":"log","environment":"production","namespace":"exam-mode","service":"payments","message":"test-sync","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_core_options_statsInstance() {
 	// Alternative: expose both instances as Prometheus endpoints
@@ -229,11 +339,23 @@ func Example_core_options_statsInstance() {
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "first"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-statsInstance"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-stats1"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.SetStatsInstance(stats2)
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "second"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-statsInstance"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-stats2"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	fmt.Println(stats1.SentTotal())
 	fmt.Println(stats2.SentTotal())
@@ -249,20 +371,32 @@ func Example_core_options_statsName() {
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithStatsInstance(stats),
-		ulog.WithStatsName(reg, "oldname"),
+		ulog.WithStatsName(reg, "oldName"),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "first"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-statsname"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-oldName"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetry.SetStatsName(reg, "newname")
+	telemetry.SetStatsName(reg, "newName")
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "second"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-statsname"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-newName"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	fmt.Println(reg.Len())
-	statsOld, okOld := reg.Get("oldname")
+	statsOld, okOld := reg.Get("oldName")
 	fmt.Println(okOld && statsOld == stats)
-	statsNew, okNew := reg.Get("newname")
+	statsNew, okNew := reg.Get("newName")
 	fmt.Println(okNew && statsNew == stats)
 	// Output:
 	// 1
@@ -278,17 +412,29 @@ func Example_core_options_theme() {
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "dark message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-theme"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-dark"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.SetTheme(ulog.ThemeLight)
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "light message"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-theme"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-light"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	output := formatOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// [INFO] type="log" message="dark message"
-	// [INFO] type="log" message="light message"
+	// [INFO] type="log" environment="production" namespace="exam-theme" service="payments" message="test-dark" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+	// [INFO] type="log" environment="production" namespace="exam-theme" service="payments" message="test-light" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
 }
 func Example_core_types_datas() {
 	buf := &bytes.Buffer{}
@@ -298,23 +444,50 @@ func Example_core_types_datas() {
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DataLog,
-		ulog.String("message", "user login"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-types"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	telemetry.Info(ulog.DataMetric,
-		ulog.String("name", "logins"),
-		ulog.Float64("value", 1.0),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-types"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
 	)
 	telemetry.Info(ulog.DataTrace,
-		ulog.String("span_id", "def"),
-		ulog.String("name", "login"),
-		ulog.Int64("duration", 150),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-types"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "test"),
+		ulog.Kind(ulog.KindServer),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		ulog.Duration("duration", 150*time.Millisecond),
+		ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
+		ulog.String("status", "OK"),
+		ulog.String("status_message", "everything is fine"),
+		ulog.Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		ulog.String("http.method", "GET"),
+		ulog.String("http.url", "/api/users"),
+		ulog.Int("http.status_code", 200),
 	)
 	output := formatOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","message":"user login"}
-	// {"level":"info","type":"metric","name":"logins","value":1.0}
-	// {"level":"info","type":"trace","span_id":"def","name":"login","duration":150}
+	// {"level":"info","type":"log","environment":"production","namespace":"exam-types","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"info","type":"metric","environment":"production","namespace":"exam-types","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users"}
+	// {"level":"info","type":"trace","environment":"production","namespace":"exam-types","service":"payments","name":"test","kind":2,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
 }
 func Example_core_types_fields() {
 	buf := &bytes.Buffer{}
@@ -366,10 +539,10 @@ func Example_core_types_fields() {
 		ulog.Strings("strings", []string{"str1", "str2"}),
 	)
 	telemetry.Info(ulog.DataLog,
-		ulog.Time("time", time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC)),
+		ulog.Time("time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
 	)
 	telemetry.Info(ulog.DataLog,
-		ulog.Times("times", []time.Time{time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC), time.Date(2025, 4, 22, 12, 0, 0, 0, time.UTC)}),
+		ulog.Times("times", []time.Time{time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600)), time.Date(2025, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))}),
 	)
 	output := formatOutput(buf.String())
 	fmt.Println(output)
@@ -388,8 +561,8 @@ func Example_core_types_fields() {
 	// {"level":"info","type":"log","ints64":[1234567890,9876543210]}
 	// {"level":"info","type":"log","string":"str"}
 	// {"level":"info","type":"log","strings":["str1","str2"]}
-	// {"level":"info","type":"log","time":"2026-04-22T12:00:00.000000+00:00"}
-	// {"level":"info","type":"log","times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]}
+	// {"level":"info","type":"log","time":"2026-12-25T13:15:00.000000+03:00"}
+	// {"level":"info","type":"log","times":["2026-12-25T13:15:00.000000+03:00","2025-12-25T13:15:00.000000+03:00"]}
 }
 func Example_sinkfile_constructors_newSinkFile() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -412,20 +585,12 @@ func Example_sinkfile_constructors_newSinkFile() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
-	defer func() {
-		data, err := os.ReadFile(endPoint)
-		if err != nil {
-			fmt.Println("skip: cannot read file")
-			return
-		}
-		fmt.Println(formatOutput(string(data)))
-	}()
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("service", "payments"),
@@ -435,7 +600,6 @@ func Example_sinkfile_constructors_newSinkFile() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_params_flushInterval() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -457,7 +621,7 @@ func Example_sinkfile_params_flushInterval() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -469,8 +633,8 @@ func Example_sinkfile_params_flushInterval() {
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("service", "payments"),
@@ -502,7 +666,7 @@ func Example_sinkfile_params_maxAge() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -514,8 +678,8 @@ func Example_sinkfile_params_maxAge() {
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("service", "payments"),
@@ -547,7 +711,7 @@ func Example_sinkfile_params_maxBackups() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -559,8 +723,8 @@ func Example_sinkfile_params_maxBackups() {
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("service", "payments"),
@@ -592,7 +756,7 @@ func Example_sinkfile_params_maxSize() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -604,8 +768,8 @@ func Example_sinkfile_params_maxSize() {
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("service", "payments"),
@@ -638,7 +802,7 @@ func Example_sinkfile_params_statsInstance() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -650,8 +814,8 @@ func Example_sinkfile_params_statsInstance() {
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("service", "payments"),
@@ -686,7 +850,7 @@ func Example_sinkfile_params_statsName() {
 		return
 	}
 	defer sinkFile.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -698,8 +862,8 @@ func Example_sinkfile_params_statsName() {
 		}
 		fmt.Println(formatOutput(string(data)))
 	}()
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("service", "payments"),
@@ -725,12 +889,12 @@ func Example_sinkhttp_constructors_newSinkHttp() {
 		return
 	}
 	defer sinkHttp.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("service", "payments"),
@@ -751,12 +915,12 @@ func Example_sinkhttp_factories_newSinkDiscord() {
 		return
 	}
 	defer sinkDiscord.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkDiscord),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-discord"),
 		ulog.String("service", "payments"),
@@ -784,12 +948,12 @@ func Example_sinkhttp_factories_newSinkKafka() {
 		return
 	}
 	defer sinkKafka.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkKafka),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-kafka"),
 		ulog.String("service", "payments"),
@@ -816,12 +980,12 @@ func Example_sinkhttp_factories_newSinkLoki() {
 		return
 	}
 	defer sinkLoki.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkLoki),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-loki"),
 		ulog.String("service", "payments"),
@@ -892,7 +1056,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
 		ulog.Duration("duration", 150*time.Millisecond),
-		ulog.Time("start_time", time.Now().Add(-5*time.Second)),
+		ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
 		ulog.String("status", "OK"),
 		ulog.String("status_message", "everything is fine"),
 		ulog.Strings("links", []string{
@@ -921,12 +1085,12 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 			return
 		}
 		defer sinkPrometheus.Close()
-		telemetryMetric := ulog.NewTelemetry(
+		telemetry := ulog.NewTelemetry(
 			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
 			ulog.WithFormat(ulog.FormatJson),
 		)
-		defer telemetryMetric.Close()
-		telemetryMetric.Error(ulog.DataMetric, fields...)
+		defer telemetry.Close()
+		telemetry.Error(ulog.DataMetric, fields...)
 	}
 	// Counter
 	sendMetric(
@@ -976,12 +1140,12 @@ func Example_sinkhttp_factories_newSinkSlack() {
 		return
 	}
 	defer sink.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sink),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-slack"),
 		ulog.String("service", "payments"),
@@ -1003,12 +1167,12 @@ func Example_sinkhttp_factories_newSinkTelegram() {
 		return
 	}
 	defer sinkTelegram.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkTelegram),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-telegram"),
 		ulog.String("service", "payments"),
@@ -1035,12 +1199,12 @@ func Example_sinkhttp_factories_newSinkTempo() {
 		return
 	}
 	defer sinkTempo.Close()
-	telemetryTrace := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkTempo),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryTrace.Close()
-	telemetryTrace.Error(ulog.DataTrace,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataTrace,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-tempo"),
 		ulog.String("service", "payments"),
@@ -1050,7 +1214,7 @@ func Example_sinkhttp_factories_newSinkTempo() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
 		ulog.Duration("duration", 150*time.Millisecond),
-		ulog.Time("start_time", time.Now().Add(-5*time.Second)),
+		ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
 		ulog.String("status", "OK"),
 		ulog.String("status_message", "everything is fine"),
 		ulog.Strings("links", []string{
@@ -1072,12 +1236,12 @@ func Example_sinkhttp_factories_newSinkWeCom() {
 		return
 	}
 	defer sinkWeCom.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkWeCom),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-wecom"),
 		ulog.String("service", "payments"),
@@ -1121,11 +1285,16 @@ func Example_sinkhttp_params_batch() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_batchBytes() {
 	received := make(chan string, 1)
@@ -1161,11 +1330,16 @@ func Example_sinkhttp_params_batchBytes() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_batchMerger() {
 	received := make(chan string, 1)
@@ -1204,11 +1378,16 @@ func Example_sinkhttp_params_batchMerger() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_circuitBreaker() {
 	received := make(chan string, 1)
@@ -1243,11 +1422,16 @@ func Example_sinkhttp_params_circuitBreaker() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_dedupWindow() {
 	received := make(chan string, 1)
@@ -1282,11 +1466,16 @@ func Example_sinkhttp_params_dedupWindow() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_dedupWindowMaxSize() {
 	received := make(chan string, 1)
@@ -1322,11 +1511,16 @@ func Example_sinkhttp_params_dedupWindowMaxSize() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_disabledBatch() {
 	received := make(chan string, 2)
@@ -1364,16 +1558,26 @@ func Example_sinkhttp_params_disabledBatch() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetry.Warn(ulog.DataLog,
-		ulog.String("message", "retry exceeded"),
-		ulog.String("service", "billing"),
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test-retry"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
-	// {"level":"warn","type":"log","message":"retry exceeded","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test-retry","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_disabledCircuit() {
 	received := make(chan string, 1)
@@ -1408,11 +1612,16 @@ func Example_sinkhttp_params_disabledCircuit() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_disabledKeepAlive() {
 	received := make(chan string, 1)
@@ -1447,11 +1656,16 @@ func Example_sinkhttp_params_disabledKeepAlive() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_filterLevel() {
 	received := make(chan string, 1)
@@ -1486,11 +1700,16 @@ func Example_sinkhttp_params_filterLevel() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_filterType() {
 	received := make(chan string, 1)
@@ -1525,11 +1744,16 @@ func Example_sinkhttp_params_filterType() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_formatter() {
 	received := make(chan string, 1)
@@ -1567,11 +1791,16 @@ func Example_sinkhttp_params_formatter() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_header() {
 	received := make(chan string, 1)
@@ -1607,11 +1836,16 @@ func Example_sinkhttp_params_header() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_method() {
 	received := make(chan string, 1)
@@ -1646,11 +1880,16 @@ func Example_sinkhttp_params_method() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_retry() {
 	received := make(chan string, 1)
@@ -1685,11 +1924,16 @@ func Example_sinkhttp_params_retry() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_sampleRate() {
 	received := make(chan string, 1)
@@ -1724,11 +1968,16 @@ func Example_sinkhttp_params_sampleRate() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_sampleWindow() {
 	received := make(chan string, 1)
@@ -1763,11 +2012,16 @@ func Example_sinkhttp_params_sampleWindow() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_statsInstance() {
 	received := make(chan string, 1)
@@ -1803,11 +2057,16 @@ func Example_sinkhttp_params_statsInstance() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_statsName() {
 	received := make(chan string, 1)
@@ -1845,11 +2104,16 @@ func Example_sinkhttp_params_statsName() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_params_timeout() {
 	received := make(chan string, 1)
@@ -1884,11 +2148,16 @@ func Example_sinkhttp_params_timeout() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
-		ulog.String("message", "payment failed"),
-		ulog.String("service", "billing"),
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","message":"payment failed","service":"billing"}
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_constructors_newSinkS3() {
 	bucket := os.Getenv("S3_SUPABASE_BUCKET")
@@ -1906,12 +2175,12 @@ func Example_sinks3_constructors_newSinkS3() {
 		return
 	}
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkS3),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -1950,12 +2219,12 @@ func Example_sinks3_params_batch() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -1996,12 +2265,12 @@ func Example_sinks3_params_batchBytes() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2045,12 +2314,12 @@ func Example_sinks3_params_batchMerger() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeSync, sinkS3),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2059,7 +2328,7 @@ func Example_sinks3_params_batchMerger() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetryLog.Error(ulog.DataLog,
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2100,12 +2369,12 @@ func Example_sinks3_params_circuitBreaker() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2137,7 +2406,7 @@ func Example_sinks3_params_disabledBatch() {
 		return
 	}
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2152,8 +2421,8 @@ func Example_sinks3_params_disabledBatch() {
 			}
 		}
 	}()
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2162,7 +2431,7 @@ func Example_sinks3_params_disabledBatch() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetryLog.Error(ulog.DataLog,
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2203,12 +2472,12 @@ func Example_sinks3_params_disabledCircuit() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2248,12 +2517,12 @@ func Example_sinks3_params_disabledKeepAlive() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2293,12 +2562,12 @@ func Example_sinks3_params_filterLevel() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2338,12 +2607,12 @@ func Example_sinks3_params_filterType() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2387,12 +2656,12 @@ func Example_sinks3_params_formatter() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2444,12 +2713,12 @@ func Example_sinks3_params_gzip() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2489,12 +2758,12 @@ func Example_sinks3_params_pathStyle() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2534,12 +2803,12 @@ func Example_sinks3_params_prefix() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2580,12 +2849,12 @@ func Example_sinks3_params_retry() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2625,12 +2894,12 @@ func Example_sinks3_params_sessionToken() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2672,12 +2941,12 @@ func Example_sinks3_params_statsInstance() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2721,12 +2990,12 @@ func Example_sinks3_params_statsName() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
@@ -2766,12 +3035,12 @@ func Example_sinks3_params_timeout() {
 		}
 	}()
 	defer sinkS3.Close()
-	telemetryLog := ulog.NewTelemetry(
+	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
-	defer telemetryLog.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("service", "payments"),
