@@ -570,12 +570,16 @@ func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 	g.telemetry.Info(ulog.DataLog, fields...)
 }
 func (g *generator) emitMetric(i int64, comp *componentSpec) {
+	traceID := fmt.Sprintf("%032x", i)
+	spanID := fmt.Sprintf("%016x", i)
 	name := comp.metricNames[rand.Intn(len(comp.metricNames))]
 	fields := []ulog.Field{
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "demo-app"),
 		ulog.String("service", comp.name),
 		ulog.String("name", name),
+		ulog.String("trace_id", traceID),
+		ulog.String("span_id", spanID),
 		ulog.String("method", comp.methods[rand.Intn(len(comp.methods))]),
 		ulog.String("path", comp.paths[rand.Intn(len(comp.paths))]),
 	}
