@@ -24,6 +24,8 @@ import (
 	"io"
 	"log"
 	"os"
+	"regexp"
+	"strings"
 	"time"
 )
 
@@ -325,6 +327,51 @@ func GetCopyright() string {
 }
 func GetVersion() string {
 	return Version
+}
+func NormalizeOutput(str string) string {
+	lines := strings.Split(str, "\n")
+	var result []string
+	ansiRegex := regexp.MustCompile(`\x1b\[[0-9;]*m`)
+	for _, line := range lines {
+		if line == "" {
+			continue
+		}
+		line = ansiRegex.ReplaceAllString(line, "")
+		if strings.HasPrefix(line, "{") {
+			re := regexp.MustCompile(`"(?:timestamp|caller)":"[^"]*",?`)
+			line = re.ReplaceAllString(line, "")
+			result = append(result, line)
+			continue
+		}
+		bracketStart := strings.Index(line, "[")
+		if bracketStart == -1 {
+			result = append(result, line)
+			continue
+		}
+		bracketEnd := strings.Index(line[bracketStart:], "]")
+		if bracketEnd == -1 {
+			result = append(result, line[bracketStart:])
+			continue
+		}
+		level := line[bracketStart : bracketStart+bracketEnd+1]
+		remaining := line[bracketStart+bracketEnd+1:]
+		goIdx := strings.Index(remaining, ".go:")
+		if goIdx != -1 {
+			afterGo := remaining[goIdx+4:]
+			spaceIdx := strings.Index(afterGo, " ")
+			if spaceIdx != -1 {
+				remaining = afterGo[spaceIdx+1:]
+			} else {
+				remaining = afterGo
+			}
+		} else {
+			remaining = strings.TrimSpace(remaining)
+		}
+		result = append(result, level+" "+remaining)
+	}
+	output := strings.Join(result, "\n")
+	output = strings.ReplaceAll(output, "}{", "}\n{")
+	return output
 }
 func WithIgnoredErrors(patterns ...string) standardTelemetryOptions {
 	return func(standardTelemetry *standardTelemetry) {
