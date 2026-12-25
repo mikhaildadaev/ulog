@@ -216,7 +216,7 @@ import (
 func main() {
     ctx := context.Background()
     ctx = context.WithValue(ctx, "node_id", "123-abc")
-    ctx = context.WithValue(ctx, "trace_id", "abc-123")
+    ctx = context.WithValue(ctx, "trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700")
     appReg := ulog.NewStatsRegistry()
     http.Handle("/appStats", ulog.StatsRegistryHandler(appReg))
     url := "https://collector.example.com/"
@@ -260,60 +260,90 @@ func main() {
         ulog.WithStatsName(appReg, "core"),
     )
     defer telemetryAsync.Close()
-    telemetryAsync.Debug(ulog.DataLog, 
-        ulog.String("message", "debugging request"), 
-        ulog.String("path", "/api/user"),
-    )
-    telemetryAsync.DebugWithContext(ctx, ulog.DataLog, 
-        ulog.String("message", "debugging request"), 
-        ulog.String("path", "/api/user"),
-    )
-    telemetryAsync.Info(ulog.DataLog, 
-        ulog.String("message", "server started"), 
-        ulog.Int("port", 8080),
-    )
-    telemetryAsync.InfoWithContext(ctx, ulog.DataLog, 
-        ulog.String("message", "server started"), 
-        ulog.Int("port", 8080),
-    )
-    telemetryAsync.Warn(ulog.DataLog, 
-        ulog.String("message", "high latency"), 
-        ulog.Duration("latency", 150*time.Millisecond),
-    )
-    telemetryAsync.WarnWithContext(ctx, ulog.DataLog, 
-        ulog.String("message", "high latency"), 
-        ulog.Duration("latency", 150*time.Millisecond),
-    )
-    telemetryAsync.Error(ulog.DataLog, 
-        ulog.String("message", "database error"), 
-        ulog.Error(nil),
-    )
-    telemetryAsync.ErrorWithContext(ctx, ulog.DataLog, 
-        ulog.String("message", "database error"), 
-        ulog.Error(nil),
-    )
-    // Metrics record: goes to stdout and file; the HTTP sink is DataLog-filtered
-    telemetryAsync.Info(ulog.DataMetric, 
-        ulog.String("name", "payments"), 
-        ulog.Float64("value", 99.99),
-    )
+    telemetryAsync.Debug(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "debugging request"),
+		ulog.String("path", "/api/user"),
+	)
+    telemetryAsync.DebugWithContext(ctx, ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "debugging request"),
+		ulog.String("path", "/api/user"),
+	)
+    telemetryAsync.Info(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "server started"),
+		ulog.Int("port", 8080),
+	)
+	telemetryAsync.InfoWithContext(ctx, ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "server started"),
+		ulog.Int("port", 8080),
+	)
+    telemetryAsync.Warn(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "high latency"),
+		ulog.Duration("latency", 150*time.Millisecond),
+	)
+	telemetryAsync.WarnWithContext(ctx, ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "high latency"),
+		ulog.Duration("latency", 150*time.Millisecond),
+	)
+    telemetryAsync.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "database error"),
+		ulog.Error(fmt.Errorf("connection refused")),
+	)
+	telemetryAsync.ErrorWithContext(ctx, ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "database error"),
+		ulog.Error(fmt.Errorf("connection refused")),
+	)
+    telemetryAsync.Info(ulog.DataMetric,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("name", "payments_amount"),
+		ulog.String("type", "gauge"),
+		ulog.Float64("value", 99.99),
+	)
     telemetrySync := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatText),
         ulog.WithMode(ulog.ModeSync, teeSink),
         ulog.WithTheme(ulog.ThemeDark),
     )
     defer telemetrySync.Close()
-    telemetrySync.Info(ulog.DataLog, 
-        ulog.String("message", "server started"), 
-        ulog.Int("port", 8080),
-    )
+    telemetrySync.Info(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "server started"),
+		ulog.Int("port", 8080),
+	)
     telemetry := ulog.NewTelemetry(
         ulog.WithFormat(ulog.FormatJson),
         ulog.WithMode(ulog.ModeSync, os.Stdout),
     )
     defer telemetry.Close()
-    telemetryLog := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
-    telemetryLog.Print("error from standard logger")
+    telemetryLogger := ulog.NewTelemetryLogger(ulog.LevelError, telemetry)
+    telemetryLogger.Print("error from standard logger")
     go func() {
         log.Println("listening on :8080 (appStats)")
         if err := http.ListenAndServe(":8080", nil); err != nil {
