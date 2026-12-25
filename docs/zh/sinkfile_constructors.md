@@ -50,6 +50,7 @@ telemetry.Error(ulog.DataLog,
 
 | Name                                                                              | Description                                                    | Default          | 
 |-----------------------------------------------------------------------------------|----------------------------------------------------------------|------------------|
+| [`WithFileContext(ctx)`](/zh/sinkfile_params#withfilecontext)                     | Use the given context for file write operations                | (not set)        |
 | [`WithFileFlushInterval(interval)`](/zh/sinkfile_params#withfileflushinterval)    | Interval for periodic buffer flush to disk                     | 1s               |
 | [`WithFileMaxAge(dayCount)`](/zh/sinkfile_params#withfilemaxage)                  | Maximum days to keep old log files                             | 30               |
 | [`WithFileMaxBackups(fileCount)`](/zh/sinkfile_params#withfilemaxbackups)         | Maximum number of old log files to keep                        | 10               |
