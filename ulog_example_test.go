@@ -29,7 +29,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -129,7 +128,7 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("http.url", "/api/users"),
 		ulog.Int("http.status_code", 200),
 	)
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","environment":"production","namespace":"exam-telemetry","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
@@ -150,7 +149,7 @@ func Example_core_constructors_newTelemetryLog() {
 	telemetryLogger.Println("this will be logged as ERROR")
 	telemetryLogger.Printf("user %s failed to login", "john")
 	telemetryLogger.Println("another error message")
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// [ERROR] type="log" message="this will be logged as ERROR"
@@ -205,7 +204,7 @@ func Example_core_options_extractor() {
 		ulog.String("http.url", "/api/users"),
 		ulog.Int("http.status_code", 200),
 	)
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"metric","environment":"production","namespace":"exam-extractor","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc"}
@@ -238,7 +237,7 @@ func Example_core_options_format() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","environment":"production","namespace":"exam-format","service":"payments","message":"test-json","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
@@ -288,7 +287,7 @@ func Example_core_options_level() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// {"level":"debug","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
@@ -321,7 +320,7 @@ func Example_core_options_mode() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","environment":"production","namespace":"exam-mode","service":"payments","message":"test-async","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
@@ -430,7 +429,7 @@ func Example_core_options_theme() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// [INFO] type="log" environment="production" namespace="exam-theme" service="payments" message="test-dark" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
@@ -482,7 +481,7 @@ func Example_core_types_datas() {
 		ulog.String("http.url", "/api/users"),
 		ulog.Int("http.status_code", 200),
 	)
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","environment":"production","namespace":"exam-types","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
@@ -544,7 +543,7 @@ func Example_core_types_fields() {
 	telemetry.Info(ulog.DataLog,
 		ulog.Times("times", []time.Time{time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600)), time.Date(2025, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))}),
 	)
-	output := formatOutput(buf.String())
+	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
 	// {"level":"info","type":"log","bool":true}
@@ -631,7 +630,7 @@ func Example_sinkfile_params_flushInterval() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Println(formatOutput(string(data)))
+		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -676,7 +675,7 @@ func Example_sinkfile_params_maxAge() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Println(formatOutput(string(data)))
+		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -721,7 +720,7 @@ func Example_sinkfile_params_maxBackups() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Println(formatOutput(string(data)))
+		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -766,7 +765,7 @@ func Example_sinkfile_params_maxSize() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Println(formatOutput(string(data)))
+		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -812,7 +811,7 @@ func Example_sinkfile_params_statsInstance() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Println(formatOutput(string(data)))
+		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -860,7 +859,7 @@ func Example_sinkfile_params_statsName() {
 			fmt.Println("skip: cannot read file")
 			return
 		}
-		fmt.Println(formatOutput(string(data)))
+		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
@@ -1278,7 +1277,7 @@ func Example_sinkhttp_params_batch() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1323,7 +1322,7 @@ func Example_sinkhttp_params_batchBytes() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1371,7 +1370,7 @@ func Example_sinkhttp_params_batchMerger() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1415,7 +1414,7 @@ func Example_sinkhttp_params_circuitBreaker() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1459,7 +1458,7 @@ func Example_sinkhttp_params_dedupWindow() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1504,7 +1503,7 @@ func Example_sinkhttp_params_dedupWindowMaxSize() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1549,7 +1548,7 @@ func Example_sinkhttp_params_disabledBatch() {
 		for i := 0; i < 2; i++ {
 			select {
 			case body := <-received:
-				fmt.Println(formatOutput(body))
+				fmt.Println(ulog.NormalizeOutput(body))
 			case <-time.After(2 * time.Second):
 				fmt.Println("skip: no request received")
 				return
@@ -1605,7 +1604,7 @@ func Example_sinkhttp_params_disabledCircuit() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1649,7 +1648,7 @@ func Example_sinkhttp_params_disabledKeepAlive() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1693,7 +1692,7 @@ func Example_sinkhttp_params_filterLevel() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1737,7 +1736,7 @@ func Example_sinkhttp_params_filterType() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1784,7 +1783,7 @@ func Example_sinkhttp_params_formatter() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1829,7 +1828,7 @@ func Example_sinkhttp_params_header() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1873,7 +1872,7 @@ func Example_sinkhttp_params_method() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1917,7 +1916,7 @@ func Example_sinkhttp_params_retry() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -1961,7 +1960,7 @@ func Example_sinkhttp_params_sampleRate() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2005,7 +2004,7 @@ func Example_sinkhttp_params_sampleWindow() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2050,7 +2049,7 @@ func Example_sinkhttp_params_statsInstance() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2097,7 +2096,7 @@ func Example_sinkhttp_params_statsName() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2141,7 +2140,7 @@ func Example_sinkhttp_params_timeout() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2213,7 +2212,7 @@ func Example_sinks3_params_batch() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2259,7 +2258,7 @@ func Example_sinks3_params_batchBytes() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2308,7 +2307,7 @@ func Example_sinks3_params_batchMerger() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2363,7 +2362,7 @@ func Example_sinks3_params_circuitBreaker() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2414,7 +2413,7 @@ func Example_sinks3_params_disabledBatch() {
 		for i := 0; i < 2; i++ {
 			select {
 			case body := <-received:
-				fmt.Println(formatOutput(body))
+				fmt.Println(ulog.NormalizeOutput(body))
 			case <-time.After(2 * time.Second):
 				fmt.Println("skip: no request received")
 				return
@@ -2466,7 +2465,7 @@ func Example_sinks3_params_disabledCircuit() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2511,7 +2510,7 @@ func Example_sinks3_params_disabledKeepAlive() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2556,7 +2555,7 @@ func Example_sinks3_params_filterLevel() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2601,7 +2600,7 @@ func Example_sinks3_params_filterType() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2650,7 +2649,7 @@ func Example_sinks3_params_formatter() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2707,7 +2706,7 @@ func Example_sinks3_params_gzip() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2752,7 +2751,7 @@ func Example_sinks3_params_pathStyle() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2797,7 +2796,7 @@ func Example_sinks3_params_prefix() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2843,7 +2842,7 @@ func Example_sinks3_params_retry() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2888,7 +2887,7 @@ func Example_sinks3_params_sessionToken() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2935,7 +2934,7 @@ func Example_sinks3_params_statsInstance() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -2984,7 +2983,7 @@ func Example_sinks3_params_statsName() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -3029,7 +3028,7 @@ func Example_sinks3_params_timeout() {
 	defer func() {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 		}
@@ -3051,51 +3050,4 @@ func Example_sinks3_params_timeout() {
 	)
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-}
-
-// Private functions
-func formatOutput(str string) string {
-	lines := strings.Split(str, "\n")
-	var result []string
-	ansiRegex := regexp.MustCompile(`\x1b\[[0-9;]*m`)
-	for _, line := range lines {
-		if line == "" {
-			continue
-		}
-		line = ansiRegex.ReplaceAllString(line, "")
-		if strings.HasPrefix(line, "{") {
-			re := regexp.MustCompile(`"(?:timestamp|caller)":"[^"]*",?`)
-			line = re.ReplaceAllString(line, "")
-			result = append(result, line)
-			continue
-		}
-		bracketStart := strings.Index(line, "[")
-		if bracketStart == -1 {
-			result = append(result, line)
-			continue
-		}
-		bracketEnd := strings.Index(line[bracketStart:], "]")
-		if bracketEnd == -1 {
-			result = append(result, line[bracketStart:])
-			continue
-		}
-		level := line[bracketStart : bracketStart+bracketEnd+1]
-		remaining := line[bracketStart+bracketEnd+1:]
-		goIdx := strings.Index(remaining, ".go:")
-		if goIdx != -1 {
-			afterGo := remaining[goIdx+4:]
-			spaceIdx := strings.Index(afterGo, " ")
-			if spaceIdx != -1 {
-				remaining = afterGo[spaceIdx+1:]
-			} else {
-				remaining = afterGo
-			}
-		} else {
-			remaining = strings.TrimSpace(remaining)
-		}
-		result = append(result, level+" "+remaining)
-	}
-	output := strings.Join(result, "\n")
-	output = strings.ReplaceAll(output, "}{", "}\n{")
-	return output
 }
