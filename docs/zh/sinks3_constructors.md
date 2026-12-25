@@ -48,6 +48,7 @@ telemetry.Error(ulog.DataLog,
 | [`WithS3BatchBytes(maxBytes)`](/zh/sinks3_params#withs3batchbytes)                     | Maximum batch payload size in bytes                                                     | `4MB`            |
 | [`WithS3BatchMerger(fn)`](/zh/sinks3_params#withs3batchmerger)                         | Custom merger for combining formatted messages into one batch                           | (newline‑sep)    |
 | [`WithS3CircuitBreaker(maxFailures, timeout)`](/zh/sinks3_params#withs3circuitbreaker) | Open circuit after `maxFailures` errors, wait `timeout` before recovery                 | `5, 30s`         |
+| [`WithS3Context(ctx)`](/zh/sinks3_params#withs3context)                                | Use the given context for S3 upload requests                                            | (not set)        |
 | [`WithS3DisabledBatch()`](/zh/sinks3_params#withs3disabledbatch)                       | Disable message batching (send immediately)                                             | `false`          |
 | [`WithS3DisabledCircuit()`](/zh/sinks3_params#withs3disabledcircuit)                   | Disable Circuit Breaker                                                                 | `false`          |
 | [`WithS3DisabledKeepAlive()`](/zh/sinks3_params#withs3disabledkeepalive)               | Disable HTTP Keep-Alive connections                                                     | `false`          |
@@ -55,6 +56,7 @@ telemetry.Error(ulog.DataLog,
 | [`WithS3FilterType(type)`](/zh/sinks3_params#withs3filtertype)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                               | `DataLog`        |
 | [`WithS3Formatter(fn)`](/zh/sinks3_params#withs3formatter)                             | Custom formatter function `func(attributes, fields) ([]byte, error)`                    | (JSON format)    |
 | [`WithS3Gzip(bool)`](/zh/sinks3_params#withs3gzip)                                     | Compress objects with gzip before upload                                                | `true`           |
+| [`WithS3Header(key, value)`](/zh/sinks3_params#withs3header)                           | Add custom HTTP header to S3 upload requests                                            |                  |
 | [`WithS3PathStyle(bool)`](/zh/sinks3_params#withs3pathstyle)                           | Use path-style addressing (endpoint/bucket) instead of virtual-hosted (bucket.endpoint) | `true`           |
 | [`WithS3Prefix(prefix)`](/zh/sinks3_params#withs3prefix)                               | Prefix for object keys (slashes trimmed)                                                | (empty)          |
 | [`WithS3Retry(maxRetries, backoff)`](/zh/sinks3_params#withs3retry)                    | Retry failed requests up to `maxRetries` times with exponential `backoff`               | `3, 200ms`       |
