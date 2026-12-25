@@ -46,6 +46,7 @@ telemetry.Error(ulog.DataLog,
 | [`WithHttpBatchBytes(maxBytes)`](/ru/sinkhttp_params#withhttpbatchbytes)                     | Maximum batch payload size in bytes                                                    | `1MB`            |
 | [`WithHttpBatchMerger(fn)`](/ru/sinkhttp_params#withhttpbatchmerger)                         | Custom merger for combining formatted messages into one batch                          | (newline‑sep)    |
 | [`WithHttpCircuitBreaker(maxFailures, timeout)`](/ru/sinkhttp_params#withhttpcircuitbreaker) | Open circuit after `maxFailures` errors, wait `timeout` before recovery                | `10, 10s`        |
+| [`WithHttpContext(ctx)`](/ru/sinkhttp_params#withhttpcontext)                                | Use the given context for HTTP upload requests                                         | (not set).       |
 | [`WithHttpDedupWindow(window)`](/ru/sinkhttp_params#withhttpdedupwindow)                     | Ignore duplicate messages within `window` time                                         | `0`              |
 | [`WithHttpDedupWindowMaxSize(size)`](/ru/sinkhttp_params#withhttpdedupwindowmaxsize)         | Maximum number of entries kept in the deduplication cache                              | `100000`         |
 | [`WithHttpDisabledBatch()`](/ru/sinkhttp_params#withhttpdisabledbatch)                       | Disable message batching (send immediately)                                            | `false`          |
@@ -54,6 +55,7 @@ telemetry.Error(ulog.DataLog,
 | [`WithHttpFilterLevel(level)`](/ru/sinkhttp_params#withhttpfilterlevel)                      | Filter by minimum level: `LevelDebug`,`LevelError`,`LevelFatal`,`LevelInfo`,`LevelWarn`| `LevelInfo`      |
 | [`WithHttpFilterType(type)`](/ru/sinkhttp_params#withhttpfiltertype)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                              | `DataLog`        |
 | [`WithHttpFormatter(fn)`](/ru/sinkhttp_params#withhttpformatter)                             | Custom formatter function `func(attributes, fields) ([]byte, error)`                   | (JSON format)    |
+| [`WithHttpGzip(bool)`](/ru/sinkhttp_params#withhttpgzip)                                     | Compress request bodies with gzip (`Content-Encoding: gzip`)                           | `true`           |
 | [`WithHttpHeader(key, value)`](/ru/sinkhttp_params#withhttpheader)                           | Add custom HTTP header                                                                 |                  |
 | [`WithHttpMethod(method)`](/ru/sinkhttp_params#withhttpmethod)                               | HTTP method: `POST`, `PUT`, etc.                                                       | `POST`           |
 | [`WithHttpRetry(maxRetries, backoff)`](/ru/sinkhttp_params#withhttpretry)                    | Retry failed requests up to `maxRetries` times with exponential `backoff`              | `3, 1s`          |
