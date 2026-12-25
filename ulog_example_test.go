@@ -328,11 +328,11 @@ func Example_core_options_mode() {
 	// {"level":"info","type":"log","environment":"production","namespace":"exam-mode","service":"payments","message":"test-sync","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_core_options_statsInstance() {
+	stats1 := ulog.NewStats()
+	stats2 := ulog.NewStats()
 	// Alternative: expose both instances as Prometheus endpoints
 	// http.Handle("/stats1", ulog.StatsHandler(stats1))
 	// http.Handle("/stats2", ulog.StatsHandler(stats2))
-	stats1 := ulog.NewStats()
-	stats2 := ulog.NewStats()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithStatsInstance(stats1),
