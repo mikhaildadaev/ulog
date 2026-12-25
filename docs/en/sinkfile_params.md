@@ -8,6 +8,56 @@ outline: deep
 This page covers all configuration options for `SinkFile`: maximum file age, backup count, and file size before rotation. Each option is shown with a working code example and expected behavior.
 :::
 
+## WithFileContext
+Use the given context for file write operations. When set, every write honors its cancellation and deadline. If not set, `context.Background()` is used.
+```go
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, errFile := ulog.NewSinkFile(path,
+    ulog.WithFileFlushInterval(2*time.Second),
+)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
+	return
+}
+defer sinkFile.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(ulog.NormalizeOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+```
+
 ## WithFileFlushInterval
 Sets the interval for periodic buffer flush to disk.
 ```go

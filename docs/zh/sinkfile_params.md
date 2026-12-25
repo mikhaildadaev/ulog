@@ -8,6 +8,56 @@ outline: deep
 本页涵盖了 `SinkFile` 的所有配置选项：最大文件保留天数、备份文件数量和文件大小限制。每个选项都附有可运行的代码示例。
 :::
 
+## WithFileContext
+为文件写入操作使用给定的上下文。设置后，每次写入都会遵循其取消和超时限制。未设置时，使用 `context.Background()`。
+```go
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, errFile := ulog.NewSinkFile(path,
+    ulog.WithFileFlushInterval(2*time.Second),
+)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
+	return
+}
+defer sinkFile.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Print(ulog.NormalizeOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+```
+
 ## WithFileFlushInterval
 设置缓冲区定期刷写到磁盘的时间间隔。
 ```go
