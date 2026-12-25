@@ -43,13 +43,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpBatchBytes
@@ -88,13 +93,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpBatchMerger
@@ -136,13 +146,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpCircuitBreaker
@@ -180,13 +195,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpContext
@@ -275,13 +295,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpDedupWindowMaxSize
@@ -320,19 +345,24 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpDisabledBatch
 Отключение пакетной отправки (отправлять немедленно).
 ```go
-received := make(chan string, 1)
+received := make(chan string, 2)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -364,13 +394,28 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test-retry"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test-retry","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpDisabledCircuit
@@ -408,13 +453,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpDisabledKeepAlive
@@ -452,13 +502,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpFilterLevel
@@ -496,13 +551,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpFilterType
@@ -540,13 +600,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpFormatter
@@ -563,7 +628,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
+    ulog.WithHttpFormatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
         // Custom formatting logic
         return json.Marshal(fields)
     }),
@@ -587,13 +652,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpGzip
@@ -694,13 +764,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpMethod
@@ -738,13 +813,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpRetry
@@ -782,13 +862,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpSampleRate
@@ -826,13 +911,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpSampleWindow
@@ -870,13 +960,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpStatsInstance
@@ -915,13 +1010,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpStatsName
@@ -962,13 +1062,18 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpTimeout
@@ -1006,11 +1111,16 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
-	ulog.String("message", "payment failed"),
-	ulog.String("service", "billing"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","message":"payment failed","service":"billing"}
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
