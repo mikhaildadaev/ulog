@@ -223,6 +223,58 @@ telemetry.Error(ulog.DataLog,
 {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
+## WithS3Context
+Использует переданный контекст для запросов загрузки в S3. Когда задан, каждая загрузка учитывает его отмену и дедлайн. Если не задан, используется `context.Background()`.
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+	ulog.WithS3Context(ctx),
+	ulog.WithS3Gzip(false),
+)
+if errS3 != nil {
+	fmt.Println("skip:", errS3)
+	return
+}
+defer sinkS3.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+```
+
 ## WithS3DisabledBatch
 Отключение пакетной отправки (отправлять немедленно).
 ```go
@@ -586,6 +638,57 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+```
+
+## WithS3Header
+Добавление пользовательского HTTP-заголовка.
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+	ulog.WithS3Gzip(false),
+	ulog.WithS3Header("Authorization", "Bearer token"),
+	ulog.WithS3Header("X-Custom", "value"),
+)
+if errS3 != nil {
+	fmt.Println("skip:", errS3)
+	return
+}
+defer sinkS3.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
 	ulog.String("environment", "production"),

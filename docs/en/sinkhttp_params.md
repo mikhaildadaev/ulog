@@ -189,6 +189,57 @@ telemetry.Error(ulog.DataLog,
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
 ```
 
+## WithHttpContext
+Use the given context for HTTP upload requests. When set, every upload honors its cancellation and deadline. If not set, `context.Background()` is used.
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
+	ulog.WithHttpContext(ctx),
+)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
+	return
+}
+defer sinkHttp.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+```
+
 ## WithHttpDedupWindow
 Ignore duplicate messages within `window` time.
 ```go
@@ -543,6 +594,68 @@ telemetry.Error(ulog.DataLog,
 **Result:**
 ```json
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
+```
+
+## WithHttpGzip
+Compress request bodies with gzip before upload. When enabled, the request is sent with `Content-Encoding: gzip`. Applies to both batched and single-record uploads.
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	if r.Header.Get("Content-Encoding") == "gzip" {
+		zr, zerr := gzip.NewReader(bytes.NewReader(body))
+		if zerr != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		decoded, derr := io.ReadAll(zr)
+		if derr != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		body = decoded
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
+	ulog.WithHttpGzip(true),
+)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
+	return
+}
+defer sinkHttp.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpHeader

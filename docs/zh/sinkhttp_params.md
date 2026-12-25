@@ -22,7 +22,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpBatch(100, 5*time.Second),
+	ulog.WithHttpBatch(100, 5*time.Second),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
@@ -113,7 +113,7 @@ defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpBatch(100, 5*time.Second),
     ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
-        // 用户自定义合并逻辑
+        // Custom merge logic
         return bytes.Join(batch, []byte("\n")), nil
     }),
 )
@@ -187,6 +187,57 @@ telemetry.Error(ulog.DataLog,
 **Result:**
 ```json
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
+```
+
+## WithHttpContext
+为 HTTP 上传请求使用给定的上下文。设置后，每次上传都会遵循其取消和超时限制。未设置时，使用 `context.Background()`。
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
+	ulog.WithHttpContext(ctx),
+)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
+	return
+}
+defer sinkHttp.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpDedupWindow
@@ -513,7 +564,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
     ulog.WithHttpFormatter(func(attributes writeAttributes, fields []Field) ([]byte, error) {
-        // 自定义格式化逻辑
+        // Custom formatting logic
         return json.Marshal(fields)
     }),
 )
@@ -543,6 +594,68 @@ telemetry.Error(ulog.DataLog,
 **Result:**
 ```json
 {"level":"error","type":"log","message":"payment failed","service":"billing"}
+```
+
+## WithHttpGzip
+在上传前使用 gzip 压缩请求体。启用后，请求将以 `Content-Encoding: gzip` 头部发送。适用于批量上传和单条记录上传。
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	if r.Header.Get("Content-Encoding") == "gzip" {
+		zr, zerr := gzip.NewReader(bytes.NewReader(body))
+		if zerr != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		decoded, derr := io.ReadAll(zr)
+		if derr != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		body = decoded
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
+	ulog.WithHttpGzip(true),
+)
+if errHttp != nil {
+	fmt.Println("skip:", errHttp)
+	return
+}
+defer sinkHttp.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ## WithHttpHeader
