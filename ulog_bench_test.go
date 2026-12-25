@@ -295,11 +295,11 @@ func Benchmark_TelemetryLog_Error_Multi(b *testing.B) {
 				WithMode(format.mode, format.writer, format.bufferSize),
 			)
 			defer telemetry.Close()
-			telemetryLog := NewTelemetryLog(LevelError, telemetry)
+			telemetryLogger := NewTelemetryLogger(LevelError, telemetry)
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetryLog.Print("test error text")
+					telemetryLogger.Print("test error text")
 				}
 			})
 		})
@@ -321,10 +321,10 @@ func Benchmark_TelemetryLog_Error_Single(b *testing.B) {
 				WithMode(format.mode, format.writer, format.bufferSize),
 			)
 			defer telemetry.Close()
-			telemetryLog := NewTelemetryLog(LevelError, telemetry)
+			telemetryLogger := NewTelemetryLogger(LevelError, telemetry)
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetryLog.Print("test error text")
+				telemetryLogger.Print("test error text")
 			}
 		})
 	}
