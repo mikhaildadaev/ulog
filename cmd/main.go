@@ -536,7 +536,7 @@ func (g *generator) emit() {
 	case r < g.traceRate:
 		g.emitTrace(i, comp, traceID, spanID)
 	case r < g.traceRate+g.metricRate:
-		g.emitMetric(i, comp)
+		g.emitMetric(i, comp, traceID, spanID)
 	default:
 		g.emitLog(comp, traceID, spanID)
 	}
@@ -569,9 +569,7 @@ func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 	)
 	g.telemetry.Info(ulog.DataLog, fields...)
 }
-func (g *generator) emitMetric(i int64, comp *componentSpec) {
-	traceID := fmt.Sprintf("%032x", i)
-	spanID := fmt.Sprintf("%016x", i)
+func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID string) {
 	name := comp.metricNames[rand.Intn(len(comp.metricNames))]
 	fields := []ulog.Field{
 		ulog.String("environment", "production"),
