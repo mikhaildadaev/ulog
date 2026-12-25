@@ -15,46 +15,88 @@ outline: deep
 ### Log
 人类可读的日志消息
 ```go
-telemetry := ulog.NewTelemetry()
-defer telemetry.Close()
-telemetry.Info(ulog.DataLog, 
-    ulog.String("message", "user login"),
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
 )
+defer telemetry.Close()
+telemetry.Info(ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-types"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","message":"user login"}
+{"level":"info","type":"log","environment":"production","namespace":"exam-types","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
 ### Metric
 机器指标
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataMetric,
-    ulog.String("name", "logins"),
-    ulog.Float64("value", 1.0),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-types"),
+	ulog.String("service", "payments"),
+	ulog.String("name", "http_requests_total"),
+	ulog.String("type", "counter"),
+	ulog.Float64("value", 42.0),
+	ulog.String("method", "GET"),
+	ulog.String("path", "/api/users"),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"metric","name":"logins","value":1.0}
+{"level":"info","type":"metric","environment":"production","namespace":"exam-types","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users"}
 ```
 
 ### Trace
 分布式追踪
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataTrace,
-    ulog.String("span_id", "def"),
-    ulog.String("name", "login"),
-    ulog.Int64("duration", 150),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-types"),
+	ulog.String("service", "payments"),
+	ulog.String("name", "test"),
+	ulog.Kind(ulog.KindServer),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+	ulog.Duration("duration", 150*time.Millisecond),
+	ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
+	ulog.String("status", "OK"),
+	ulog.String("status_message", "everything is fine"),
+	ulog.Strings("links", []string{
+		"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+	}),
+	ulog.String("http.method", "GET"),
+	ulog.String("http.url", "/api/users"),
+	ulog.Int("http.status_code", 200),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"trace","span_id":"def","name":"login","duration":150}
+{"level":"info","type":"trace","environment":"production","namespace":"exam-types","service":"payments","name":"test","kind":2,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
 ```
 
 ## Field
@@ -63,11 +105,16 @@ telemetry.Info(ulog.DataTrace,
 ### Bool
 Boolean 字段
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Bool("bool", true),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -77,11 +124,16 @@ telemetry.Info(ulog.DataLog,
 ### Bools
 Boolean 切片
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Bools("bools", []bool{true, false}),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -91,11 +143,16 @@ telemetry.Info(ulog.DataLog,
 ### Duration
 Duration 字段
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Duration("duration", 5*time.Second),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -105,11 +162,16 @@ telemetry.Info(ulog.DataLog,
 ### Durations
 Duration 切片
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Durations("durations", []time.Duration{5*time.Second, 10*time.Second}),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -119,11 +181,16 @@ telemetry.Info(ulog.DataLog,
 ### Error
 Error 字段
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Error(fmt.Errorf("err")),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -133,11 +200,16 @@ telemetry.Info(ulog.DataLog,
 ### Errors
 Errors 切片
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Errors([]error{fmt.Errorf("err1"), fmt.Errorf("err2")}),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -147,11 +219,16 @@ telemetry.Info(ulog.DataLog,
 ### Float64
 Float64 字段
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Float64("float64", 3.14159),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -161,11 +238,16 @@ telemetry.Info(ulog.DataLog,
 ### Floats64
 Float64 切片
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Floats64("floats64", []float64{1.5, 2.5}),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -175,11 +257,16 @@ telemetry.Info(ulog.DataLog,
 ### Int
 Int 字段
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Int("int", 42),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -189,11 +276,16 @@ telemetry.Info(ulog.DataLog,
 ### Ints
 Int 切片
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Ints("ints", []int{10, 20}),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -203,11 +295,16 @@ telemetry.Info(ulog.DataLog,
 ### Int64
 Int64 字段
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Int64("int64", 1234567890),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -217,11 +314,16 @@ telemetry.Info(ulog.DataLog,
 ### Ints64
 Int64 切片
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Ints64("ints64", []int64{1234567890, 9876543210}),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -231,11 +333,16 @@ telemetry.Info(ulog.DataLog,
 ### String
 String 字段
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.String("string", "str"),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -245,11 +352,16 @@ telemetry.Info(ulog.DataLog,
 ### Strings
 String 切片
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Strings("strings", []string{"str1", "str2"}),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -259,11 +371,16 @@ telemetry.Info(ulog.DataLog,
 ### Time
 Time 字段
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Time("time", time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC)),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -273,11 +390,16 @@ telemetry.Info(ulog.DataLog,
 ### Times
 Time 切片
 ```go
-telemetry := ulog.NewTelemetry()
+buf := &bytes.Buffer{}
+telemetry := ulog.NewTelemetry(
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, buf),
+)
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
     ulog.Times("times", []time.Time{time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC),time.Date(2025, 4, 22, 12, 0, 0, 0, time.UTC)}),
 )
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json

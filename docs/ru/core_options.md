@@ -58,7 +58,7 @@ telemetry.InfoWithContext(ctx, ulog.DataTrace,
 	ulog.String("http.url", "/api/users"),
 	ulog.Int("http.status_code", 200),
 )
-output := formatOutput(buf.String())
+output := ulog.NormalizeOutput(buf.String())
 fmt.Println(output)
 ```
 **Result:**
@@ -97,7 +97,7 @@ telemetry.Info(ulog.DataLog,
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-output := formatOutput(buf.String())
+output := ulog.NormalizeOutput(buf.String())
 fmt.Println(output)
 ```
 **Result:**
@@ -154,7 +154,7 @@ telemetry.Warn(ulog.DataLog,
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-output := formatOutput(buf.String())
+output := ulog.NormalizeOutput(buf.String())
 fmt.Println(output)
 ```
 **Result:**
@@ -192,7 +192,7 @@ telemetry.Info(ulog.DataLog,
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-output := formatOutput(buf.String())
+output := ulog.NormalizeOutput(buf.String())
 fmt.Println(output)
 ```
 **Result:**
@@ -316,7 +316,7 @@ telemetry.Info(ulog.DataLog,
 	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-output := formatOutput(buf.String())
+output := ulog.NormalizeOutput(buf.String())
 fmt.Println(output)
 ```
 **Result:**

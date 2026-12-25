@@ -40,7 +40,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(formatOutput(string(data)))
+	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetryLog.Close()
 telemetryLog.Error(ulog.DataLog,
@@ -90,7 +90,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(formatOutput(string(data)))
+	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetryLog.Close()
 telemetryLog.Error(ulog.DataLog,
@@ -140,7 +140,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(formatOutput(string(data)))
+	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetryLog.Close()
 telemetryLog.Error(ulog.DataLog,
@@ -190,7 +190,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(formatOutput(string(data)))
+	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetryLog.Close()
 telemetryLog.Error(ulog.DataLog,
@@ -241,7 +241,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(formatOutput(string(data)))
+	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetryLog.Close()
 telemetryLog.Error(ulog.DataLog,
@@ -294,7 +294,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(formatOutput(string(data)))
+	fmt.Print(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetryLog.Close()
 telemetryLog.Error(ulog.DataLog,

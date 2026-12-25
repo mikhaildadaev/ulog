@@ -32,7 +32,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -83,7 +83,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -137,7 +137,7 @@ defer server.Close()
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -197,7 +197,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -253,7 +253,7 @@ defer func() {
 	for i := 0; i < 2; i++ {
 		select {
 		case body := <-received:
-			fmt.Println(formatOutput(body))
+			fmt.Println(ulog.NormalizeOutput(body))
 		case <-time.After(2 * time.Second):
 			fmt.Println("skip: no request received")
 			return
@@ -310,7 +310,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -360,7 +360,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -410,7 +410,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -460,7 +460,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -514,7 +514,7 @@ defer server.Close()
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -576,7 +576,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -626,7 +626,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -676,7 +676,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -726,7 +726,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -776,7 +776,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -828,7 +828,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -882,7 +882,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -932,7 +932,7 @@ if errS3 != nil {
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Println(formatOutput(body))
+		fmt.Println(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}

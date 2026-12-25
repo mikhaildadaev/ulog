@@ -36,7 +36,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -81,7 +81,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -129,7 +129,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -173,7 +173,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -217,7 +217,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -262,7 +262,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -306,7 +306,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -350,7 +350,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -394,7 +394,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -438,7 +438,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -482,7 +482,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -529,7 +529,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -574,7 +574,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -618,7 +618,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -662,7 +662,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -706,7 +706,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -750,7 +750,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -795,7 +795,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -842,7 +842,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}
@@ -886,7 +886,7 @@ telemetry := ulog.NewTelemetry(
 defer func() {
 	select {
 	case body := <-received:
-		fmt.Print(formatOutput(body))
+		fmt.Print(ulog.NormalizeOutput(body))
 	case <-time.After(2 * time.Second):
 		fmt.Println("skip: no request received")
 	}

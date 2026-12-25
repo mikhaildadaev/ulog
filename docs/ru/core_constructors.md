@@ -103,8 +103,7 @@ telemetry.Info(ulog.DataTrace,
 	ulog.String("http.url", "/api/users"),
 	ulog.Int("http.status_code", 200),
 )
-output := formatOutput(buf.String())
-fmt.Println(output)
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
@@ -146,8 +145,7 @@ telemetryLogger := ulog.NewTelemetryLogger(ulog.LevelError, telemetry)
 telemetryLogger.Println("this will be logged as ERROR")
 telemetryLogger.Printf("user %s failed to login", "john")
 telemetryLogger.Println("another error message")
-output := formatOutput(buf.String())
-fmt.Println(output)
+fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```text
