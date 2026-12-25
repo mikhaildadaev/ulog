@@ -47,10 +47,6 @@ telemetryLog.Error(ulog.DataLog,
 	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
-**Result:**
-```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-```
 
 | Name                                                                              | Description                                                    | Default          | 
 |-----------------------------------------------------------------------------------|----------------------------------------------------------------|------------------|
