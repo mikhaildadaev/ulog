@@ -20,6 +20,7 @@ package ulog
 
 import (
 	"bytes"
+	"compress/gzip"
 	"errors"
 	"fmt"
 	"io"
@@ -200,6 +201,17 @@ type rateLimitError struct {
 func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error) {
 	buf := &bytes.Buffer{}
 	formatJson(buf, attributes, fields)
+	return buf.Bytes(), nil
+}
+func gzipCompress(data []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write(data); err != nil {
+		return nil, fmt.Errorf("ulog: gzip compress failed: %w", err)
+	}
+	if err := zw.Close(); err != nil {
+		return nil, fmt.Errorf("ulog: gzip close failed: %w", err)
+	}
 	return buf.Bytes(), nil
 }
 

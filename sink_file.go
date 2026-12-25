@@ -22,6 +22,7 @@ import (
 	"bufio"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -38,6 +39,7 @@ import (
 type SinkFile struct {
 	bufWriter     *bufio.Writer
 	closing       atomic.Bool
+	ctx           context.Context
 	currentSize   int64
 	file          *os.File
 	filename      string
@@ -74,6 +76,7 @@ func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 	sinkFile := &SinkFile{
 		bufWriter:     bufio.NewWriterSize(file, 64*1024),
 		currentSize:   info.Size(),
+		ctx:           context.Background(),
 		file:          file,
 		filename:      filename,
 		flushInterval: 1 * time.Second,
@@ -84,6 +87,9 @@ func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 	}
 	for _, param := range params {
 		param(sinkFile)
+	}
+	if sinkFile.ctx == nil {
+		sinkFile.ctx = context.Background()
 	}
 	if sinkFile.statsRegistry != nil && sinkFile.statsName != "" {
 		sinkFile.statsRegistry.Register(sinkFile.statsName, sinkFile.stats)
@@ -101,6 +107,13 @@ func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 }
 
 // Public functions
+func WithFileContext(ctx context.Context) fileParams {
+	return func(sinkFile *SinkFile) {
+		if ctx != nil {
+			sinkFile.ctx = ctx
+		}
+	}
+}
 func WithFileFlushInterval(interval time.Duration) fileParams {
 	return func(sinkFile *SinkFile) {
 		sinkFile.flushInterval = interval
@@ -196,6 +209,9 @@ func (sinkFile *SinkFile) Write(p []byte) (int, error) {
 	return sinkFile.writeData(p)
 }
 func (sinkFile *SinkFile) WriteWithAttributes(attributes WriteAttributes, fields []Field) (int, error) {
+	if sinkFile.closing.Load() {
+		return 0, errSinkFileClosed
+	}
 	bufData := dataPool.Get().(*bytes.Buffer)
 	bufData.Reset()
 	defer dataPool.Put(bufData)
@@ -211,6 +227,9 @@ func (sinkFile *SinkFile) WriteWithAttributes(attributes WriteAttributes, fields
 }
 
 // Private variables
+var (
+	_ SinkWriter = (*SinkFile)(nil)
+)
 var (
 	errSinkFileClosed = errors.New("ulog: SinkFile is closed")
 )
@@ -344,8 +363,15 @@ func (sinkFile *SinkFile) flushLoop() {
 	for {
 		select {
 		case <-ticker.C:
-			sinkFile.Flush()
+			if err := sinkFile.Flush(); err != nil {
+				fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile periodic flush failed, %v \n", err)
+			}
 		case <-sinkFile.flushDone:
+			return
+		case <-sinkFile.ctx.Done():
+			if err := sinkFile.Flush(); err != nil {
+				fmt.Fprintf(DefaultWriterErr, "ulog: SinkFile flush on context cancel failed, %v \n", err)
+			}
 			return
 		}
 	}
@@ -362,11 +388,8 @@ func (sinkFile *SinkFile) getBackupPattern() string {
 	base := filepath.Base(sinkFile.filename)
 	dir := filepath.Dir(sinkFile.filename)
 	ext := filepath.Ext(sinkFile.filename)
-	if ext == "" {
-		return filepath.Join(dir, base+"-*.log*")
-	}
 	nameWithoutExt := base[:len(base)-len(ext)]
-	return filepath.Join(dir, nameWithoutExt+"-*.log*")
+	return filepath.Join(dir, nameWithoutExt+"-*"+ext+"*")
 }
 func (sinkFile *SinkFile) rotate() error {
 	if !sinkFile.rotating.CompareAndSwap(false, true) {

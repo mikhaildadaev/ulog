@@ -20,6 +20,7 @@ package ulog
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"hash/fnv"
@@ -56,6 +57,7 @@ type SinkHttp struct {
 	circuitTimeout               atomic.Int64
 	client                       *http.Client
 	closed                       bool
+	ctx                          context.Context
 	dedupCache                   sync.Map
 	dedupCacheCount              atomic.Int64
 	dedupCacheMaxSize            int64
@@ -66,6 +68,7 @@ type SinkHttp struct {
 	filterLevel                  TypeLevel
 	filterType                   TypeData
 	formatter                    func(attributes WriteAttributes, fields []Field) ([]byte, error)
+	gzipEnabled                  bool
 	headers                      map[string]string
 	method                       string
 	mutex                        sync.Mutex
@@ -99,6 +102,7 @@ func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 				TLSHandshakeTimeout: 5 * time.Second,
 			},
 		},
+		ctx:               context.Background(),
 		dedupCacheMaxSize: 100000,
 		dedupStopChan:     make(chan struct{}),
 		endPoint:          endPoint,
@@ -106,7 +110,7 @@ func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 		filterType:        defaultType,
 		formatter:         defaultFormatter,
 		headers:           make(map[string]string),
-		method:            "POST",
+		method:            http.MethodPost,
 		retryBackoff:      time.Second,
 		retryMax:          3,
 		stats:             DefaultStats(),
@@ -123,6 +127,9 @@ func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 	sinkHttp.sampleRate.Store(1)
 	for _, param := range params {
 		param(sinkHttp)
+	}
+	if sinkHttp.ctx == nil {
+		sinkHttp.ctx = context.Background()
 	}
 	if sinkHttp.statsRegistry != nil && sinkHttp.statsName != "" {
 		sinkHttp.statsRegistry.Register(sinkHttp.statsName, sinkHttp.stats)
@@ -212,6 +219,13 @@ func WithHttpCircuitBreaker(failuresMax int, timeout time.Duration) httpParams {
 		sinkHttp.stats.setCircuitState(circuitStateClosed)
 	}
 }
+func WithHttpContext(ctx context.Context) httpParams {
+	return func(sinkHttp *SinkHttp) {
+		if ctx != nil {
+			sinkHttp.ctx = ctx
+		}
+	}
+}
 func WithHttpDedupWindow(window time.Duration) httpParams {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.dedupWindow = window
@@ -277,8 +291,17 @@ func WithHttpFormatter(formatter func(attributes WriteAttributes, fields []Field
 		}
 	}
 }
+func WithHttpGzip(v bool) httpParams {
+	return func(sinkHttp *SinkHttp) {
+		sinkHttp.gzipEnabled = v
+	}
+}
 func WithHttpHeader(key, value string) httpParams {
 	return func(sinkHttp *SinkHttp) {
+		switch strings.ToLower(key) {
+		case "content-encoding", "content-length":
+			return
+		}
 		sinkHttp.headers[key] = value
 	}
 }
@@ -346,7 +369,9 @@ func WithHttpTimeout(timeout time.Duration) httpParams {
 func (sinkHttp *SinkHttp) Close() error {
 	var err error
 	sinkHttp.once.Do(func() {
-		if flushErr := sinkHttp.flush(); flushErr != nil {
+		flushCtx, cancel := context.WithTimeout(context.Background(), maxWaitHttp)
+		defer cancel()
+		if flushErr := sinkHttp.flush(flushCtx); flushErr != nil {
 			err = flushErr
 			fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp Close flush failed, %v \n", flushErr)
 		}
@@ -388,7 +413,7 @@ func (sinkHttp *SinkHttp) Close() error {
 	return err
 }
 func (sinkHttp *SinkHttp) Write(p []byte) (n int, err error) {
-	return sinkHttp.writeBody(p)
+	return sinkHttp.writeBody(sinkHttp.ctx, p)
 }
 func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkHttp.filterLevel {
@@ -414,7 +439,7 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields
 	if err != nil {
 		return 0, fmt.Errorf("ulog: SinkHttp formatter error: %w", err)
 	}
-	return sinkHttp.writeBody(body)
+	return sinkHttp.writeBody(sinkHttp.ctx, body)
 }
 
 // Private constants
@@ -430,9 +455,14 @@ const (
 
 // Private variables
 var (
+	_ SinkWriter = (*SinkHttp)(nil)
+)
+var (
 	errSinkHttpCircuitBreakerOpen = errors.New("ulog: SinkHttp circuit breaker is open")
 	errSinkHttpClosed             = errors.New("ulog: SinkHttp is closed")
+	errSinkHttpNotFound           = errors.New("ulog: SinkHttp not found")
 	errSinkHttpPermanent          = errors.New("ulog: SinkHttp permanent error")
+	errSinkHttpUnauthorized       = errors.New("ulog: SinkHttp unauthorized")
 )
 var fieldExtractor = map[TypeField]func(Field) any{
 	FieldString:   func(field Field) any { return field.valueString },
@@ -707,7 +737,7 @@ func (sinkHttp *SinkHttp) evictDedupSize() {
 		}
 	}
 }
-func (sinkHttp *SinkHttp) flush() error {
+func (sinkHttp *SinkHttp) flush(ctx context.Context) error {
 	sinkHttp.batchMutex.Lock()
 	if len(sinkHttp.batchBuffer) == 0 {
 		sinkHttp.batchMutex.Unlock()
@@ -727,8 +757,9 @@ func (sinkHttp *SinkHttp) flush() error {
 		}
 		return err
 	}
-	if _, err = sinkHttp.sendWithRetry(body); err != nil {
-		if transient && !errors.Is(err, errSinkHttpClosed) && !errors.Is(err, errSinkHttpPermanent) {
+	sentBytes, err := sinkHttp.sendWithRetry(ctx, body)
+	if err != nil {
+		if transient && !errors.Is(err, errSinkHttpUnauthorized) && !errors.Is(err, errSinkHttpNotFound) && !errors.Is(err, errSinkHttpClosed) && !errors.Is(err, errSinkHttpPermanent) {
 			sinkHttp.restoreBatch(batch)
 		}
 		return err
@@ -737,13 +768,13 @@ func (sinkHttp *SinkHttp) flush() error {
 	atomicMaxInt64(&sinkHttp.stats.batchSizeMax, int64(len(batch)))
 	atomicMinInt64(&sinkHttp.stats.batchSizeMin, int64(len(batch)))
 	sinkHttp.stats.incSentN(int64(len(batch)))
-	sinkHttp.stats.addSentBytes(int64(len(body)))
+	sinkHttp.stats.addSentBytes(int64(sentBytes))
 	sinkHttp.stats.incBatchFlushes()
 	return nil
 }
 func (sinkHttp *SinkHttp) flushLogged() {
-	err := sinkHttp.flush()
-	if err == nil || errors.Is(err, errSinkHttpCircuitBreakerOpen) || sinkHttp.isClosed() {
+	err := sinkHttp.flush(sinkHttp.ctx)
+	if err == nil || errors.Is(err, errSinkHttpCircuitBreakerOpen) || sinkHttp.isClosed() || sinkHttp.ctx.Err() != nil {
 		return
 	}
 	fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp flush failed, %v \n", err)
@@ -899,13 +930,19 @@ func (sinkHttp *SinkHttp) restoreBatch(batch [][]byte) {
 	sinkHttp.batchBytesCurrent += total
 	sinkHttp.stats.setBatchBufferSize(int64(len(sinkHttp.batchBuffer)))
 }
-func (sinkHttp *SinkHttp) send(body []byte) error {
-	req, err := http.NewRequest(sinkHttp.method, sinkHttp.endPoint, bytes.NewReader(body))
+func (sinkHttp *SinkHttp) send(ctx context.Context, body []byte) error {
+	req, err := http.NewRequestWithContext(ctx, sinkHttp.method, sinkHttp.endPoint, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
 	for k, v := range sinkHttp.headers {
 		req.Header.Set(k, v)
+	}
+	if req.Header.Get("Content-Type") == "" {
+		req.Header.Set("Content-Type", "application/octet-stream")
+	}
+	if sinkHttp.gzipEnabled {
+		req.Header.Set("Content-Encoding", "gzip")
 	}
 	resp, err := sinkHttp.client.Do(req)
 	if err != nil {
@@ -915,7 +952,10 @@ func (sinkHttp *SinkHttp) send(body []byte) error {
 		io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
 	}()
-	if resp.StatusCode == http.StatusTooManyRequests {
+	switch {
+	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+		return nil
+	case resp.StatusCode == http.StatusTooManyRequests:
 		var retryAfter time.Duration
 		if retryAfterHeader := resp.Header.Get("Retry-After"); retryAfterHeader != "" {
 			if seconds, err := strconv.Atoi(retryAfterHeader); err == nil {
@@ -924,26 +964,37 @@ func (sinkHttp *SinkHttp) send(body []byte) error {
 				retryAfter = time.Until(t)
 			}
 		}
-		if retryAfter == 0 {
+		if retryAfter <= 0 {
 			retryAfter = 5 * time.Second
 		}
 		return &rateLimitError{retryAfter: retryAfter}
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
-			body, _ := io.ReadAll(resp.Body)
-			return fmt.Errorf("%w: %s %s: %s", errSinkHttpPermanent, sinkHttp.endPoint, resp.Status, strings.TrimSpace(string(body)))
-		}
+	case resp.StatusCode == http.StatusUnauthorized:
+		return errSinkHttpUnauthorized
+	case resp.StatusCode == http.StatusNotFound:
+		return errSinkHttpNotFound
+	case resp.StatusCode >= 400 && resp.StatusCode < 500:
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("%w: %s %s: %s", errSinkHttpPermanent, sinkHttp.endPoint, resp.Status, strings.TrimSpace(string(body)))
+	default:
 		return fmt.Errorf("ulog: SinkHttp HTTP error: %s", resp.Status)
 	}
-	return nil
 }
-func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
+func (sinkHttp *SinkHttp) sendWithRetry(ctx context.Context, body []byte) (n int, err error) {
 	if sinkHttp.isClosed() {
 		return 0, errSinkHttpClosed
 	}
+	if sinkHttp.gzipEnabled {
+		compressed, err := gzipCompress(body)
+		if err != nil {
+			return 0, err
+		}
+		body = compressed
+	}
 	var lastErr error
 	for i := 0; i <= sinkHttp.retryMax; i++ {
+		if err := ctx.Err(); err != nil {
+			return 0, fmt.Errorf("ulog: SinkHttp send cancelled: %w", errSinkHttpClosed)
+		}
 		if sinkHttp.isClosed() {
 			return 0, errSinkHttpClosed
 		}
@@ -958,13 +1009,13 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 					sendErr = fmt.Errorf("ulog: SinkHttp panic in send: %v", r)
 				}
 			}()
-			sendErr = sinkHttp.send(body)
+			sendErr = sinkHttp.send(ctx, body)
 		}()
 		if errors.Is(sendErr, errSinkHttpClosed) {
 			return 0, sendErr
 		}
-		permanent := errors.Is(sendErr, errSinkHttpPermanent)
-		sinkHttp.circuitRecord(!permanent && sendErr == nil)
+		permanent := errors.Is(sendErr, errSinkHttpPermanent) || errors.Is(sendErr, errSinkHttpUnauthorized) || errors.Is(sendErr, errSinkHttpNotFound)
+		sinkHttp.circuitRecord(sendErr == nil || permanent)
 		if sendErr == nil {
 			return len(body), nil
 		}
@@ -982,19 +1033,20 @@ func (sinkHttp *SinkHttp) sendWithRetry(body []byte) (n int, err error) {
 		}
 		sinkHttp.stats.incRetried()
 		var sleepDuration time.Duration
-		if rateErr, ok := sendErr.(*rateLimitError); ok {
+		if rateErr != nil {
 			sleepDuration = rateErr.retryAfter
 		} else {
-			shift := i
-			if shift > 30 {
-				shift = 30
-			}
+			shift := min(i, 30)
 			sleepDuration = sinkHttp.retryBackoff * time.Duration(1<<shift)
 		}
 		if sleepDuration > maxBackoffSleep {
 			sleepDuration = maxBackoffSleep
 		}
-		time.Sleep(sleepDuration)
+		select {
+		case <-ctx.Done():
+			return 0, fmt.Errorf("ulog: SinkHttp send cancelled: %w", errSinkHttpClosed)
+		case <-time.After(sleepDuration):
+		}
 	}
 	return 0, fmt.Errorf("ulog: SinkHttp send failed after %d attempts (%d retries): %w", sinkHttp.retryMax+1, sinkHttp.retryMax, lastErr)
 }
@@ -1022,12 +1074,12 @@ func (sinkHttp *SinkHttp) tryStartProbe() bool {
 	}
 	return false
 }
-func (sinkHttp *SinkHttp) writeBody(body []byte) (int, error) {
+func (sinkHttp *SinkHttp) writeBody(ctx context.Context, body []byte) (int, error) {
 	if sinkHttp.batchSize.Load() == 0 {
-		n, err := sinkHttp.sendWithRetry(body)
+		n, err := sinkHttp.sendWithRetry(ctx, body)
 		if err == nil {
 			sinkHttp.stats.incSentN(1)
-			sinkHttp.stats.addSentBytes(int64(len(body)))
+			sinkHttp.stats.addSentBytes(int64(n))
 		}
 		return n, err
 	}
