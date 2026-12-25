@@ -11,57 +11,111 @@ outline: deep
 ## NewTelemetry
 Создание экземпляра телеметрии со всеми параметрами конфигурации
 ```go
+buf := &bytes.Buffer{}
 ctx := context.Background()
 ctx = context.WithValue(ctx, "node_id", "123-abc")
-ctx = context.WithValue(ctx, "trace_id", "abc-123")
+ctx = context.WithValue(ctx, "trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700")
 telemetry := ulog.NewTelemetry(
-    ulog.WithExtractor("node_id", "trace_id"),
-    ulog.WithFormat(ulog.FormatJson),
-    ulog.WithLevel(ulog.LevelDebug),
-    ulog.WithMode(ulog.ModeAsync, ulog.DefaultWriterOut, 1000),
-    ulog.WithTheme(ulog.ThemeLight),
+	ulog.WithExtractor("node_id", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithLevel(ulog.LevelDebug),
+	ulog.WithMode(ulog.ModeAsync, buf, 1000),
+	ulog.WithTheme(ulog.ThemeDark),
 )
 defer telemetry.Close()
-telemetry.InfoWithContext(ctx, ulog.DataLog, 
-    ulog.String("message", "text"),
+telemetry.InfoWithContext(ctx, ulog.DataLog,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-telemetry"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.InfoWithContext(ctx, ulog.DataMetric, 
-    ulog.String("name", "payments"),
-    ulog.Float64("value", 99.99),
+telemetry.InfoWithContext(ctx, ulog.DataMetric,
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-telemetry"),
+	ulog.String("service", "payments"),
+	ulog.String("name", "http_requests_total"),
+	ulog.String("type", "counter"),
+	ulog.Float64("value", 42.0),
+	ulog.String("method", "GET"),
+	ulog.String("path", "/api/users"),
 )
 telemetry.InfoWithContext(ctx, ulog.DataTrace,
-    ulog.String("name", "payment_processing"),
-    ulog.Int64("duration", 150),
-    ulog.String("span_id", "span-456"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-telemetry"),
+	ulog.String("service", "payments"),
+	ulog.String("name", "test"),
+	ulog.Kind(ulog.KindServer),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+	ulog.Duration("duration", 150*time.Millisecond),
+	ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
+	ulog.String("status", "OK"),
+	ulog.String("status_message", "everything is fine"),
+	ulog.Strings("links", []string{
+		"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+	}),
+	ulog.String("http.method", "GET"),
+	ulog.String("http.url", "/api/users"),
+	ulog.Int("http.status_code", 200),
 )
 telemetry.SetExtractor()
 telemetry.SetFormat(ulog.FormatText)
 telemetry.SetLevel(ulog.LevelDebug)
-telemetry.SetMode(ulog.ModeSync, ulog.DefaultWriterOut)
-telemetry.SetTheme(ulog.ThemeDark),
+telemetry.SetMode(ulog.ModeSync, buf)
 telemetry.Info(ulog.DataLog,
-	ulog.String("message", "text"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-telemetry"),
+	ulog.String("service", "payments"),
+	ulog.String("message", "test"),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 telemetry.Info(ulog.DataMetric,
-	ulog.String("name", "payments"),
-	ulog.Float64("value", 99.99),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-telemetry"),
+	ulog.String("service", "payments"),
+	ulog.String("name", "http_requests_total"),
+	ulog.String("type", "counter"),
+	ulog.Float64("value", 42.0),
+	ulog.String("method", "GET"),
+	ulog.String("path", "/api/users"),
 )
 telemetry.Info(ulog.DataTrace,
-	ulog.String("name", "payment_processing"),
-	ulog.Int64("duration", 150),
-	ulog.String("span_id", "span-456"),
+	ulog.String("environment", "production"),
+	ulog.String("namespace", "exam-telemetry"),
+	ulog.String("service", "payments"),
+	ulog.String("name", "test"),
+	ulog.Kind(ulog.KindServer),
+	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+	ulog.Duration("duration", 150*time.Millisecond),
+	ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
+	ulog.String("status", "OK"),
+	ulog.String("status_message", "everything is fine"),
+	ulog.Strings("links", []string{
+		"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+	}),
+	ulog.String("http.method", "GET"),
+	ulog.String("http.url", "/api/users"),
+	ulog.Int("http.status_code", 200),
 )
+output := formatOutput(buf.String())
+fmt.Println(output)
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","message":"text","node_id":"123-abc","trace_id":"abc-123"}
-{"level":"info","type":"metric","name":"payments","value":99.99,"node_id":"123-abc","trace_id":"abc-123"}
-{"level":"info","type":"trace","name":"payment_processing","duration":150,"span_id":"span-456","node_id":"123-abc","trace_id":"abc-123"}
+{"level":"info","type":"log","environment":"production","namespace":"exam-telemetry","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"metric","environment":"production","namespace":"exam-telemetry","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"trace","environment":"production","namespace":"exam-telemetry","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 ```text
-[INFO] type="log" message="text"
-[INFO] type="metric" name="payments" value=99.99
-[INFO] type="trace" name="payment_processing" duration=150 span_id="span-456"
+[INFO] type="log" environment="production" namespace="exam-telemetry" service="payments" message="test" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+[INFO] type="metric" environment="production" namespace="exam-telemetry" service="payments" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
+[INFO] type="trace" environment="production" namespace="exam-telemetry" service="payments" name="test" kind=2 trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
 ```
 
 | Name                                                                         | Description                                                                     | Values                                                             | Default          |
@@ -82,15 +136,18 @@ telemetry.Info(ulog.DataTrace,
 ## NewTelemetryLog
 Адаптер для стандартного `log.Logger`
 ```go
+buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-    ulog.WithFormat(ulog.FormatText),
-    ulog.WithMode(ulog.ModeSync, ulog.DefaultWriterOut),
+	ulog.WithMode(ulog.ModeSync, buf),
+	ulog.WithFormat(ulog.FormatText),
 )
 defer telemetry.Close()
-stdLogger := ulog.NewTelemetryLog(ulog.LevelError, telemetry)
-stdLogger.Print("this will be logged as ERROR")
-stdLogger.Printf("user %s failed to login", "john")
-stdLogger.Println("another error message")
+telemetryLogger := ulog.NewTelemetryLogger(ulog.LevelError, telemetry)
+telemetryLogger.Println("this will be logged as ERROR")
+telemetryLogger.Printf("user %s failed to login", "john")
+telemetryLogger.Println("another error message")
+output := formatOutput(buf.String())
+fmt.Println(output)
 ```
 **Result:**
 ```text
