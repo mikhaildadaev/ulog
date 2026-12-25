@@ -3458,6 +3458,98 @@ func Test_sinkhttp_params_sampling(t *testing.T) {
 			expected, count)
 	}
 }
+func Test_sinkhttp_stress_cardinalityAttributes(t *testing.T) {
+	var (
+		mutex        sync.Mutex
+		requestCount int
+		bodies       []string
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mutex.Lock()
+		requestCount++
+		bodies = append(bodies, string(b))
+		mutex.Unlock()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := NewSinkPrometheus(server.URL,
+		WithHttpDisabledBatch(),
+		WithHttpDisabledCircuit(),
+	)
+	if errHttp != nil {
+		t.Fatal(errHttp)
+	}
+	defer sinkHttp.Close()
+	attributes := WriteAttributes{
+		typeData:  DataMetric,
+		typeLevel: LevelInfo,
+	}
+	banned := []string{"trace_id", "span_id", "parent_span_id", "user_id"}
+	present := []string{"environment", "service"}
+	const (
+		goroutines   = 100
+		perGoroutine = 100
+	)
+	var wg sync.WaitGroup
+	wg.Add(goroutines)
+	var writeErrors atomic.Int64
+	for i := 0; i < goroutines; i++ {
+		go func(id int) {
+			defer wg.Done()
+			for j := 0; j < perGoroutine; j++ {
+				n := id*perGoroutine + j
+				fields := []Field{
+					String("name", "http_requests_total"),
+					String("type", "counter"),
+					Float64("value", 42.0),
+					String("environment", "production"),
+					String("service", "payments"),
+					String("trace_id", fmt.Sprintf("%032x", n)),
+					String("span_id", fmt.Sprintf("%016x", n)),
+					String("parent_span_id", fmt.Sprintf("%016x", n+1)),
+					String("user_id", fmt.Sprintf("user-%d", id)),
+				}
+				if _, err := sinkHttp.WriteWithAttributes(attributes, fields); err != nil {
+					writeErrors.Add(1)
+				}
+			}
+		}(i)
+	}
+	wg.Wait()
+	if n := writeErrors.Load(); n != 0 {
+		t.Errorf("unexpected write errors: %d", n)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		mutex.Lock()
+		count := requestCount
+		mutex.Unlock()
+		if count >= goroutines*perGoroutine {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mutex.Lock()
+	finalCount := requestCount
+	snapshot := bodies
+	mutex.Unlock()
+	if finalCount != goroutines*perGoroutine {
+		t.Errorf("expected %d requests, got %d", goroutines*perGoroutine, finalCount)
+	}
+	for _, body := range snapshot {
+		for _, key := range banned {
+			if strings.Contains(body, key) {
+				t.Errorf("high-cardinality key %q leaked into encoded payload", key)
+			}
+		}
+		for _, key := range present {
+			if !strings.Contains(body, key) {
+				t.Errorf("low-cardinality key %q missing from encoded payload (over-skipped?)", key)
+			}
+		}
+	}
+}
 func Test_sinkhttp_stress_concurrentWrite(t *testing.T) {
 	var (
 		mutex        sync.Mutex
