@@ -600,6 +600,53 @@ func Example_sinkfile_constructors_newSinkFile() {
 	)
 	// Output:
 }
+func Example_sinkfile_params_context() {
+	endPoint := os.Getenv("PATH_ENDPOINT")
+	if endPoint == "" {
+		endPoint = "tmp/exam.log"
+		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+			return
+		}
+	}
+	if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+		fmt.Println("skip:", err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	sinkFile, errFile := ulog.NewSinkFile(endPoint,
+		ulog.WithFileContext(ctx),
+	)
+	if errFile != nil {
+		fmt.Println("skip:", errFile)
+		return
+	}
+	defer sinkFile.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+	)
+	defer func() {
+		data, err := os.ReadFile(endPoint)
+		if err != nil {
+			fmt.Println("skip: cannot read file")
+			return
+		}
+		fmt.Println(ulog.NormalizeOutput(string(data)))
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-file"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+}
 func Example_sinkfile_params_flushInterval() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
@@ -1432,6 +1479,52 @@ func Example_sinkhttp_params_circuitBreaker() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
+func Example_sinkhttp_params_context() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpContext(ctx),
+	)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
+		return
+	}
+	defer sinkHttp.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+}
 func Example_sinkhttp_params_dedupWindow() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1770,6 +1863,63 @@ func Example_sinkhttp_params_formatter() {
 			// Custom formatting logic
 			return json.Marshal(fields)
 		}),
+	)
+	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
+		return
+	}
+	defer sinkHttp.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-http"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+}
+func Example_sinkhttp_params_gzip() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		if r.Header.Get("Content-Encoding") == "gzip" {
+			zr, zerr := gzip.NewReader(bytes.NewReader(body))
+			if zerr != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			decoded, derr := io.ReadAll(zr)
+			if derr != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			body = decoded
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
+		ulog.WithHttpGzip(true),
 	)
 	if errHttp != nil {
 		fmt.Println("skip:", errHttp)
@@ -2385,6 +2535,53 @@ func Example_sinks3_params_circuitBreaker() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
+func Example_sinks3_params_context() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3Context(ctx),
+		ulog.WithS3Gzip(false),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	defer sinkS3.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-s3"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+}
 func Example_sinks3_params_disabledBatch() {
 	received := make(chan string, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2716,6 +2913,52 @@ func Example_sinks3_params_gzip() {
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "exam-s3"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "test"),
+		ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
+		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	// Output:
+	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+}
+func Example_sinks3_params_header() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3Gzip(false),
+		ulog.WithS3Header("Authorization", "Bearer token"),
+		ulog.WithS3Header("X-Custom", "value"),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	defer sinkS3.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
