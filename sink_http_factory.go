@@ -194,9 +194,9 @@ type SinkOTLP struct {
 }
 
 // Public constructors
-func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...httpParams) (*SinkDiscord, error) {
+func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, options ...httpOptions) (*SinkDiscord, error) {
 	baseURL := strings.TrimRight(webhookURL, "/")
-	return NewSinkHttp(baseURL, append([]httpParams{
+	return NewSinkHttp(baseURL, append([]httpOptions{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFilterType(DataLog),
@@ -215,11 +215,11 @@ func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, params ...
 		}),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
-	}, params...)...)
+	}, options...)...)
 }
-func NewSinkKafka(endPoint, topic string, params ...httpParams) (*SinkKafka, error) {
+func NewSinkKafka(endPoint, topic string, options ...httpOptions) (*SinkKafka, error) {
 	baseURL := strings.TrimRight(endPoint, "/")
-	return NewSinkHttp(baseURL+"/topics/"+topic, append([]httpParams{
+	return NewSinkHttp(baseURL+"/topics/"+topic, append([]httpOptions{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchBytes(800 * 1024),
 		WithHttpBatchMerger(mergeKafkaBatch),
@@ -241,11 +241,11 @@ func NewSinkKafka(endPoint, topic string, params ...httpParams) (*SinkKafka, err
 		WithHttpHeader("Content-Type", "application/vnd.kafka.json.v2+json"),
 		WithHttpHeader("Accept", "application/vnd.kafka.v2+json"),
 		WithHttpMethod("POST"),
-	}, params...)...)
+	}, options...)...)
 }
-func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
+func NewSinkLoki(endPoint string, options ...httpOptions) (*SinkLoki, error) {
 	baseURL := strings.TrimRight(endPoint, "/") + "/logs"
-	return NewSinkHttp(baseURL, append([]httpParams{
+	return NewSinkHttp(baseURL, append([]httpOptions{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeProtobuf),
 		WithHttpFilterLevel(LevelInfo),
@@ -260,13 +260,13 @@ func NewSinkLoki(endPoint string, params ...httpParams) (*SinkLoki, error) {
 		}),
 		WithHttpHeader("Content-Type", "application/x-protobuf"),
 		WithHttpTimeout(30 * time.Second),
-	}, params...)...)
+	}, options...)...)
 }
-func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
+func NewSinkOTLP(endPoint string, options ...httpOptions) (*SinkOTLP, error) {
 	baseURL := strings.TrimRight(endPoint, "/")
-	personalChannel := func(suffix string) []httpParams {
-		local := append([]httpParams{}, WithHttpStatsInstance(NewStats()))
-		local = append(local, params...)
+	personalChannel := func(suffix string) []httpOptions {
+		local := append([]httpOptions{}, WithHttpStatsInstance(NewStats()))
+		local = append(local, options...)
 		return append(local, withHttpStatsSuffix(suffix))
 	}
 	sinkLoki, errLoki := NewSinkLoki(baseURL, personalChannel("-logs")...)
@@ -290,9 +290,9 @@ func NewSinkOTLP(endPoint string, params ...httpParams) (*SinkOTLP, error) {
 		Traces:  sinkTempo,
 	}, nil
 }
-func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, error) {
+func NewSinkPrometheus(endPoint string, options ...httpOptions) (*SinkPrometheus, error) {
 	baseURL := strings.TrimRight(endPoint, "/") + "/metrics"
-	return NewSinkHttp(baseURL, append([]httpParams{
+	return NewSinkHttp(baseURL, append([]httpOptions{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeProtobuf),
 		WithHttpFilterType(DataMetric),
@@ -306,11 +306,11 @@ func NewSinkPrometheus(endPoint string, params ...httpParams) (*SinkPrometheus, 
 		}),
 		WithHttpHeader("Content-Type", "application/x-protobuf"),
 		WithHttpTimeout(30 * time.Second),
-	}, params...)...)
+	}, options...)...)
 }
-func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, params ...httpParams) (*SinkSlack, error) {
+func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, options ...httpOptions) (*SinkSlack, error) {
 	baseURL := strings.TrimRight(webhookURL, "/")
-	return NewSinkHttp(baseURL, append([]httpParams{
+	return NewSinkHttp(baseURL, append([]httpOptions{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFilterType(DataLog),
@@ -330,11 +330,11 @@ func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, para
 		}),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
-	}, params...)...)
+	}, options...)...)
 }
-func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) (*SinkTelegram, error) {
+func NewSinkTelegram(webhookURL, chatID string, options ...httpOptions) (*SinkTelegram, error) {
 	baseURL := strings.TrimRight(webhookURL, "/")
-	return NewSinkHttp(baseURL, append([]httpParams{
+	return NewSinkHttp(baseURL, append([]httpOptions{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFilterType(DataLog),
@@ -352,11 +352,11 @@ func NewSinkTelegram(webhookURL, chatID string, params ...httpParams) (*SinkTele
 		}),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
-	}, params...)...)
+	}, options...)...)
 }
-func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
+func NewSinkTempo(endPoint string, options ...httpOptions) (*SinkTempo, error) {
 	baseURL := strings.TrimRight(endPoint, "/") + "/traces"
-	return NewSinkHttp(baseURL, append([]httpParams{
+	return NewSinkHttp(baseURL, append([]httpOptions{
 		WithHttpBatch(100, 5*time.Second),
 		WithHttpBatchMerger(mergeProtobuf),
 		WithHttpFilterType(DataTrace),
@@ -370,11 +370,11 @@ func NewSinkTempo(endPoint string, params ...httpParams) (*SinkTempo, error) {
 		}),
 		WithHttpHeader("Content-Type", "application/x-protobuf"),
 		WithHttpTimeout(30 * time.Second),
-	}, params...)...)
+	}, options...)...)
 }
-func NewSinkWeCom(webhookURL string, params ...httpParams) (*SinkWeCom, error) {
+func NewSinkWeCom(webhookURL string, options ...httpOptions) (*SinkWeCom, error) {
 	baseURL := strings.TrimRight(webhookURL, "/")
-	return NewSinkHttp(baseURL, append([]httpParams{
+	return NewSinkHttp(baseURL, append([]httpOptions{
 		WithHttpDisabledBatch(),
 		WithHttpFilterLevel(LevelError),
 		WithHttpFilterType(DataLog),
@@ -391,7 +391,7 @@ func NewSinkWeCom(webhookURL string, params ...httpParams) (*SinkWeCom, error) {
 		}),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
-	}, params...)...)
+	}, options...)...)
 }
 
 // Public functions
