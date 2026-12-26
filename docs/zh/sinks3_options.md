@@ -2,7 +2,7 @@
 outline: deep
 ---
 
-# API / SinkS3 / 参数
+# API / SinkS3 / 选项
 
 ::: info **关于**
 本页涵盖了 `SinkS3` 的所有配置选项：批处理、断路器、去重、重试、采样等。

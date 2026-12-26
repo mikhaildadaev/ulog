@@ -47,12 +47,12 @@ telemetry.Error(ulog.DataLog,
 )
 ```
 
-| Name                                                                              | Description                                                    | Default          | 
+| Name                                                                               | Description                                                    | Default          | 
 |-----------------------------------------------------------------------------------|----------------------------------------------------------------|------------------|
-| [`WithFileContext(ctx)`](/ru/sinkfile_params#withfilecontext)                     | Use the given context for file write operations                | (not set)        |
-| [`WithFileFlushInterval(interval)`](/ru/sinkfile_params#withfileflushinterval)    | Interval for periodic buffer flush to disk                     | 1s               |
-| [`WithFileMaxAge(dayCount)`](/ru/sinkfile_params#withfilemaxage)                  | Maximum days to keep old log files                             | 30               |
-| [`WithFileMaxBackups(fileCount)`](/ru/sinkfile_params#withfilemaxbackups)         | Maximum number of old log files to keep                        | 10               |
-| [`WithFileMaxSize(fileSize)`](/ru/sinkfile_params#withfilemaxsize)                | Maximum file size (MB) before rotation                         | 100              |
-| [`WithFileStatsInstance(stats)`](/ru/sinkfile_params#withfilestatsinstance)       | Attaches custom stats to the file sink                         | (global)         |
-| [`WithFileStatsName(statsRegistry, name)`](/ru/sinkfile_params#withfilestatsname) | Register the file sink under a named entry in a stats registry | (not registered) |
+| [`WithFileContext(ctx)`](/ru/sinkfile_options#withfilecontext)                     | Use the given context for file write operations                | (not set)        |
+| [`WithFileFlushInterval(interval)`](/ru/sinkfile_options#withfileflushinterval)    | Interval for periodic buffer flush to disk                     | 1s               |
+| [`WithFileMaxAge(dayCount)`](/ru/sinkfile_options#withfilemaxage)                  | Maximum days to keep old log files                             | 30               |
+| [`WithFileMaxBackups(fileCount)`](/ru/sinkfile_options#withfilemaxbackups)         | Maximum number of old log files to keep                        | 10               |
+| [`WithFileMaxSize(fileSize)`](/ru/sinkfile_options#withfilemaxsize)                | Maximum file size (MB) before rotation                         | 100              |
+| [`WithFileStatsInstance(stats)`](/ru/sinkfile_options#withfilestatsinstance)       | Attaches custom stats to the file sink                         | (global)         |
+| [`WithFileStatsName(statsRegistry, name)`](/ru/sinkfile_options#withfilestatsname) | Register the file sink under a named entry in a stats registry | (not registered) |

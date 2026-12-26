@@ -2,14 +2,14 @@
 outline: deep
 ---
 
-# API / SinkFile / Параметры
+# API / SinkFile / Options
 
-::: info **Информация**
-На этой странице описаны все параметры конфигурации **SinkFile**: максимальный возраст файлов, количество резервных копий и размер файла перед ротацией. Каждый параметр показан с рабочим примером кода.
+::: info **Info**
+This page covers all configuration options for `SinkFile`: maximum file age, backup count, and file size before rotation. Each option is shown with a working code example and expected behavior.
 :::
 
 ## WithFileContext
-Использует переданный контекст для операций записи в файл. Когда задан, каждая запись учитывает его отмену и дедлайн. Если не задан, используется `context.Background()`.
+Use the given context for file write operations. When set, every write honors its cancellation and deadline. If not set, `context.Background()` is used.
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
@@ -59,7 +59,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithFileFlushInterval
-Задаёт интервал периодического сброса буфера на диск.
+Sets the interval for periodic buffer flush to disk.
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
@@ -109,7 +109,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithFileMaxAge
-Устанавливает максимальное количество дней хранения старых лог-файлов. Файлы старше этого срока будут автоматически удалены при ротации.
+Sets the maximum number of days to keep old log files. Files older than this will be automatically deleted during rotation.
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
@@ -159,7 +159,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithFileMaxBackups
-Устанавливает максимальное количество старых лог-файлов. При превышении этого лимита самые старые файлы удаляются при ротации.
+Sets the maximum number of old log files to keep. When this limit is exceeded, the oldest backup files are deleted during rotation.
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
@@ -209,7 +209,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithFileMaxSize
-Устанавливает максимальный размер файла в мегабайтах перед ротацией. Когда текущий лог-файл превышает этот размер, он переименовывается, сжимается, и создаётся новый файл.
+Sets the maximum file size in megabytes before rotation is triggered. When the current log file exceeds this size, it is renamed, compressed, and a new file is started.
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
@@ -259,7 +259,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithFileStats
-Подключение собственного экземпляра `Stats` к sink'у.
+Attaches a custom `Stats` instance to the sink.
 ```go
 stats := ulog.NewStats()
 endPoint := os.Getenv("PATH_ENDPOINT")
@@ -310,7 +310,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithFileStatsName
-Регистрация sink'а в `StatsRegistry` под именем `name`.
+Registers the sink in the `StatsRegistry` under the given `name`.
 ```go
 reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()

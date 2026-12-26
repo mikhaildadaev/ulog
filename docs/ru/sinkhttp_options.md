@@ -2,14 +2,14 @@
 outline: deep
 ---
 
-# API / SinkHTTP / Params
+# API / SinkHTTP / Опции
 
-::: info **Info**
-This page covers all configuration options for `SinkHttp`: batching, circuit breaker, deduplication, retry, sampling, and more.
+::: info **Информация**
+На этой странице описаны все параметры конфигурации `SinkHttp`: пакетная обработка, Circuit Breaker, дедупликация, повторные попытки, семплирование и другое.
 :::
 
 ## WithHttpBatch
-Batch messages: send up to `size` messages or every `flushInterval`.
+Пакетная отправка: до `size` сообщений или каждые `flushInterval`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,7 +58,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpBatchBytes
-Limit batch size: send when the batch reaches `maxBytes` (in addition to `WithHttpBatch` limits).
+Ограничение размера батча: отправка, когда батч достигает `maxBytes` (дополнительно к лимитам `WithHttpBatch`).
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -108,7 +108,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpBatchMerger
-Merges a batch into a single request body using custom logic.
+Слияние пакета в одно тело запроса пользовательской логикой.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -161,7 +161,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpCircuitBreaker
-Open circuit after `maxFailures` errors, wait `timeout` before recovery.
+Размыкание цепи после `maxFailures` ошибок, ожидание `timeout` перед восстановлением.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -210,7 +210,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpContext
-Use the given context for HTTP upload requests. When set, every upload honors its cancellation and deadline. If not set, `context.Background()` is used.
+Использует переданный контекст для HTTP-запросов отправки. Когда задан, каждая отправка учитывает его отмену и дедлайн. Если не задан, используется `context.Background()`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -261,7 +261,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDedupWindow
-Ignore duplicate messages within `window` time.
+Игнорирование повторяющихся сообщений в течение `window`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -310,7 +310,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDedupWindowMaxSize
-Maximum number of entries in the deduplication cache.
+Максимальное количество записей в кэше дедупликации.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -360,7 +360,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDisabledBatch
-Disable message batching (send immediately).
+Отключение пакетной отправки (отправлять немедленно).
 ```go
 received := make(chan string, 2)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -419,7 +419,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDisabledCircuit
-Disable Circuit Breaker.
+Отключение Circuit Breaker.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -468,7 +468,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDisabledKeepAlive
-Disable HTTP Keep-Alive connections.
+Отключение HTTP Keep-Alive соединений.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -517,7 +517,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpFilterLevel
-Filter by minimum level: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
+Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -566,7 +566,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpFilterType
-Filter by data type: `DataLog`, `DataMetric`, `DataTrace`.
+Фильтрация по типу данных: `DataLog`, `DataMetric`, `DataTrace`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -615,7 +615,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpFormatter
-Custom formatter function `func(attributes, fields) ([]byte, error)`.
+Пользовательская функция форматирования `func(attributes, fields) ([]byte, error)`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -667,7 +667,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpGzip
-Compress request bodies with gzip before upload. When enabled, the request is sent with `Content-Encoding: gzip`. Applies to both batched and single-record uploads.
+Сжимает тела запросов gzip'ом перед отправкой. Когда включено, запрос отправляется с заголовком `Content-Encoding: gzip`. Применяется как к батчам, так и к одиночным записям.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -729,7 +729,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpHeader
-Add custom HTTP header.
+Добавление пользовательского HTTP-заголовка.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -779,7 +779,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpMethod
-HTTP method: `POST`, `PUT`, etc.
+HTTP-метод: `POST`, `PUT` и др.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -828,7 +828,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpRetry
-Retry failed requests up to `maxRetries` times with exponential `backoff`.
+Повтор неудачных запросов до `maxRetries` раз с экспоненциальной задержкой `backoff`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -877,7 +877,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpSampleRate
-Sample 1 out of `rate` messages for non-error levels.
+Семплирование 1 из `rate` сообщений для не-ошибочных уровней.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -926,7 +926,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpSampleWindow
-Reset sample counter every `window`.
+Сброс счётчика семплирования каждые `window`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -975,7 +975,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpStatsInstance
-Attaches a custom `Stats` instance to the sink.
+Подключение собственного экземпляра `Stats` к sink'у.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1025,7 +1025,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpStatsName
-Registers the sink in the `StatsRegistry` under the given `name`.
+Регистрация sink'а в `StatsRegistry` под именем `name`.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1077,7 +1077,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpTimeout
-HTTP client timeout: the total time allowed to complete the request, including reading the response body.
+Таймаут HTTP-клиента: общее время на выполнение запроса, включая чтение тела ответа.
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -100,8 +100,8 @@ export default defineConfig({
                         link: '/en/sinkfile_constructors' 
                       },
                       { 
-                        text: 'Params', 
-                        link: '/en/sinkfile_params' 
+                        text: 'Options', 
+                        link: '/en/sinkfile_options' 
                       }
                     ]
                   },
@@ -117,8 +117,8 @@ export default defineConfig({
                         link: '/en/sinkhttp_factories' 
                       },
                       { 
-                        text: 'Params', 
-                        link: '/en/sinkhttp_params' 
+                        text: 'Options', 
+                        link: '/en/sinkhttp_options' 
                       }
                     ]
                   },
@@ -130,8 +130,8 @@ export default defineConfig({
                         link: '/en/sinks3_constructors' 
                       },
                       { 
-                        text: 'Params', 
-                        link: '/en/sinks3_params' 
+                        text: 'Options', 
+                        link: '/en/sinks3_options' 
                       }
                     ]
                   }
@@ -257,8 +257,8 @@ export default defineConfig({
                         link: '/ru/sinkfile_constructors' 
                       },
                       { 
-                        text: 'Параметры', 
-                        link: '/ru/sinkfile_params' 
+                        text: 'Опции', 
+                        link: '/ru/sinkfile_options' 
                       }
                     ] 
                   },
@@ -274,8 +274,8 @@ export default defineConfig({
                         link: '/ru/sinkhttp_factories' 
                       },
                       { 
-                        text: 'Параметры', 
-                        link: '/ru/sinkhttp_params' 
+                        text: 'Опции', 
+                        link: '/ru/sinkhttp_options' 
                       }
                     ] 
                   },
@@ -287,8 +287,8 @@ export default defineConfig({
                         link: '/ru/sinks3_constructors' 
                       },
                       { 
-                        text: 'Параметры', 
-                        link: '/ru/sinks3_params' 
+                        text: 'Опции', 
+                        link: '/ru/sinks3_options' 
                       }
                     ] 
                   }
@@ -414,8 +414,8 @@ export default defineConfig({
                         link: '/zh/sinkfile_constructors' 
                       },
                       { 
-                        text: '参数 ', 
-                        link: '/zh/sinkfile_params' 
+                        text: '选项', 
+                        link: '/zh/sinkfile_options' 
                       }
                     ] 
                   },
@@ -431,8 +431,8 @@ export default defineConfig({
                         link: '/zh/sinkhttp_factories' 
                       },
                       { 
-                        text: '参数', 
-                        link: '/zh/sinkhttp_params' 
+                        text: '选项', 
+                        link: '/zh/sinkhttp_options' 
                       }
                     ] 
                   },
@@ -444,8 +444,8 @@ export default defineConfig({
                         link: '/zh/sinks3_constructors' 
                       },
                       { 
-                        text: '参数', 
-                        link: '/zh/sinks3_params' 
+                        text: '选项', 
+                        link: '/zh/sinks3_options' 
                       }
                     ] 
                   }

@@ -2,7 +2,7 @@
 outline: deep
 ---
 
-# API / SinkS3 / Params
+# API / SinkS3 / Options
 
 ::: info **Info**
 This page covers all configuration options for `SinkS3`: batching, circuit breaker, deduplication, retry, sampling, and more.

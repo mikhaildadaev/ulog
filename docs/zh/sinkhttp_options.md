@@ -2,14 +2,14 @@
 outline: deep
 ---
 
-# API / SinkHTTP / Параметры
+# API / SinkHTTP / 选项
 
-::: info **Информация**
-На этой странице описаны все параметры конфигурации `SinkHttp`: пакетная обработка, Circuit Breaker, дедупликация, повторные попытки, семплирование и другое.
+::: info **关于**
+本页涵盖了 `SinkHttp` 的所有配置选项：批处理、断路器、去重、重试、采样等。
 :::
 
 ## WithHttpBatch
-Пакетная отправка: до `size` сообщений или каждые `flushInterval`.
+批量发送消息：最多 `size` 条消息或每 `flushInterval` 发送一次。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,7 +58,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpBatchBytes
-Ограничение размера батча: отправка, когда батч достигает `maxBytes` (дополнительно к лимитам `WithHttpBatch`).
+批量大小限制：当批量达到 `maxBytes` 时发送（在 `WithHttpBatch` 的限制之外额外生效）。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -108,7 +108,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpBatchMerger
-Слияние пакета в одно тело запроса пользовательской логикой.
+使用自定义逻辑将一批数据合并为单个请求体。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -161,7 +161,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpCircuitBreaker
-Размыкание цепи после `maxFailures` ошибок, ожидание `timeout` перед восстановлением.
+在 `maxFailures` 次错误后断开电路，等待 `timeout` 后恢复。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -210,7 +210,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpContext
-Использует переданный контекст для HTTP-запросов отправки. Когда задан, каждая отправка учитывает его отмену и дедлайн. Если не задан, используется `context.Background()`.
+为 HTTP 上传请求使用给定的上下文。设置后，每次上传都会遵循其取消和超时限制。未设置时，使用 `context.Background()`。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -261,7 +261,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDedupWindow
-Игнорирование повторяющихся сообщений в течение `window`.
+在 `window` 时间内忽略重复消息。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -310,7 +310,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDedupWindowMaxSize
-Максимальное количество записей в кэше дедупликации.
+去重缓存中的最大条目数。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -360,7 +360,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDisabledBatch
-Отключение пакетной отправки (отправлять немедленно).
+禁用消息批处理（立即发送）。
 ```go
 received := make(chan string, 2)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -419,7 +419,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDisabledCircuit
-Отключение Circuit Breaker.
+禁用断路器。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -468,7 +468,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpDisabledKeepAlive
-Отключение HTTP Keep-Alive соединений.
+禁用 HTTP Keep-Alive 连接。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -517,7 +517,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpFilterLevel
-Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
+按最低级别过滤：`LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -566,7 +566,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpFilterType
-Фильтрация по типу данных: `DataLog`, `DataMetric`, `DataTrace`.
+按数据类型过滤：`DataLog`、`DataMetric`、`DataTrace`。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -615,7 +615,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpFormatter
-Пользовательская функция форматирования `func(attributes, fields) ([]byte, error)`.
+自定义格式化函数 `func(attributes, fields) ([]byte, error)`。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -667,7 +667,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpGzip
-Сжимает тела запросов gzip'ом перед отправкой. Когда включено, запрос отправляется с заголовком `Content-Encoding: gzip`. Применяется как к батчам, так и к одиночным записям.
+在上传前使用 gzip 压缩请求体。启用后，请求将以 `Content-Encoding: gzip` 头部发送。适用于批量上传和单条记录上传。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -729,7 +729,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpHeader
-Добавление пользовательского HTTP-заголовка.
+添加自定义 HTTP 头。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -779,7 +779,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpMethod
-HTTP-метод: `POST`, `PUT` и др.
+HTTP 方法：`POST`、`PUT` 等。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -828,7 +828,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpRetry
-Повтор неудачных запросов до `maxRetries` раз с экспоненциальной задержкой `backoff`.
+重试失败的请求，最多 `maxRetries` 次，采用指数退避 `backoff`。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -877,7 +877,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpSampleRate
-Семплирование 1 из `rate` сообщений для не-ошибочных уровней.
+对非错误级别的消息进行采样，采样率为 1/`rate`。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -926,7 +926,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpSampleWindow
-Сброс счётчика семплирования каждые `window`.
+每 `window` 重置采样计数器。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -975,7 +975,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpStatsInstance
-Подключение собственного экземпляра `Stats` к sink'у.
+将自定义的 `Stats` 实例连接到 sink。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1025,7 +1025,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpStatsName
-Регистрация sink'а в `StatsRegistry` под именем `name`.
+在 `StatsRegistry` 中注册名为 `name` 的接收器（sink）。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1077,7 +1077,7 @@ telemetry.Error(ulog.DataLog,
 ```
 
 ## WithHttpTimeout
-Таймаут HTTP-клиента: общее время на выполнение запроса, включая чтение тела ответа.
+HTTP 客户端超时：允许完成请求的总时间，包括读取响应体。
 ```go
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
