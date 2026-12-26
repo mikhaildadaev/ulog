@@ -378,13 +378,13 @@ telemetry := ulog.NewTelemetry(
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
-    ulog.Time("time", time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC)),
+	ulog.Time("time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
 )
 fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","time":"2026-04-22T12:00:00.000000+00:00"}
+{"level":"info","type":"log","time":"2026-12-25T13:15:00.000000+03:00"}
 ```
 
 ### Times
@@ -397,11 +397,11 @@ telemetry := ulog.NewTelemetry(
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DataLog,
-    ulog.Times("times", []time.Time{time.Date(2026, 4, 22, 12, 0, 0, 0, time.UTC),time.Date(2025, 4, 22, 12, 0, 0, 0, time.UTC)}),
+    ulog.Times("times", []time.Time{time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600)), time.Date(2025, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))}),
 )
 fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","times":["2026-04-22T12:00:00.000000+00:00","2025-04-22T12:00:00.000000+00:00"]}
+{"level":"info","type":"log","times":["2026-12-25T13:15:00.000000+03:00","2025-12-25T13:15:00.000000+03:00"]}
 ```
