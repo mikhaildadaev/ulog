@@ -294,7 +294,7 @@ func Test_Stats_Isolation(t *testing.T) {
 func Test_Stats_OTLP_Cloud(t *testing.T) {
 	endPoint := strings.TrimRight(os.Getenv("OTLP_GRAFANA_ENDPOINT"), "/")
 	token := os.Getenv("OTLP_GRAFANA_TOKEN")
-	apiEndPoint := strings.TrimRight(os.Getenv("GRAFANA_API_ENDPOINT"), "/")
+	apiEndPoint := strings.TrimRight(os.Getenv("OTLP_GRAFANA_API_ENDPOINT"), "/")
 	apiToken := os.Getenv("OTLP_GRAFANA_API_TOKEN")
 	if endPoint == "" || token == "" {
 		t.Skip("OTLP_GRAFANA_ENDPOINT or OTLP_GRAFANA_TOKEN not set — skipping integration test")

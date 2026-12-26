@@ -998,7 +998,7 @@ func Test_sinkfile_constructors_newSinkFile(t *testing.T) {
 		t.Errorf("Expected %q, got %q", data, content)
 	}
 }
-func Test_sinkfile_params_cleanupByAge(t *testing.T) {
+func Test_sinkfile_options_cleanupByAge(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path,
@@ -1026,7 +1026,7 @@ func Test_sinkfile_params_cleanupByAge(t *testing.T) {
 		t.Error("No log files created")
 	}
 }
-func Test_sinkfile_params_cleanupByCount(t *testing.T) {
+func Test_sinkfile_options_cleanupByCount(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path,
@@ -1054,7 +1054,7 @@ func Test_sinkfile_params_cleanupByCount(t *testing.T) {
 		t.Errorf("Expected max 3 files, got %d", len(files))
 	}
 }
-func Test_sinkfile_params_concurrent(t *testing.T) {
+func Test_sinkfile_options_concurrent(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path,
@@ -1113,7 +1113,7 @@ func Test_sinkfile_params_concurrent(t *testing.T) {
 		t.Error("sinkFile.Write returned 0 bytes for all calls")
 	}
 }
-func Test_sinkfile_params_rotate(t *testing.T) {
+func Test_sinkfile_options_rotate(t *testing.T) {
 	tmpDir := t.TempDir()
 	path := filepath.Join(tmpDir, "test.log")
 	sinkFile, err := NewSinkFile(path,
@@ -1147,7 +1147,7 @@ func Test_sinkfile_params_rotate(t *testing.T) {
 		t.Error("No log files created")
 	}
 }
-func Test_sinkfile_params_writeWithAttributes(t *testing.T) {
+func Test_sinkfile_options_writeWithAttributes(t *testing.T) {
 	t.Run("Json", func(t *testing.T) {
 		tmpDir := t.TempDir()
 		path := filepath.Join(tmpDir, "test.log")
@@ -2830,7 +2830,7 @@ func Test_sinkhttp_factories_newSinkWeCom(t *testing.T) {
 	}
 	sinkWeCom.Close()
 }
-func Test_sinkhttp_params_batch(t *testing.T) {
+func Test_sinkhttp_options_batch(t *testing.T) {
 	var (
 		mutex    sync.Mutex
 		requests [][]byte
@@ -2936,7 +2936,7 @@ func Test_sinkhttp_params_batch(t *testing.T) {
 		}
 	}
 }
-func Test_sinkhttp_params_circuit(t *testing.T) {
+func Test_sinkhttp_options_circuit(t *testing.T) {
 	newServer := func(behavior func(count int) int) (*httptest.Server, *atomic.Int32) {
 		var count atomic.Int32
 		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -3177,7 +3177,7 @@ func Test_sinkhttp_params_circuit(t *testing.T) {
 		}
 	})
 }
-func Test_sinkhttp_params_closeDuringWrite(t *testing.T) {
+func Test_sinkhttp_options_closeDuringWrite(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(1 * time.Millisecond)
 		w.WriteHeader(http.StatusOK)
@@ -3263,7 +3263,7 @@ func Test_sinkhttp_params_closeDuringWrite(t *testing.T) {
 			totalWrites, success, closed, other)
 	}
 }
-func Test_sinkhttp_params_deduplication(t *testing.T) {
+func Test_sinkhttp_options_deduplication(t *testing.T) {
 	t.Run("Basic", func(t *testing.T) {
 		var mutex sync.Mutex
 		var requestCount int
@@ -3339,7 +3339,7 @@ func Test_sinkhttp_params_deduplication(t *testing.T) {
 		}
 	})
 }
-func Test_sinkhttp_params_rateLimit(t *testing.T) {
+func Test_sinkhttp_options_rateLimit(t *testing.T) {
 	var mutex sync.Mutex
 	attempt := 0
 	backoff := 100 * time.Millisecond
@@ -3388,7 +3388,7 @@ func Test_sinkhttp_params_rateLimit(t *testing.T) {
 		t.Errorf("Expected to wait at least 1 second due to Retry-After, got %v", elapsed)
 	}
 }
-func Test_sinkhttp_params_retry(t *testing.T) {
+func Test_sinkhttp_options_retry(t *testing.T) {
 	attempt := 0
 	backoff := 10 * time.Millisecond
 	retry := 3
@@ -3419,7 +3419,7 @@ func Test_sinkhttp_params_retry(t *testing.T) {
 		t.Errorf("Expected 3 attempts, got %d", attempt)
 	}
 }
-func Test_sinkhttp_params_sampling(t *testing.T) {
+func Test_sinkhttp_options_sampling(t *testing.T) {
 	var mutex sync.Mutex
 	var requestCount int
 	counts := 100
@@ -4113,7 +4113,7 @@ func Test_sinks3_constructors_newSinkS3(t *testing.T) {
 		t.Errorf("message mismatch: %v", rec["message"])
 	}
 }
-func Test_sinks3_params_batch(t *testing.T) {
+func Test_sinks3_options_batch(t *testing.T) {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var lines [][]byte
@@ -4164,7 +4164,7 @@ func Test_sinks3_params_batch(t *testing.T) {
 		t.Errorf("expected 3 lines, got %d", len(lines))
 	}
 }
-func Test_sinks3_params_circuit(t *testing.T) {
+func Test_sinks3_options_circuit(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
@@ -4206,7 +4206,7 @@ func Test_sinks3_params_circuit(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
-func Test_sinks3_params_gzip(t *testing.T) {
+func Test_sinks3_options_gzip(t *testing.T) {
 	var mu sync.Mutex
 	var gotBody []byte
 	var gotPath string
@@ -4272,7 +4272,7 @@ func Test_sinks3_params_gzip(t *testing.T) {
 		t.Errorf("message mismatch: %v", rec["message"])
 	}
 }
-func Test_sinks3_params_objectKey(t *testing.T) {
+func Test_sinks3_options_objectKey(t *testing.T) {
 	tests := []struct {
 		name     string
 		gzip     bool
@@ -4283,13 +4283,13 @@ func Test_sinks3_params_objectKey(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			params := []s3Params{WithS3Prefix("logs")}
+			options := []s3Options{WithS3Prefix("logs")}
 			if tt.gzip {
-				params = append(params, WithS3Gzip(true))
+				options = append(options, WithS3Gzip(true))
 			} else {
-				params = append(params, WithS3Gzip(false))
+				options = append(options, WithS3Gzip(false))
 			}
-			sinkS3, errS3 := NewSinkS3("https://s3.us-east-1.amazonaws.com", "us-east-1", "my-bucket", "AKID", "SECRET", params...)
+			sinkS3, errS3 := NewSinkS3("https://s3.us-east-1.amazonaws.com", "us-east-1", "my-bucket", "AKID", "SECRET", options...)
 			if errS3 != nil {
 				t.Fatalf("NewSinkS3: %v", errS3)
 			}
@@ -4304,7 +4304,7 @@ func Test_sinks3_params_objectKey(t *testing.T) {
 		})
 	}
 }
-func Test_sinks3_params_pathStyle(t *testing.T) {
+func Test_sinks3_options_pathStyle(t *testing.T) {
 	sinkS3, errS3 := NewSinkS3("https://minio:9000", "us-east-1", "my-bucket", "AKID", "SECRET")
 	if errS3 != nil {
 		t.Fatalf("NewSinkS3: %v", errS3)
@@ -4315,7 +4315,7 @@ func Test_sinks3_params_pathStyle(t *testing.T) {
 		t.Errorf("expected path-style, got %q", url)
 	}
 }
-func Test_sinks3_params_retry(t *testing.T) {
+func Test_sinks3_options_retry(t *testing.T) {
 	var attempts atomic.Int32
 	var wg sync.WaitGroup
 	wg.Add(1)
