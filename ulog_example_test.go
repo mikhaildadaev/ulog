@@ -600,7 +600,7 @@ func Example_sinkfile_constructors_newSinkFile() {
 	)
 	// Output:
 }
-func Example_sinkfile_params_context() {
+func Example_sinkfile_options_context() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
 		endPoint = "tmp/exam.log"
@@ -647,7 +647,7 @@ func Example_sinkfile_params_context() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkfile_params_flushInterval() {
+func Example_sinkfile_options_flushInterval() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
 		endPoint = "tmp/exam.log"
@@ -692,7 +692,7 @@ func Example_sinkfile_params_flushInterval() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkfile_params_maxAge() {
+func Example_sinkfile_options_maxAge() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
 		endPoint = "tmp/exam.log"
@@ -737,7 +737,7 @@ func Example_sinkfile_params_maxAge() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkfile_params_maxBackups() {
+func Example_sinkfile_options_maxBackups() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
 		endPoint = "tmp/exam.log"
@@ -782,7 +782,7 @@ func Example_sinkfile_params_maxBackups() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkfile_params_maxSize() {
+func Example_sinkfile_options_maxSize() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
 		endPoint = "tmp/exam.log"
@@ -827,7 +827,7 @@ func Example_sinkfile_params_maxSize() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkfile_params_statsInstance() {
+func Example_sinkfile_options_statsInstance() {
 	stats := ulog.NewStats()
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
@@ -873,7 +873,7 @@ func Example_sinkfile_params_statsInstance() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkfile_params_statsName() {
+func Example_sinkfile_options_statsName() {
 	reg := ulog.NewStatsRegistry()
 	stats := ulog.NewStats()
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -1298,7 +1298,7 @@ func Example_sinkhttp_factories_newSinkWeCom() {
 	)
 	// Output:
 }
-func Example_sinkhttp_params_batch() {
+func Example_sinkhttp_options_batch() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1342,7 +1342,7 @@ func Example_sinkhttp_params_batch() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_batchBytes() {
+func Example_sinkhttp_options_batchBytes() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1387,7 +1387,7 @@ func Example_sinkhttp_params_batchBytes() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_batchMerger() {
+func Example_sinkhttp_options_batchMerger() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1435,7 +1435,7 @@ func Example_sinkhttp_params_batchMerger() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_circuitBreaker() {
+func Example_sinkhttp_options_circuitBreaker() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1479,7 +1479,7 @@ func Example_sinkhttp_params_circuitBreaker() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_context() {
+func Example_sinkhttp_options_context() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1525,7 +1525,7 @@ func Example_sinkhttp_params_context() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_dedupWindow() {
+func Example_sinkhttp_options_dedupWindow() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1569,7 +1569,7 @@ func Example_sinkhttp_params_dedupWindow() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_dedupWindowMaxSize() {
+func Example_sinkhttp_options_dedupWindowMaxSize() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1614,7 +1614,7 @@ func Example_sinkhttp_params_dedupWindowMaxSize() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_disabledBatch() {
+func Example_sinkhttp_options_disabledBatch() {
 	received := make(chan string, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1671,7 +1671,7 @@ func Example_sinkhttp_params_disabledBatch() {
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test-retry","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_disabledCircuit() {
+func Example_sinkhttp_options_disabledCircuit() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1715,7 +1715,7 @@ func Example_sinkhttp_params_disabledCircuit() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_disabledKeepAlive() {
+func Example_sinkhttp_options_disabledKeepAlive() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1759,7 +1759,7 @@ func Example_sinkhttp_params_disabledKeepAlive() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_filterLevel() {
+func Example_sinkhttp_options_filterLevel() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1803,7 +1803,7 @@ func Example_sinkhttp_params_filterLevel() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_filterType() {
+func Example_sinkhttp_options_filterType() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1847,7 +1847,7 @@ func Example_sinkhttp_params_filterType() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_formatter() {
+func Example_sinkhttp_options_formatter() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1894,7 +1894,7 @@ func Example_sinkhttp_params_formatter() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_gzip() {
+func Example_sinkhttp_options_gzip() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1951,7 +1951,7 @@ func Example_sinkhttp_params_gzip() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_header() {
+func Example_sinkhttp_options_header() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1996,7 +1996,7 @@ func Example_sinkhttp_params_header() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_method() {
+func Example_sinkhttp_options_method() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2040,7 +2040,7 @@ func Example_sinkhttp_params_method() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_retry() {
+func Example_sinkhttp_options_retry() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2084,7 +2084,7 @@ func Example_sinkhttp_params_retry() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_sampleRate() {
+func Example_sinkhttp_options_sampleRate() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2128,7 +2128,7 @@ func Example_sinkhttp_params_sampleRate() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_sampleWindow() {
+func Example_sinkhttp_options_sampleWindow() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2172,7 +2172,7 @@ func Example_sinkhttp_params_sampleWindow() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_statsInstance() {
+func Example_sinkhttp_options_statsInstance() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2217,7 +2217,7 @@ func Example_sinkhttp_params_statsInstance() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_statsName() {
+func Example_sinkhttp_options_statsName() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2264,7 +2264,7 @@ func Example_sinkhttp_params_statsName() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinkhttp_params_timeout() {
+func Example_sinkhttp_options_timeout() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2340,7 +2340,7 @@ func Example_sinks3_constructors_newSinkS3() {
 	)
 	// Output:
 }
-func Example_sinks3_params_batch() {
+func Example_sinks3_options_batch() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2385,7 +2385,7 @@ func Example_sinks3_params_batch() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_batchBytes() {
+func Example_sinks3_options_batchBytes() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2431,7 +2431,7 @@ func Example_sinks3_params_batchBytes() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_batchMerger() {
+func Example_sinks3_options_batchMerger() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2490,7 +2490,7 @@ func Example_sinks3_params_batchMerger() {
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"refund test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_circuitBreaker() {
+func Example_sinks3_options_circuitBreaker() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2535,7 +2535,7 @@ func Example_sinks3_params_circuitBreaker() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_context() {
+func Example_sinks3_options_context() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2582,7 +2582,7 @@ func Example_sinks3_params_context() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_disabledBatch() {
+func Example_sinks3_options_disabledBatch() {
 	received := make(chan string, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2640,7 +2640,7 @@ func Example_sinks3_params_disabledBatch() {
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"retry test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_disabledCircuit() {
+func Example_sinks3_options_disabledCircuit() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2685,7 +2685,7 @@ func Example_sinks3_params_disabledCircuit() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_disabledKeepAlive() {
+func Example_sinks3_options_disabledKeepAlive() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2730,7 +2730,7 @@ func Example_sinks3_params_disabledKeepAlive() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_filterLevel() {
+func Example_sinks3_options_filterLevel() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2775,7 +2775,7 @@ func Example_sinks3_params_filterLevel() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_filterType() {
+func Example_sinks3_options_filterType() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2820,7 +2820,7 @@ func Example_sinks3_params_filterType() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_formatter() {
+func Example_sinks3_options_formatter() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2869,7 +2869,7 @@ func Example_sinks3_params_formatter() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_gzip() {
+func Example_sinks3_options_gzip() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2926,7 +2926,7 @@ func Example_sinks3_params_gzip() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_header() {
+func Example_sinks3_options_header() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2972,7 +2972,7 @@ func Example_sinks3_params_header() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_pathStyle() {
+func Example_sinks3_options_pathStyle() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -3017,7 +3017,7 @@ func Example_sinks3_params_pathStyle() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_prefix() {
+func Example_sinks3_options_prefix() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -3063,7 +3063,7 @@ func Example_sinks3_params_prefix() {
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 
-func Example_sinks3_params_retry() {
+func Example_sinks3_options_retry() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -3108,7 +3108,7 @@ func Example_sinks3_params_retry() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_sessionToken() {
+func Example_sinks3_options_sessionToken() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -3153,7 +3153,7 @@ func Example_sinks3_params_sessionToken() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_statsInstance() {
+func Example_sinks3_options_statsInstance() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -3200,7 +3200,7 @@ func Example_sinks3_params_statsInstance() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_statsName() {
+func Example_sinks3_options_statsName() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -3249,7 +3249,7 @@ func Example_sinks3_params_statsName() {
 	// Output:
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
-func Example_sinks3_params_timeout() {
+func Example_sinks3_options_timeout() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
