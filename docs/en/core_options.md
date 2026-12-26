@@ -5,7 +5,7 @@ outline: deep
 # API / Core / Options
 
 ::: info **Info**
-This page covers all configuration options: `Extractor`, `Format`, `Level`, `Mode`, `Theme`. Each option is shown with a working code example and expected output.
+This page covers all configuration options: `Extractor`, `Format`, `Level`, `Mode`, `Stats`, `Theme`. Each option is shown with a working code example and expected output.
 :::
 
 ## WithExtractor/SetExtractor
@@ -65,8 +65,11 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 {"level":"info","type":"metric","environment":"production","namespace":"exam-extractor","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc"}
 {"level":"info","type":"log","environment":"production","namespace":"exam-extractor","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 {"level":"info","type":"trace","environment":"production","namespace":"exam-extractor","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-
 ```
+
+::: tip **Note**
+The `context.Context` passed to telemetry methods (`InfoWithContext`, `ErrorWithContext`, etc.) is used **only for data extraction** — `WithExtractor` pulls fields like `trace_id` or `node_id` from it and adds them to every record. It does **not** control the sink's transport: cancellation, deadlines, and network I/O of each sink are governed by the sink's own context (`WithFileContext`, `WithHttpContext`, `WithS3Context`). In `ModeAsync` this is inherent to the design: records are buffered first and delivered later, long after the request context may have been canceled. There is no per-record abort mechanism: sampling exists only at the HTTP sink level (`WithHttpSampleRate`), for other sinks use level filters or dedup instead.
+:::
 
 ## WithFormat/SetFormat
 Switch between Text and JSON output on the fly

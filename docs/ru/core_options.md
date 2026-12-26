@@ -5,7 +5,7 @@ outline: deep
 # API / Core / Опции
 
 ::: info **Информация**
-На этой странице описаны все параметры конфигурации: `Extractor`, `Format`, `Level`, `Mode`, `Theme`. Каждая опция показана с рабочим примером кода и ожидаемым выводом.
+На этой странице описаны все параметры конфигурации: `Extractor`, `Format`, `Level`, `Mode`, `Stats`, `Theme`. Каждая опция показана с рабочим примером кода и ожидаемым выводом.
 :::
 
 ## WithExtractor/SetExtractor
@@ -66,8 +66,11 @@ fmt.Println(output)
 {"level":"info","type":"metric","environment":"production","namespace":"exam-extractor","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc"}
 {"level":"info","type":"log","environment":"production","namespace":"exam-extractor","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 {"level":"info","type":"trace","environment":"production","namespace":"exam-extractor","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-
 ```
+
+::: tip **Примечание**
+`context.Context`, передаваемый в методы телеметрии (`InfoWithContext`, `ErrorWithContext` и т.д.), используется **только для извлечения данных** — `WithExtractor` достаёт из него поля вроде `trace_id` или `node_id` и добавляет их в каждую запись. Он **не** управляет транспортом синка: отмена, дедлайны и сетевой ввод-вывод каждого синка регулируются его собственным контекстом (`WithFileContext`, `WithHttpContext`, `WithS3Context`). В `ModeAsync` это заложено в саму архитектуру: записи сначала буферизуются и доставляются позже — задолго после того, как контекст запроса мог быть отменён. Механизма отмены доставки отдельной записи нет: сэмплирование доступно только на уровне SinkHttp (`WithHttpSampleRate`), для остальных синков используйте фильтры уровня или дедуп.
+:::
 
 ## WithFormat/SetFormat
 Переключение между TEXT и JSON выводом на лету

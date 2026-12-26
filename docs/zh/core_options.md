@@ -5,7 +5,7 @@ outline: deep
 # API / Core / 选项
 
 ::: info **关于**
-本页涵盖所有配置选项：`Extractor`、`Format`、`Level`、`Mode`、`Theme`。每个选项都附有可运行的代码示例和预期输出。
+本页涵盖所有配置选项：`Extractor`、`Format`、`Level`、`Mode`、`Stats`、`Theme`。每个选项都附有可运行的代码示例和预期输出。
 :::
 
 ## WithExtractor/SetExtractor
@@ -66,8 +66,11 @@ fmt.Println(output)
 {"level":"info","type":"metric","environment":"production","namespace":"exam-extractor","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc"}
 {"level":"info","type":"log","environment":"production","namespace":"exam-extractor","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 {"level":"info","type":"trace","environment":"production","namespace":"exam-extractor","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-
 ```
+
+::: tip **注意**
+传入遥测方法（`InfoWithContext`、`ErrorWithContext` 等）的 `context.Context` **仅用于数据提取** —— `WithExtractor` 会从中提取 `trace_id`、`node_id` 等字段，并将其添加到每条记录中。它**不会**控制 sink 的传输：每个 sink 的取消、超时和网络 I/O 由各自的上下文（`WithFileContext`、`WithHttpContext`、`WithS3Context`）管理。在 `ModeAsync` 模式下，这是设计使然：记录先进入缓冲区，稍后才投递 —— 远在请求上下文可能已被取消之后。不存在按单条记录中止投递的机制：采样仅在 HTTP sink 层面可用（`WithHttpSampleRate`），其他 sink 请使用级别过滤器或去重代替。
+:::
 
 ## WithFormat/SetFormat
 在 TEXT 和 JSON 输出之间动态切换
@@ -201,7 +204,7 @@ fmt.Println(output)
 {"level":"info","type":"log","environment":"production","namespace":"exam-mode","service":"payments","message":"test-sync","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 ```
 
-## WithStats/SetStats
+## WithStatsInstance/SetStatsInstance
 附加一个 `Stats` 实例，用于收集 ulog 自身的运行计数器：已发送与被丢弃的条目、批处理统计、熔断器状态、去重命中以及采样。该实例同时会接入异步写入器，因此计数器在同步与异步模式下均可正常工作。默认情况下，每个 `Telemetry` 都使用通过 `ulog.StatsGet()` 获取的全局实例。`SetStatsInstance(nil)` 不执行任何操作（no-op）。可通过 `ulog.StatsHandler(stats)` 以 Prometheus 格式导出计数器——这是读取它们的推荐方式。
 ```go
 stats1 := ulog.NewStats()
