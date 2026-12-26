@@ -26,10 +26,10 @@ FILES=(
     "core_options.md"
     "core_types.md"
     "sinkfile_constructors.md"
-    "sinkfile_params.md"
+    "sinkfile_options.md"
     "sinkhttp_constructors.md"
     "sinkhttp_factories.md"
-    "sinkhttp_params.md"
+    "sinkhttp_options.md"
 )
 
 # Функция сборки PDF для одного языка
