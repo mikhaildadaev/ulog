@@ -5,8 +5,23 @@
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-6E56CF)](https://deepwiki.com/mikhaildadaev/ulog)
 
 # ULOG
+Universal Logger Observability Gateway - а high-performance, zero-dependency platform for logs, metrics, and traces.  
 
-A high-performance, zero-dependency platform for logs, metrics, and traces.  
+## License
+
+ULOG is dual-licensed, at your option:
+
+- **Open Source**: [AGPL-3.0-only](https://github.com/mikhaildadaev/ulog/blob/main/LICENSE.md) —
+  free of charge, subject to the obligations of that license, including the
+  requirement to release the source code of derivative works and of modified
+  versions deployed as a network service. See the
+  [LICENSE](https://github.com/mikhaildadaev/ulog/blob/main/LICENSE.md) file.
+- **Commercial**: a separate license for proprietary and closed-source use,
+  distribution as part of commercial products, professional support with SLA,
+  and legal warranty and indemnification. The commercial license is granted
+  only by a signed agreement. See
+  [LICENSE-COMMERCIAL](https://github.com/mikhaildadaev/ulog/blob/main/LICENSE-COMMERCIAL.md)
+  or contact the author.
 
 ## Go
 ```bash
@@ -39,7 +54,7 @@ go test -race ./...
 - **OTLP (protobuf)** — `OpenTelemetry` protocol for Loki, Prometheus and Tempo.
 
 ### Limits
-- **Async buffer**: if full, log is written synchronously (no blocking)
+- **Async buffer**: if full, the record falls back to a synchronous write (no drops, brief blocking of the caller)
 - **Caller information**: only for `LevelDebug` (performance optimization)
 - **Time precision**: microseconds (6 digits) — sufficient for 99% of use cases, reduces allocations
 - **Deduplication cache**: in-memory only, cleared periodically (no persistence across restarts)
@@ -113,7 +128,7 @@ These benchmarks measure the `TelemetryLog` adapter — the bridge from the stan
 
 > **Note**
 >
-> This is the lightest path in `ulog`: no context extraction and no field formatting — the message is a plain string. Compared to `Telemetry` (~1,800–2,200 B/op), `TelemetryLog` allocates 4–6 times less per call.
+> This is the lightest path in `ulog`: no context extraction and no field formatting — the message is a plain string. Compared to `Telemetry` (~1,800–2,200 B/op), `TelemetryLog` allocates 5–7 times less per call.
 >
 > Drop-in compatibility with the standard `log` package is the point of this adapter: it is meant for gradual migration of existing codebases, where switching a logger must not change call sites.
 >
@@ -204,155 +219,173 @@ By default all layers share one internal `Stats` object — the aggregate view. 
 ## Usage
 ```go
 import (
-    "context"
-    "log"
-    "net/http"
-    "os"
-    "os/signal"
-    "time"
-    "syscall"
-    "github.com/mikhaildadaev/ulog/v2"
+	"context"
+    "errors"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"github.com/mikhaildadaev/ulog/v2"
 )
-func main() {
-    ctx := context.Background()
-    ctx = context.WithValue(ctx, "node_id", "123-abc")
-    ctx = context.WithValue(ctx, "trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700")
-    appReg := ulog.NewStatsRegistry()
-    http.Handle("/appStats", ulog.StatsRegistryHandler(appReg))
-    url := "https://collector.example.com/"
-    coreStats := ulog.NewStats()
-    fileStats := ulog.NewStats()
-    httpStats := ulog.NewStats()
-    s3Stats := ulog.NewStats()
-    sinkFile, errFile := ulog.NewSinkFile("tmp/app.log",
-        ulog.WithFileStatsInstance(fileStats),
-        ulog.WithFileStatsName(appReg, "file"),
-    )
-    if errFile != nil {
-        log.Fatalf("ulog: cannot create file sink: %v", errFile)
-    }
-    defer sinkFile.Close()
-    sinkHttp, errHttp := ulog.NewSinkHttp(url,
-        ulog.WithHttpBatch(100, 5*time.Second),
-        ulog.WithHttpStatsInstance(httpStats),
-        ulog.WithHttpStatsName(appReg, "http"),
-    )
-    if errHttp != nil {
-        log.Fatalf("ulog: cannot create http sink: %v", errHttp)
-    }
-    defer sinkHttp.Close()
-    sinkS3, errS3 := ulog.NewSinkS3("https://s3.us-east-1.amazonaws.com", "us-east-1", "bucket", "ACCESSKEY", "SECRETKEY",
-        ulog.WithS3Batch(1000, 5*time.Second),
-        ulog.WithS3StatsInstance(s3Stats),
-        ulog.WithS3StatsName(appReg, "s3"),
-        ulog.WithS3Prefix("logs"),
-    )
-    if errS3 != nil {
-        log.Fatalf("ulog: cannot create s3 sink: %v", errS3)
-    }
-    defer sinkS3.Close()
-    teeSink := ulog.NewTeeSink(sinkFile, sinkHttp, sinkS3)
-    defer teeSink.Close()
-    telemetryAsync := ulog.NewTelemetry(
-        ulog.WithFormat(ulog.FormatJson),
-        ulog.WithMode(ulog.ModeAsync, teeSink, 10000),
-        ulog.WithStatsInstance(coreStats),
-        ulog.WithStatsName(appReg, "core"),
-    )
-    defer telemetryAsync.Close()
-    telemetryAsync.Debug(ulog.DataLog,
+
+func usage() {
+	ctx := context.Background()
+	ctx = context.WithValue(ctx, "node_id", "123-abc")
+	ctx = context.WithValue(ctx, "trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700")
+	appUsage := ulog.NewStatsRegistry()
+	http.Handle("/appUsage", ulog.StatsRegistryHandler(appUsage))
+	coreStats := ulog.NewStats()
+	fileStats := ulog.NewStats()
+	httpStats := ulog.NewStats()
+	s3Stats := ulog.NewStats()
+	endPointFile := os.Getenv("PATH_ENDPOINT")
+	if endPointFile == "" {
+		endPointFile = "tmp/usage.log"
+		if err := os.MkdirAll(filepath.Dir(endPointFile), 0o755); err != nil {
+            log.Println("skip: cannot create directory:", err)
+			return
+		}
+	}
+	if err := os.Remove(endPointFile); err != nil && !os.IsNotExist(err) {
+		log.Println("skip:", err)
+		return
+	}
+	sinkFile, errFile := ulog.NewSinkFile(endPointFile,
+		ulog.WithFileStatsInstance(fileStats),
+		ulog.WithFileStatsName(appUsage, "statsFile"),
+	)
+	if errFile != nil {
+		log.Println("skip:", errFile)
+		return
+	}
+	defer sinkFile.Close()
+	endPointHttp := os.Getenv("HOST_ENDPOINT")
+	if endPointHttp == "" {
+		log.Println("skip: HOST_ENDPOINT is not set, HTTP sink disabled")
+        return
+	}
+	sinkHttp, errHttp := ulog.NewSinkHttp(endPointHttp,
+		ulog.WithHttpBatch(100, 5*time.Second),
+		ulog.WithHttpStatsInstance(httpStats),
+		ulog.WithHttpStatsName(appUsage, "statsHttp"),
+	)
+	if errHttp != nil {
+		log.Println("skip:", errHttp)
+		return
+	}
+	defer sinkHttp.Close()
+	bucketS3 := os.Getenv("S3_SUPABASE_BUCKET")
+	endPointS3 := os.Getenv("S3_SUPABASE_ENDPOINT")
+	regionS3 := os.Getenv("S3_SUPABASE_REGION")
+	accessKeyS3 := os.Getenv("S3_SUPABASE_ACCESSKEY")
+	secretKeyS3 := os.Getenv("S3_SUPABASE_SECRETKEY")
+	if endPointS3 == "" || bucketS3 == "" || accessKeyS3 == "" || secretKeyS3 == "" || regionS3 == "" {
+        log.Println("skip: S3_SUPABASE_* variables are not set, S3 sink disabled")
+		return
+	}
+	sinkS3, errS3 := ulog.NewSinkS3(endPointS3, regionS3, bucketS3, accessKeyS3, secretKeyS3,
+		ulog.WithS3Batch(1000, 5*time.Second),
+		ulog.WithS3StatsInstance(s3Stats),
+		ulog.WithS3StatsName(appUsage, "statsS3"),
+		ulog.WithS3Prefix("logs"),
+	)
+	if errS3 != nil {
+		log.Println("skip:", errS3)
+		return
+	}
+	defer sinkS3.Close()
+	teeSink := ulog.NewTeeSink(sinkFile, sinkHttp, sinkS3)
+	defer teeSink.Close()
+	telemetryAsync := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, teeSink, 10000),
+		ulog.WithStatsInstance(coreStats),
+		ulog.WithStatsName(appUsage, "core"),
+	)
+	defer telemetryAsync.Close()
+	telemetryAsync.Debug(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
+		ulog.String("namespace", "app-usage"),
 		ulog.String("service", "payments"),
 		ulog.String("message", "debugging request"),
 		ulog.String("path", "/api/user"),
 	)
-    telemetryAsync.DebugWithContext(ctx, ulog.DataLog,
+	telemetryAsync.Info(ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
+		ulog.String("namespace", "app-usage"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "server started"),
+		ulog.Int("port", 8080),
+	)
+	telemetryAsync.Warn(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app-usage"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "high latency"),
+		ulog.Duration("latency", 150*time.Millisecond),
+	)
+	telemetryAsync.Error(ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app-usage"),
+		ulog.String("service", "payments"),
+		ulog.String("message", "database error"),
+		ulog.Error(errors.New("connection refused")),
+	)
+	telemetrySync := ulog.NewTelemetry(
+		ulog.WithExtractor("node_id", "trace_id"),
+		ulog.WithFormat(ulog.FormatText),
+		ulog.WithMode(ulog.ModeSync, teeSink),
+		ulog.WithTheme(ulog.ThemeDark),
+	)
+	defer telemetrySync.Close()
+	telemetrySync.DebugWithContext(ctx, ulog.DataLog,
+		ulog.String("environment", "production"),
+		ulog.String("namespace", "app-usage"),
 		ulog.String("service", "payments"),
 		ulog.String("message", "debugging request"),
 		ulog.String("path", "/api/user"),
 	)
-    telemetryAsync.Info(ulog.DataLog,
+	telemetrySync.InfoWithContext(ctx, ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
+		ulog.String("namespace", "app-usage"),
 		ulog.String("service", "payments"),
 		ulog.String("message", "server started"),
 		ulog.Int("port", 8080),
 	)
-	telemetryAsync.InfoWithContext(ctx, ulog.DataLog,
+	telemetrySync.WarnWithContext(ctx, ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
-		ulog.String("service", "payments"),
-		ulog.String("message", "server started"),
-		ulog.Int("port", 8080),
-	)
-    telemetryAsync.Warn(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
+		ulog.String("namespace", "app-usage"),
 		ulog.String("service", "payments"),
 		ulog.String("message", "high latency"),
 		ulog.Duration("latency", 150*time.Millisecond),
 	)
-	telemetryAsync.WarnWithContext(ctx, ulog.DataLog,
+	telemetrySync.ErrorWithContext(ctx, ulog.DataLog,
 		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
-		ulog.String("service", "payments"),
-		ulog.String("message", "high latency"),
-		ulog.Duration("latency", 150*time.Millisecond),
-	)
-    telemetryAsync.Error(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
+		ulog.String("namespace", "app-usage"),
 		ulog.String("service", "payments"),
 		ulog.String("message", "database error"),
-		ulog.Error(fmt.Errorf("connection refused")),
+		ulog.Error(errors.New("connection refused")),
 	)
-	telemetryAsync.ErrorWithContext(ctx, ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
-		ulog.String("service", "payments"),
-		ulog.String("message", "database error"),
-		ulog.Error(fmt.Errorf("connection refused")),
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeSync, os.Stdout),
 	)
-    telemetryAsync.Info(ulog.DataMetric,
-		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
-		ulog.String("service", "payments"),
-		ulog.String("name", "payments_amount"),
-		ulog.String("type", "gauge"),
-		ulog.Float64("value", 99.99),
-	)
-    telemetrySync := ulog.NewTelemetry(
-        ulog.WithFormat(ulog.FormatText),
-        ulog.WithMode(ulog.ModeSync, teeSink),
-        ulog.WithTheme(ulog.ThemeDark),
-    )
-    defer telemetrySync.Close()
-    telemetrySync.Info(ulog.DataLog,
-		ulog.String("environment", "production"),
-		ulog.String("namespace", "app"),
-		ulog.String("service", "payments"),
-		ulog.String("message", "server started"),
-		ulog.Int("port", 8080),
-	)
-    telemetry := ulog.NewTelemetry(
-        ulog.WithFormat(ulog.FormatJson),
-        ulog.WithMode(ulog.ModeSync, os.Stdout),
-    )
-    defer telemetry.Close()
-    telemetryLogger := ulog.NewTelemetryLogger(ulog.LevelError, telemetry)
-    telemetryLogger.Println("error from standard logger")
-    go func() {
-        log.Println("listening on :8080 (appStats)")
-        if err := http.ListenAndServe(":8080", nil); err != nil {
-            log.Printf("http server: %v", err)
-        }
-    }()
-    c := make(chan os.Signal, 1)
-    signal.Notify(c, os.Interrupt, syscall.SIGTERM)
-    <-c
+	defer telemetry.Close()
+	telemetryLogger := ulog.NewTelemetryLogger(ulog.LevelError, telemetry)
+	telemetryLogger.Println("error from standard logger")
+	go func() {
+		log.Println("listening on :8080 (appUsage)")
+		if err := http.ListenAndServe(":8080", nil); err != nil {
+			log.Printf("http server: %v", err)
+		}
+	}()
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+	<-c
 }
 ```
 
