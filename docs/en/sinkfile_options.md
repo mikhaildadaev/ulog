@@ -22,8 +22,10 @@ if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
-sinkFile, errFile := ulog.NewSinkFile(path,
-    ulog.WithFileFlushInterval(2*time.Second),
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+sinkFile, errFile := ulog.NewSinkFile(endPoint,
+	ulog.WithFileContext(ctx),
 )
 if errFile != nil {
 	fmt.Println("skip:", errFile)
@@ -35,12 +37,12 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(endPoint)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(ulog.NormalizeOutput(string(data)))
+	fmt.Println(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
@@ -90,7 +92,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(ulog.NormalizeOutput(string(data)))
+	fmt.Println(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
@@ -140,7 +142,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(ulog.NormalizeOutput(string(data)))
+	fmt.Println(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
@@ -190,7 +192,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(ulog.NormalizeOutput(string(data)))
+	fmt.Println(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
@@ -240,7 +242,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(ulog.NormalizeOutput(string(data)))
+	fmt.Println(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
@@ -291,7 +293,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(ulog.NormalizeOutput(string(data)))
+	fmt.Println(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
@@ -344,7 +346,7 @@ defer func() {
 		fmt.Println("skip: cannot read file")
 		return
 	}
-	fmt.Print(ulog.NormalizeOutput(string(data)))
+	fmt.Println(ulog.NormalizeOutput(string(data)))
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DataLog,
