@@ -19,6 +19,3 @@ ULOG is dual-licensed, at your option:
   or contact the author.
 
 You do not need to contact the author to use ULOG under the AGPL-3.0-only.
-
-For commercial licensing inquiries:
-mikhaildadaev@mail.ru · https://mikhaildadaev.github.io/ulog/

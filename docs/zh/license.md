@@ -17,5 +17,3 @@ ULOG 采用双重许可模式，您可自行选择：
   或联系作者。
 
 根据 AGPL-3.0-only 使用 ULOG 无需联系作者。
-
-商业许可咨询：mikhaildadaev@mail.ru · https://mikhaildadaev.github.io/ulog/

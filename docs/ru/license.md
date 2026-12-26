@@ -19,5 +19,3 @@ ULOG распространяется по двойному лицензиров
   или у автора.
 
 Для использования ULOG по AGPL-3.0-only не нужно связываться с автором.
-
-Коммерческое лицензирование: mikhaildadaev@mail.ru · https://mikhaildadaev.github.io/ulog/
