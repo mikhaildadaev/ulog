@@ -343,7 +343,7 @@ func main() {
     )
     defer telemetry.Close()
     telemetryLogger := ulog.NewTelemetryLogger(ulog.LevelError, telemetry)
-    telemetryLogger.Print("error from standard logger")
+    telemetryLogger.Println("error from standard logger")
     go func() {
         log.Println("listening on :8080 (appStats)")
         if err := http.ListenAndServe(":8080", nil); err != nil {
