@@ -60,7 +60,7 @@ type SinkFile struct {
 }
 
 // Public constructors
-func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
+func NewSinkFile(filename string, options ...fileOptions) (*SinkFile, error) {
 	dir := filepath.Dir(filename)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return nil, fmt.Errorf("ulog: SinkFile failed to create log directory: %w", err)
@@ -85,8 +85,8 @@ func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 		maxSize:       100 * 1024 * 1024,
 		stats:         DefaultStats(),
 	}
-	for _, param := range params {
-		param(sinkFile)
+	for _, option := range options {
+		option(sinkFile)
 	}
 	if sinkFile.ctx == nil {
 		sinkFile.ctx = context.Background()
@@ -107,41 +107,41 @@ func NewSinkFile(filename string, params ...fileParams) (*SinkFile, error) {
 }
 
 // Public functions
-func WithFileContext(ctx context.Context) fileParams {
+func WithFileContext(ctx context.Context) fileOptions {
 	return func(sinkFile *SinkFile) {
 		if ctx != nil {
 			sinkFile.ctx = ctx
 		}
 	}
 }
-func WithFileFlushInterval(interval time.Duration) fileParams {
+func WithFileFlushInterval(interval time.Duration) fileOptions {
 	return func(sinkFile *SinkFile) {
 		sinkFile.flushInterval = interval
 	}
 }
-func WithFileMaxAge(days int) fileParams {
+func WithFileMaxAge(days int) fileOptions {
 	return func(sinkFile *SinkFile) {
 		sinkFile.maxAge = days
 	}
 }
-func WithFileMaxBackups(count int) fileParams {
+func WithFileMaxBackups(count int) fileOptions {
 	return func(sinkFile *SinkFile) {
 		sinkFile.maxBackups = count
 	}
 }
-func WithFileMaxSize(sizeMB int) fileParams {
+func WithFileMaxSize(sizeMB int) fileOptions {
 	return func(sinkFile *SinkFile) {
 		sinkFile.maxSize = int64(sizeMB) * 1024 * 1024
 	}
 }
-func WithFileStatsInstance(stats *Stats) fileParams {
+func WithFileStatsInstance(stats *Stats) fileOptions {
 	return func(sinkFile *SinkFile) {
 		if stats != nil {
 			sinkFile.stats = stats
 		}
 	}
 }
-func WithFileStatsName(statsRegistry *StatsRegistry, statsName string) fileParams {
+func WithFileStatsName(statsRegistry *StatsRegistry, statsName string) fileOptions {
 	return func(sinkFile *SinkFile) {
 		if statsName == "" {
 			return
@@ -240,7 +240,7 @@ type backupInfo struct {
 	modTime time.Time
 	statted bool
 }
-type fileParams func(*SinkFile)
+type fileOptions func(*SinkFile)
 
 // Private methods
 func (sinkFile *SinkFile) cleanup() error {

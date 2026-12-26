@@ -81,7 +81,7 @@ type SinkS3 struct {
 }
 
 // Public constructors
-func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, params ...s3Params) (*SinkS3, error) {
+func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, options ...s3Options) (*SinkS3, error) {
 	if endpoint == "" {
 		return nil, fmt.Errorf("%w: endpoint is required", errSinkS3Config)
 	}
@@ -141,8 +141,8 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, params ...
 	sinkS3.circuitHalfOpenProbeStart.Store(0)
 	sinkS3.circuitState.Store(circuitStateClosed)
 	sinkS3.circuitTimeout.Store(int64(30 * time.Second))
-	for _, param := range params {
-		param(sinkS3)
+	for _, option := range options {
+		option(sinkS3)
 	}
 	if sinkS3.ctx == nil {
 		sinkS3.ctx = context.Background()
@@ -167,7 +167,7 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, params ...
 }
 
 // Public functions
-func WithS3Batch(size int, flushInterval time.Duration) s3Params {
+func WithS3Batch(size int, flushInterval time.Duration) s3Options {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.batchMutex.Lock()
 		oldTicker := sinkS3.batchTicker
@@ -200,19 +200,19 @@ func WithS3Batch(size int, flushInterval time.Duration) s3Params {
 		}
 	}
 }
-func WithS3BatchBytes(bytes int) s3Params {
+func WithS3BatchBytes(bytes int) s3Options {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.batchBytes.Store(int64(bytes))
 	}
 }
-func WithS3BatchMerger(merger func([][]byte) ([]byte, error)) s3Params {
+func WithS3BatchMerger(merger func([][]byte) ([]byte, error)) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if merger != nil {
 			sinkS3.batchMerger = merger
 		}
 	}
 }
-func WithS3CircuitBreaker(failuresMax int, timeout time.Duration) s3Params {
+func WithS3CircuitBreaker(failuresMax int, timeout time.Duration) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if failuresMax > 0 {
 			sinkS3.circuitFailuresMax.Store(int32(failuresMax))
@@ -227,14 +227,14 @@ func WithS3CircuitBreaker(failuresMax int, timeout time.Duration) s3Params {
 		sinkS3.stats.setCircuitState(circuitStateClosed)
 	}
 }
-func WithS3Context(ctx context.Context) s3Params {
+func WithS3Context(ctx context.Context) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if ctx != nil {
 			sinkS3.ctx = ctx
 		}
 	}
 }
-func WithS3DisabledBatch() s3Params {
+func WithS3DisabledBatch() s3Options {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.batchMutex.Lock()
 		oldTicker := sinkS3.batchTicker
@@ -253,7 +253,7 @@ func WithS3DisabledBatch() s3Params {
 		}
 	}
 }
-func WithS3DisabledCircuit() s3Params {
+func WithS3DisabledCircuit() s3Options {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.circuitMutex.Lock()
 		defer sinkS3.circuitMutex.Unlock()
@@ -265,36 +265,36 @@ func WithS3DisabledCircuit() s3Params {
 		sinkS3.circuitHalfOpenProbeStart.Store(0)
 	}
 }
-func WithS3DisabledKeepAlive() s3Params {
+func WithS3DisabledKeepAlive() s3Options {
 	return func(sinkS3 *SinkS3) {
 		if transport, ok := sinkS3.client.Transport.(*http.Transport); ok {
 			transport.DisableKeepAlives = true
 		}
 	}
 }
-func WithS3FilterLevel(level TypeLevel) s3Params {
+func WithS3FilterLevel(level TypeLevel) s3Options {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.filterLevel = level
 	}
 }
-func WithS3FilterType(typeData TypeData) s3Params {
+func WithS3FilterType(typeData TypeData) s3Options {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.filterType = typeData
 	}
 }
-func WithS3Formatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) s3Params {
+func WithS3Formatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if formatter != nil {
 			sinkS3.formatter = formatter
 		}
 	}
 }
-func WithS3Gzip(v bool) s3Params {
+func WithS3Gzip(v bool) s3Options {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.gzipEnabled = v
 	}
 }
-func WithS3Header(key, value string) s3Params {
+func WithS3Header(key, value string) s3Options {
 	return func(sinkS3 *SinkS3) {
 		switch strings.ToLower(key) {
 		case "content-encoding":
@@ -305,7 +305,7 @@ func WithS3Header(key, value string) s3Params {
 		sinkS3.headers[key] = value
 	}
 }
-func WithS3PathStyle(v bool) s3Params {
+func WithS3PathStyle(v bool) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if sinkS3.s3 == nil {
 			sinkS3.s3 = &s3Data{}
@@ -313,7 +313,7 @@ func WithS3PathStyle(v bool) s3Params {
 		sinkS3.s3.pathStyle = v
 	}
 }
-func WithS3Prefix(prefix string) s3Params {
+func WithS3Prefix(prefix string) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if sinkS3.s3 == nil {
 			sinkS3.s3 = &s3Data{}
@@ -321,7 +321,7 @@ func WithS3Prefix(prefix string) s3Params {
 		sinkS3.s3.prefix = strings.Trim(prefix, "/")
 	}
 }
-func WithS3Retry(maxRetries int, backoff time.Duration) s3Params {
+func WithS3Retry(maxRetries int, backoff time.Duration) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if maxRetries >= 0 {
 			sinkS3.retryMax = maxRetries
@@ -331,7 +331,7 @@ func WithS3Retry(maxRetries int, backoff time.Duration) s3Params {
 		}
 	}
 }
-func WithS3SessionToken(token string) s3Params {
+func WithS3SessionToken(token string) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if sinkS3.s3 == nil {
 			sinkS3.s3 = &s3Data{}
@@ -339,14 +339,14 @@ func WithS3SessionToken(token string) s3Params {
 		sinkS3.s3.sessionToken = token
 	}
 }
-func WithS3StatsInstance(stats *Stats) s3Params {
+func WithS3StatsInstance(stats *Stats) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if stats != nil {
 			sinkS3.stats = stats
 		}
 	}
 }
-func WithS3StatsName(statsRegistry *StatsRegistry, statsName string) s3Params {
+func WithS3StatsName(statsRegistry *StatsRegistry, statsName string) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if statsName == "" {
 			return
@@ -358,7 +358,7 @@ func WithS3StatsName(statsRegistry *StatsRegistry, statsName string) s3Params {
 		sinkS3.statsRegistry = statsRegistry
 	}
 }
-func WithS3Timeout(timeout time.Duration) s3Params {
+func WithS3Timeout(timeout time.Duration) s3Options {
 	return func(sinkS3 *SinkS3) {
 		if timeout > 0 {
 			sinkS3.client.Timeout = timeout
@@ -450,7 +450,7 @@ type s3Data struct {
 	secretKey    string
 	sessionToken string
 }
-type s3Params func(*SinkS3)
+type s3Options func(*SinkS3)
 
 // Private functions
 func canonicalHeaders(req *http.Request) (string, string) {

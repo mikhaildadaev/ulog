@@ -87,7 +87,7 @@ type SinkHttp struct {
 }
 
 // Public constructors
-func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
+func NewSinkHttp(endPoint string, options ...httpOptions) (*SinkHttp, error) {
 	sinkHttp := &SinkHttp{
 		batchChan:         make(chan struct{}),
 		batchFlushChan:    make(chan struct{}, 1),
@@ -125,8 +125,8 @@ func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 	sinkHttp.circuitState.Store(circuitStateClosed)
 	sinkHttp.circuitTimeout.Store(int64(10 * time.Second))
 	sinkHttp.sampleRate.Store(1)
-	for _, param := range params {
-		param(sinkHttp)
+	for _, option := range options {
+		option(sinkHttp)
 	}
 	if sinkHttp.ctx == nil {
 		sinkHttp.ctx = context.Background()
@@ -159,7 +159,7 @@ func NewSinkHttp(endPoint string, params ...httpParams) (*SinkHttp, error) {
 }
 
 // Public functions
-func WithHttpBatch(size int, flushInterval time.Duration) httpParams {
+func WithHttpBatch(size int, flushInterval time.Duration) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.batchMutex.Lock()
 		oldTicker := sinkHttp.batchTicker
@@ -192,19 +192,19 @@ func WithHttpBatch(size int, flushInterval time.Duration) httpParams {
 		}
 	}
 }
-func WithHttpBatchBytes(bytes int) httpParams {
+func WithHttpBatchBytes(bytes int) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.batchBytes.Store(int64(bytes))
 	}
 }
-func WithHttpBatchMerger(merger func(batch [][]byte) ([]byte, error)) httpParams {
+func WithHttpBatchMerger(merger func(batch [][]byte) ([]byte, error)) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if merger != nil {
 			sinkHttp.batchMerger = merger
 		}
 	}
 }
-func WithHttpCircuitBreaker(failuresMax int, timeout time.Duration) httpParams {
+func WithHttpCircuitBreaker(failuresMax int, timeout time.Duration) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if failuresMax > 0 {
 			sinkHttp.circuitFailuresMax.Store(int32(failuresMax))
@@ -219,24 +219,24 @@ func WithHttpCircuitBreaker(failuresMax int, timeout time.Duration) httpParams {
 		sinkHttp.stats.setCircuitState(circuitStateClosed)
 	}
 }
-func WithHttpContext(ctx context.Context) httpParams {
+func WithHttpContext(ctx context.Context) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if ctx != nil {
 			sinkHttp.ctx = ctx
 		}
 	}
 }
-func WithHttpDedupWindow(window time.Duration) httpParams {
+func WithHttpDedupWindow(window time.Duration) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.dedupWindow = window
 	}
 }
-func WithHttpDedupWindowMaxSize(size int64) httpParams {
+func WithHttpDedupWindowMaxSize(size int64) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.dedupCacheMaxSize = size
 	}
 }
-func WithHttpDisabledBatch() httpParams {
+func WithHttpDisabledBatch() httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.batchMutex.Lock()
 		oldTicker := sinkHttp.batchTicker
@@ -255,7 +255,7 @@ func WithHttpDisabledBatch() httpParams {
 		}
 	}
 }
-func WithHttpDisabledCircuit() httpParams {
+func WithHttpDisabledCircuit() httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.circuitMutex.Lock()
 		defer sinkHttp.circuitMutex.Unlock()
@@ -267,36 +267,36 @@ func WithHttpDisabledCircuit() httpParams {
 		sinkHttp.circuitHalfOpenProbeStart.Store(0)
 	}
 }
-func WithHttpDisabledKeepAlive() httpParams {
+func WithHttpDisabledKeepAlive() httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if transport, ok := sinkHttp.client.Transport.(*http.Transport); ok {
 			transport.DisableKeepAlives = true
 		}
 	}
 }
-func WithHttpFilterLevel(level TypeLevel) httpParams {
+func WithHttpFilterLevel(level TypeLevel) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.filterLevel = level
 	}
 }
-func WithHttpFilterType(typeData TypeData) httpParams {
+func WithHttpFilterType(typeData TypeData) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.filterType = typeData
 	}
 }
-func WithHttpFormatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) httpParams {
+func WithHttpFormatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if formatter != nil {
 			sinkHttp.formatter = formatter
 		}
 	}
 }
-func WithHttpGzip(v bool) httpParams {
+func WithHttpGzip(v bool) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.gzipEnabled = v
 	}
 }
-func WithHttpHeader(key, value string) httpParams {
+func WithHttpHeader(key, value string) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		switch strings.ToLower(key) {
 		case "content-encoding", "content-length":
@@ -305,12 +305,12 @@ func WithHttpHeader(key, value string) httpParams {
 		sinkHttp.headers[key] = value
 	}
 }
-func WithHttpMethod(method string) httpParams {
+func WithHttpMethod(method string) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.method = method
 	}
 }
-func WithHttpRetry(maxRetries int, backoff time.Duration) httpParams {
+func WithHttpRetry(maxRetries int, backoff time.Duration) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if maxRetries >= 0 {
 			sinkHttp.retryMax = maxRetries
@@ -320,7 +320,7 @@ func WithHttpRetry(maxRetries int, backoff time.Duration) httpParams {
 		}
 	}
 }
-func WithHttpSampleRate(rate int32) httpParams {
+func WithHttpSampleRate(rate int32) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.sampleCounter.Store(0)
 		sinkHttp.sampleRate.Store(rate)
@@ -329,7 +329,7 @@ func WithHttpSampleRate(rate int32) httpParams {
 		}
 	}
 }
-func WithHttpSampleWindow(window time.Duration) httpParams {
+func WithHttpSampleWindow(window time.Duration) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		sinkHttp.sampleWindow = window
 		if window > 0 {
@@ -338,14 +338,14 @@ func WithHttpSampleWindow(window time.Duration) httpParams {
 		}
 	}
 }
-func WithHttpStatsInstance(stats *Stats) httpParams {
+func WithHttpStatsInstance(stats *Stats) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if stats != nil {
 			sinkHttp.stats = stats
 		}
 	}
 }
-func WithHttpStatsName(statsRegistry *StatsRegistry, statsName string) httpParams {
+func WithHttpStatsName(statsRegistry *StatsRegistry, statsName string) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if statsName == "" {
 			return
@@ -357,7 +357,7 @@ func WithHttpStatsName(statsRegistry *StatsRegistry, statsName string) httpParam
 		sinkHttp.statsRegistry = statsRegistry
 	}
 }
-func WithHttpTimeout(timeout time.Duration) httpParams {
+func WithHttpTimeout(timeout time.Duration) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if timeout > 0 {
 			sinkHttp.client.Timeout = timeout
@@ -494,10 +494,10 @@ var fieldExtractor = map[TypeField]func(Field) any{
 }
 
 // Private structures
-type httpParams func(*SinkHttp)
+type httpOptions func(*SinkHttp)
 
 // Private functions
-func withHttpStatsSuffix(suffix string) httpParams {
+func withHttpStatsSuffix(suffix string) httpOptions {
 	return func(sinkHttp *SinkHttp) {
 		if sinkHttp.statsName != "" {
 			sinkHttp.statsName += suffix
