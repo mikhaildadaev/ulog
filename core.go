@@ -323,7 +323,7 @@ func GetAuthor() string {
 	return Author
 }
 func GetCopyright() string {
-	return fmt.Sprintf("Copyright © 2022-%d %s. Licensed under AGPL-3.0-or-later.", time.Now().Year(), Author)
+	return fmt.Sprintf("Copyright © 2026-%d %s. Dual-licensed under AGPL-3.0-only or commercial license.", time.Now().Year(), Author)
 }
 func GetVersion() string {
 	return Version
