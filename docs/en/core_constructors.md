@@ -117,6 +117,10 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 [INFO] type="trace" environment="production" namespace="exam-telemetry" service="payments" name="test" kind=2 trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
 ```
 
+::: tip **Note**
+Calling `SetExtractor()` without arguments clears all extraction keys: previously configured keys are dropped and records stop being enriched from `context.Context`. Passing a context to `InfoWithContext` etc. remains valid — it is simply no longer expanded into fields. To restore extraction, call `SetExtractor(keys...)` again.
+:::
+
 | Name                                                                         | Description                                                                     | Values                                                             | Default          |
 |------------------------------------------------------------------------------|---------------------------------------------------------------------------------|--------------------------------------------------------------------|------------------|
 | [`WithExtractor()`](/en/core_options#withextractor-setextractor)             | Auto-extract fields from `context.Context` by key names                         | `keys ...string`                                                   |                  |

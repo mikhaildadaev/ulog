@@ -23,6 +23,7 @@ sinkS3, errS3 := ulog.NewSinkS3(endPoint, region, bucket, accessKey, secretKey,
 	ulog.WithS3Batch(1, 0),
 )
 if errS3 != nil {
+	fmt.Println("skip:", errS3)
 	return
 }
 defer sinkS3.Close()

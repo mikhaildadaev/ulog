@@ -21,6 +21,7 @@ sinkHttp, errHttp := ulog.NewSinkHttp(endPoint,
 	ulog.WithHttpTimeout(2*time.Second),
 )
 if errHttp != nil {
+	fmt.Println("skip:", errHttp)
 	return
 }
 defer sinkHttp.Close()

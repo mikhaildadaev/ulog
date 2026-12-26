@@ -28,6 +28,7 @@ sinkFile, errFile := ulog.NewSinkFile(endPoint,
 	ulog.WithFileMaxSize(100),
 )
 if errFile != nil {
+	fmt.Println("skip:", errFile)
 	return
 }
 defer sinkFile.Close()
