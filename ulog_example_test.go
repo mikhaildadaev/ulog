@@ -581,6 +581,7 @@ func Example_sinkfile_constructors_newSinkFile() {
 		ulog.WithFileMaxSize(100),
 	)
 	if errFile != nil {
+		fmt.Println("skip:", errFile)
 		return
 	}
 	defer sinkFile.Close()
@@ -932,6 +933,7 @@ func Example_sinkhttp_constructors_newSinkHttp() {
 		ulog.WithHttpTimeout(2*time.Second),
 	)
 	if errHttp != nil {
+		fmt.Println("skip:", errHttp)
 		return
 	}
 	defer sinkHttp.Close()
@@ -2321,6 +2323,7 @@ func Example_sinks3_constructors_newSinkS3() {
 		ulog.WithS3Batch(1, 0),
 	)
 	if errS3 != nil {
+		fmt.Println("skip:", errS3)
 		return
 	}
 	defer sinkS3.Close()
