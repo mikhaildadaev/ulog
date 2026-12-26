@@ -6,7 +6,7 @@ outline: deep
 
 ULOG 采用双重许可模式，您可自行选择：
 
-- **开源许可**：[AGPL-3.0-only](https://github.com/mikhaildadaev/ulog/blob/main/LICENSE.md) —
+- **开源许可**：[AGPL-3.0-only](https://spdx.org/licenses/AGPL-3.0-only.html) —
   免费使用，但须遵守该许可证的全部条款，包括：衍生作品须开源，
   以及作为网络服务部署的修改版本须提供源代码。完整文本见
   [LICENSE](https://github.com/mikhaildadaev/ulog/blob/main/LICENSE.md) 文件。
