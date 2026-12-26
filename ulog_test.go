@@ -70,7 +70,7 @@ func Test_core_constructors_newTelemetryLog(t *testing.T) {
 	)
 	defer telemetry.Close()
 	telemetryLogger := NewTelemetryLogger(LevelInfo, telemetry)
-	telemetryLogger.Print("test text")
+	telemetryLogger.Println("test text")
 	if !strings.Contains(buf.String(), "test text") {
 		t.Errorf("Expected 'test text', got %q", buf.String())
 	}
@@ -939,7 +939,7 @@ func Test_core_stress_ignore(t *testing.T) {
 			)
 			defer telemetry.Close()
 			telemetryLogger := NewTelemetryLogger(LevelError, telemetry)
-			telemetryLogger.Print(elem.message)
+			telemetryLogger.Println(elem.message)
 			output := buf.String()
 			if elem.expected {
 				if output != "" {
