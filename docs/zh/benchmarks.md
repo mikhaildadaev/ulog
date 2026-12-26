@@ -47,8 +47,7 @@ Debug 调用始终包含调用者信息（参见 Limits），因此明显慢于 
 *在 Intel Core i9-9880H (2.30 GHz) 上测试。*
 :::
 
-## TelemetryLog(Error) Performance
-这些基准测试衡量 `TelemetryLog` 适配器 —— 标准库 `log` 包与 `ulog` 之间的桥梁。每次调用都经过与 `log.Print` 兼容的入口，按配置的级别（`LevelError`）过滤后写入 `io.Discard`。
+这些基准测试衡量 `TelemetryLogger` 适配器 —— 标准库 `log` 包与 `ulog` 之间的桥梁。每次调用都经过与 `log.Print` 兼容的入口，按配置的级别（`LevelError`）过滤后写入 `io.Discard`。
 
 ### MultiThread
 | Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
@@ -63,7 +62,7 @@ Debug 调用始终包含调用者信息（参见 Limits），因此明显慢于 
 | Sync      | 1.7M       | 668.6        | 304           | 2      |
 
 ::: tip **注**
-这是 `ulog` 中最轻量的路径：不提取上下文，也不格式化字段 —— 消息本身就是纯字符串。与 `Telemetry`（约 1,800–2,200 B/op）相比，`TelemetryLog` 每次调用的内存分配要少 4–6 倍。
+这是 `ulog` 中最轻量的路径：不提取上下文，也不格式化字段 —— 消息本身就是纯字符串。与 `Telemetry`（约 1,800–2,200 B/op）相比，`TelemetryLogger` 每次调用的内存分配要少 5–7 倍。
 
 与标准库 `log` 包的即插即用兼容性正是这个适配器的意义所在：它面向现有代码库的渐进式迁移，让替换日志器时无需改动调用处。
 

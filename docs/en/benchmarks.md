@@ -46,8 +46,7 @@ Async mode adds queue overhead per call; its benefit is not lower per-call laten
 *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 :::
 
-## TelemetryLog(Error) Performance
-These benchmarks measure the `TelemetryLog` adapter — the bridge from the standard `log` package to `ulog`. Each call goes through `log.Print`-compatible entry, is filtered by the configured level (`LevelError`), and is written to `io.Discard`.
+These benchmarks measure the `TelemetryLogger` adapter — the bridge from the standard `log` package to `ulog`. Each call goes through `log.Print`-compatible entry, is filtered by the configured level (`LevelError`), and is written to `io.Discard`.
 
 ### MultiThread
 | Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
@@ -62,7 +61,7 @@ These benchmarks measure the `TelemetryLog` adapter — the bridge from the stan
 | Sync      | 1.7M       | 668.6        | 304           | 2      |
 
 ::: tip **Note**
-This is the lightest path in `ulog`: no context extraction and no field formatting — the message is a plain string. Compared to `Telemetry` (~1,800–2,200 B/op), `TelemetryLog` allocates 4–6 times less per call.
+This is the lightest path in `ulog`: no context extraction and no field formatting — the message is a plain string. Compared to `Telemetry` (~1,800–2,200 B/op), `TelemetryLogger` allocates 5–7 times less per call.
 
 Drop-in compatibility with the standard `log` package is the point of this adapter: it is meant for gradual migration of existing codebases, where switching a logger must not change call sites.
 

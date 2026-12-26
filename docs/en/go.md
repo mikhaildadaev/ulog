@@ -33,7 +33,7 @@ go test -race ./...
 - **OTLP (protobuf)** — `OpenTelemetry` protocol for Loki, Prometheus and Tempo.
 
 ## Limits
-- **Async buffer**: if full, log is written synchronously (no blocking)
+- **Async buffer**: if full, the record falls back to a synchronous write (no drops, brief blocking of the caller)
 - **Caller information**: only for `LevelDebug` (performance optimization)
 - **Time precision**: microseconds (6 digits) — sufficient for 99% of use cases, reduces allocations
 - **Deduplication cache**: in-memory only, cleared periodically (no persistence across restarts)
