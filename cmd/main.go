@@ -254,6 +254,13 @@ const statsPageHTML = `<!DOCTYPE html>
 </script>
 </body>
 </html>`
+const (
+	environment = "production"
+	host_id     = "demo-host-1"
+	instance_id = "demo-instance-1"
+	namespace   = "demo-app-1"
+	version     = "1.0.0"
+)
 const spansPerTrace = 5
 
 // Private variables
@@ -560,9 +567,12 @@ func (g *generator) emit() {
 }
 func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 	fields := []ulog.Field{
-		ulog.String("environment", "production"),
-		ulog.String("namespace", "demo-app"),
+		ulog.String("environment", environment),
+		ulog.String("host_id", host_id),
+		ulog.String("instance_id", instance_id),
+		ulog.String("namespace", namespace),
 		ulog.String("service", comp.name),
+		ulog.String("version", version),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
 		ulog.String("user_id", fmt.Sprintf("user-%06d", rand.Intn(10000))),
@@ -589,9 +599,12 @@ func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID string) {
 	name := comp.metricNames[rand.Intn(len(comp.metricNames))]
 	fields := []ulog.Field{
-		ulog.String("environment", "production"),
-		ulog.String("namespace", "demo-app"),
+		ulog.String("environment", environment),
+		ulog.String("host_id", host_id),
+		ulog.String("instance_id", instance_id),
+		ulog.String("namespace", namespace),
 		ulog.String("service", comp.name),
+		ulog.String("version", version),
 		ulog.String("name", name),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
@@ -625,9 +638,12 @@ func (g *generator) emitTrace(comp *componentSpec, traceID, spanID, parentSpanID
 	isError := rand.Float64() < clamp01(comp.errorRate*g.errorRate)
 	duration := time.Duration(rand.Intn(300)+20) * time.Millisecond
 	fields := []ulog.Field{
-		ulog.String("environment", "production"),
-		ulog.String("namespace", "demo-app"),
+		ulog.String("environment", environment),
+		ulog.String("host_id", host_id),
+		ulog.String("instance_id", instance_id),
+		ulog.String("namespace", namespace),
 		ulog.String("service", comp.name),
+		ulog.String("version", version),
 		ulog.String("name", comp.spanNames[rand.Intn(len(comp.spanNames))]),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
