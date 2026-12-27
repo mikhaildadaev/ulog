@@ -41,8 +41,10 @@ type TypeTheme int
 
 // Public constants
 const (
-	Author  = "Mikhail Dadaev"
-	Version = "2.2.0"
+	Author   string = "Mikhail Dadaev"
+	Language string = "go"
+	Name     string = "ulog"
+	Version  string = "2.2.0"
 )
 const (
 	DataLog TypeData = iota
