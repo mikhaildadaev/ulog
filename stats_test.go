@@ -321,7 +321,6 @@ func Test_Stats_OTLP_Cloud(t *testing.T) {
 	if errOTLP != nil {
 		t.Fatal(errOTLP)
 	}
-	defer sinkOTLP.Close()
 	teeSink := NewTeeSink(sinkOTLP.Logs, sinkOTLP.Metrics, sinkOTLP.Traces)
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, teeSink),

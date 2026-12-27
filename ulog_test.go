@@ -1304,7 +1304,6 @@ func Test_sinkfile_options_writeWithAttributes(t *testing.T) {
 		if err != nil {
 			t.Fatalf("NewSinkFile failed: %v", err)
 		}
-		defer sinkFile.Close()
 		telemetry := NewTelemetry(
 			WithMode(ModeSync, sinkFile),
 			WithFormat(FormatJson),
@@ -1411,6 +1410,7 @@ func Test_sinkhttp_factories_newSinkDiscord(t *testing.T) {
 	if errDiscord != nil {
 		t.Fatalf("NewSinkDiscord: %v", errDiscord)
 	}
+	defer sinkDiscord.Close()
 	fields := []Field{
 		String("environment", "production"),
 		String("message", "test"),
@@ -1425,7 +1425,6 @@ func Test_sinkhttp_factories_newSinkDiscord(t *testing.T) {
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
-	sinkDiscord.Close()
 }
 func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 	t.Run("all_invalid_keys_leave_empty_key", func(t *testing.T) {
@@ -1447,6 +1446,7 @@ func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 		if errKafka != nil {
 			t.Fatalf("NewSinkKafka: %v", errKafka)
 		}
+		defer sinkKafka.Close()
 		fields := []Field{
 			String("trace_id", "bad"),
 			String("span_id", "also-bad"),
@@ -1461,7 +1461,6 @@ func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)
 		}
-		sinkKafka.Close()
 	})
 	t.Run("batch_byte_drop", func(t *testing.T) {
 		var received atomic.Int64
@@ -1474,6 +1473,7 @@ func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 		if errKafka != nil {
 			t.Fatalf("NewSinkKafka: %v", errKafka)
 		}
+		defer sinkKafka.Close()
 		for i := 0; i < 100; i++ {
 			_, err := sinkKafka.WriteWithAttributes(
 				WriteAttributes{
@@ -1505,7 +1505,6 @@ func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 		if got := received.Load(); got != 1 {
 			t.Errorf("expected 1 batch (count-flush), got %d: 900KB record must be dropped before send, not 413-retry", got)
 		}
-		sinkKafka.Close()
 	})
 	t.Run("happy_path", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1553,6 +1552,7 @@ func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 		if errKafka != nil {
 			t.Fatalf("NewSinkKafka: %v", errKafka)
 		}
+		defer sinkKafka.Close()
 		fields := []Field{
 			String("service", "test-service"),
 			String("message", "test"),
@@ -1571,7 +1571,6 @@ func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)
 		}
-		sinkKafka.Close()
 	})
 	t.Run("invalid_trace_occupies_slot", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1592,6 +1591,7 @@ func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 		if errKafka != nil {
 			t.Fatalf("NewSinkKafka: %v", errKafka)
 		}
+		defer sinkKafka.Close()
 		fields := []Field{
 			String("trace_id", "not-a-trace-id"),
 			String("span_id", "0000000000000002"),
@@ -1607,7 +1607,6 @@ func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)
 		}
-		sinkKafka.Close()
 	})
 	t.Run("merge_rejects_oversized_part", func(t *testing.T) {
 		big := strings.Repeat("x", 900*1024)
@@ -1820,23 +1819,13 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 	if errOTLP != nil {
 		t.Fatalf("NewSinkOTLP: %v", errOTLP)
 	}
-	defer sinkOTLP.Close()
-	telemetryLog := NewTelemetry(
-		WithMode(ModeSync, sinkOTLP.Logs),
+	teeSink := NewTeeSink(sinkOTLP)
+	telemetry := NewTelemetry(
+		WithMode(ModeSync, teeSink),
 		WithFormat(FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryMetric := NewTelemetry(
-		WithMode(ModeSync, sinkOTLP.Metrics),
-		WithFormat(FormatJson),
-	)
-	defer telemetryMetric.Close()
-	telemetryTrace := NewTelemetry(
-		WithMode(ModeSync, sinkOTLP.Traces),
-		WithFormat(FormatJson),
-	)
-	defer telemetryTrace.Close()
-	telemetryLog.Error(DataLog,
+	defer telemetry.Close()
+	telemetry.Error(DataLog,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1845,7 +1834,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetryMetric.Error(DataMetric,
+	telemetry.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1855,7 +1844,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetryMetric.Error(DataMetric,
+	telemetry.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1865,7 +1854,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetryMetric.Error(DataMetric,
+	telemetry.Error(DataMetric,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -1878,7 +1867,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetryTrace.Error(DataTrace,
+	telemetry.Error(DataTrace,
 		String("environment", "production"),
 		String("service", "test-service"),
 		String("namespace", "payments"),
@@ -2522,6 +2511,7 @@ func Test_sinkhttp_factories_newSinkSlack(t *testing.T) {
 	if errSlack != nil {
 		t.Fatalf("NewSinkSlack: %v", errSlack)
 	}
+	defer sinkSlack.Close()
 	fields := []Field{
 		String("message", "test"),
 	}
@@ -2535,7 +2525,6 @@ func Test_sinkhttp_factories_newSinkSlack(t *testing.T) {
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
-	sinkSlack.Close()
 }
 func Test_sinkhttp_factories_newSinkTelegram(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2565,6 +2554,7 @@ func Test_sinkhttp_factories_newSinkTelegram(t *testing.T) {
 	if errTelegram != nil {
 		t.Fatalf("NewSinkTelegram: %v", errTelegram)
 	}
+	defer sinkTelegram.Close()
 	fields := []Field{
 		String("message", "test"),
 	}
@@ -2578,7 +2568,6 @@ func Test_sinkhttp_factories_newSinkTelegram(t *testing.T) {
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
-	sinkTelegram.Close()
 }
 func Test_sinkhttp_factories_newSinkTempo(t *testing.T) {
 	var wg sync.WaitGroup
@@ -2815,6 +2804,7 @@ func Test_sinkhttp_factories_newSinkWeCom(t *testing.T) {
 	if errWeCom != nil {
 		t.Fatalf("NewSinkWeCom: %v", errWeCom)
 	}
+	defer sinkWeCom.Close()
 	fields := []Field{
 		String("message", "test"),
 	}
@@ -2828,7 +2818,6 @@ func Test_sinkhttp_factories_newSinkWeCom(t *testing.T) {
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
-	sinkWeCom.Close()
 }
 func Test_sinkhttp_options_batch(t *testing.T) {
 	var (
@@ -2964,6 +2953,7 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
+		defer sinkHttp.Close()
 		attributes := WriteAttributes{
 			typeLevel: LevelError,
 			typeData:  DataLog,
@@ -2988,6 +2978,7 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
+		defer sinkHttp.Close()
 		attributes := WriteAttributes{
 			typeLevel: LevelError,
 			typeData:  DataLog,
@@ -3013,6 +3004,7 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
+		defer sinkHttp.Close()
 		attributes := WriteAttributes{
 			typeLevel: LevelError,
 			typeData:  DataLog,
@@ -3125,6 +3117,7 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
+		defer sinkHttp.Close()
 		attributes := WriteAttributes{
 			typeLevel: LevelError,
 			typeData:  DataLog,
@@ -3159,6 +3152,7 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 		if errHttp != nil {
 			t.Fatal(errHttp)
 		}
+		defer sinkHttp.Close()
 		attributes := WriteAttributes{
 			typeLevel: LevelError,
 			typeData:  DataLog,
@@ -3366,6 +3360,7 @@ func Test_sinkhttp_options_rateLimit(t *testing.T) {
 	if errHttp != nil {
 		t.Fatal(errHttp)
 	}
+	defer sinkHttp.Close()
 	attributes := WriteAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
@@ -3409,6 +3404,7 @@ func Test_sinkhttp_options_retry(t *testing.T) {
 	if errHttp != nil {
 		t.Fatal(errHttp)
 	}
+	defer sinkHttp.Close()
 	attributes := WriteAttributes{
 		typeData:  DataLog,
 		typeLevel: LevelInfo,
@@ -3944,7 +3940,7 @@ func Test_sinkhttp_stress_longRun(t *testing.T) {
 	if count.Load() == 0 {
 		t.Error("expected messages to be written")
 	}
-	if sinkHttp.closed {
+	if sinkHttp.closed.Load() {
 		t.Error("sink should not be closed")
 	}
 }
@@ -4384,7 +4380,6 @@ func Test_teesink_constructors_newTeeSink(t *testing.T) {
 		t.Fatalf("NewSinkHttp(traces): %v", err)
 	}
 	teeSink := NewTeeSink(sinkLogs, sinkMetrics, sinkTraces)
-	defer teeSink.Close()
 	telemetry := NewTelemetry(
 		WithMode(ModeSync, teeSink),
 		WithFormat(FormatJson),
@@ -4445,9 +4440,7 @@ func Test_teesink_stress_replaceDoesNotClose(t *testing.T) {
 	fake := &fakeCloser{closeCount: &closeCount}
 	tee := NewTeeSink(fake)
 	defer tee.Close()
-
 	tee.Replace(0, &bytes.Buffer{})
-
 	if closeCount.Load() != 0 {
 		t.Errorf("Replace should not close old writer, closed %d times", closeCount.Load())
 	}
