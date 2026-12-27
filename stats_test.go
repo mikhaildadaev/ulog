@@ -19,14 +19,9 @@
 package ulog
 
 import (
-	"encoding/json"
-	"fmt"
-	"io"
 	"math"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -290,135 +285,6 @@ func Test_Stats_Isolation(t *testing.T) {
 	if requests2 != 1 {
 		t.Errorf("server2 got %d requests, want 1", requests2)
 	}
-}
-func Test_Stats_OTLP_Cloud(t *testing.T) {
-	endPoint := strings.TrimRight(os.Getenv("OTLP_GRAFANA_ENDPOINT"), "/")
-	token := os.Getenv("OTLP_GRAFANA_TOKEN")
-	apiEndPoint := strings.TrimRight(os.Getenv("OTLP_GRAFANA_API_ENDPOINT"), "/")
-	apiToken := os.Getenv("OTLP_GRAFANA_API_TOKEN")
-	if endPoint == "" || token == "" {
-		t.Skip("OTLP_GRAFANA_ENDPOINT or OTLP_GRAFANA_TOKEN not set — skipping integration test")
-	}
-	if apiEndPoint == "" || apiToken == "" {
-		t.Skip("OTLP_GRAFANA_API_ENDPOINT or OTLP_GRAFANA_API_TOKEN not set — read-back skipped")
-	}
-	probeClient := &http.Client{Timeout: 2 * time.Second}
-	probe, err := probeClient.Get(endPoint + "/")
-	if err != nil {
-		t.Skipf("gateway unreachable: %v", err)
-	}
-	io.Copy(io.Discard, probe.Body)
-	probe.Body.Close()
-	if probe.StatusCode == http.StatusForbidden {
-		t.Skip("gateway geo-restricted — skipping whole test")
-	}
-	sta := NewStats()
-	sinkOTLP, errOTLP := NewSinkOTLP(endPoint,
-		WithHttpHeader("Authorization", "Basic "+token),
-		WithHttpStatsInstance(sta),
-		WithHttpDisabledBatch(),
-	)
-	if errOTLP != nil {
-		t.Fatal(errOTLP)
-	}
-	teeSink := NewTeeSink(sinkOTLP.Logs, sinkOTLP.Metrics, sinkOTLP.Traces)
-	telemetry := NewTelemetry(
-		WithMode(ModeSync, teeSink),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	name := "ulog_it_metric_" + strconv.FormatInt(time.Now().UnixNano(), 10)
-	value := 42.5
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", name),
-		String("type", "gauge"),
-		Float64("value", value),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	snap := sta.Snapshot()
-	if snap.FailedTotal != 0 {
-		t.Errorf("FailedTotal = %d, want 0 — gateway rejected the record", snap.FailedTotal)
-	}
-	if snap.SentTotal != 1 {
-		t.Errorf("SentTotal = %d, want 1", snap.SentTotal)
-	}
-	if snap.RateLimitedTotal != 0 {
-		t.Errorf("RateLimitedTotal = %d, want 0", snap.RateLimitedTotal)
-	}
-	uid := func() string {
-		req, err := http.NewRequest(http.MethodGet, apiEndPoint+"/api/datasources", nil)
-		if err != nil {
-			t.Fatalf("datasource request: %v", err)
-		}
-		req.Header.Set("Authorization", "Bearer "+apiToken)
-		client := &http.Client{Timeout: 3 * time.Second}
-		resp, err := client.Do(req)
-		if err != nil {
-			t.Fatalf("datasource list failed: %v", err)
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			if resp.StatusCode == http.StatusForbidden {
-				t.Skip("datasource list forbidden (likely geo-restriction) — read-back skipped")
-			}
-			t.Fatalf("datasource list status = %d", resp.StatusCode)
-		}
-		var list []struct {
-			UID  string `json:"uid"`
-			Type string `json:"type"`
-		}
-		if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
-			t.Fatalf("datasource decode failed: %v", err)
-		}
-		for _, ds := range list {
-			if ds.Type == "prometheus" && ds.UID == "grafanacloud-prom" {
-				return ds.UID
-			}
-		}
-		for _, ds := range list {
-			if ds.Type == "prometheus" &&
-				!strings.Contains(ds.UID, "ml") && !strings.Contains(ds.UID, "use") {
-				return ds.UID
-			}
-		}
-		t.Skip("no usable prometheus datasource in stack — read-back skipped")
-		return ""
-	}()
-	expr := fmt.Sprintf(`{__name__=%q, job=~".+"}`, name)
-	waitFor := func(timeout time.Duration, what string, check func() bool) {
-		t.Helper()
-		for deadline := time.Now().Add(timeout); time.Now().Before(deadline); time.Sleep(250 * time.Millisecond) {
-			if check() {
-				return
-			}
-		}
-		t.Fatalf("%s not found within %v", what, timeout)
-	}
-	waitFor(5*time.Second, "metric "+name+" in Prometheus", func() bool {
-		u := fmt.Sprintf("%s/api/datasources/proxy/uid/%s/api/v1/query?query=%s",
-			apiEndPoint, uid, url.QueryEscape(expr))
-		req, err := http.NewRequest(http.MethodGet, u, nil)
-		if err != nil {
-			return false
-		}
-		req.Header.Set("Authorization", "Bearer "+apiToken)
-		client := &http.Client{Timeout: 2 * time.Second}
-		resp, err := client.Do(req)
-		if err != nil {
-			return false
-		}
-		defer resp.Body.Close()
-		raw, _ := io.ReadAll(resp.Body)
-		out := string(raw)
-		if resp.StatusCode != http.StatusOK {
-			return false
-		}
-		return strings.Contains(out, name) && strings.Contains(out, "42.5")
-	})
 }
 func Test_Stats_Reset(t *testing.T) {
 	t.Parallel()

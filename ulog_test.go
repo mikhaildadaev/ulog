@@ -57,7 +57,7 @@ func Test_core_constructors_newTelemetry(t *testing.T) {
 	if telemetry == nil {
 		t.Fatal("NewTelemetry returned nil")
 	}
-	telemetry.Info(DataLog, String("message", "test info text"))
+	telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 	if !strings.Contains(buf.String(), "test info text") {
 		t.Errorf("Expected 'test info text', got %q", buf.String())
 	}
@@ -83,15 +83,15 @@ func Test_core_options_method(t *testing.T) {
 		responseBool bool
 	}{
 		{"Debug", testDebug, LevelDebug, true},
-		{"DebugWithContext", testDebugWithContext, LevelDebug, true},
+		{"DebugWithoutContext", testDebugWithoutContext, LevelDebug, true},
 		{"Error", testError, LevelError, true},
-		{"ErrorWithContext", testErrorWithContext, LevelError, true},
+		{"ErrorWithoutContext", testErrorWithoutContext, LevelError, true},
 		{"Fatal", testFatal, LevelFatal, true},
-		{"FatalWithContext", testFatalWithContext, LevelFatal, true},
+		{"FatalWithoutContext", testFatalWithoutContext, LevelFatal, true},
 		{"Info", testInfo, LevelInfo, true},
-		{"InfoWithContext", testInfoWithContext, LevelInfo, true},
+		{"InfoWithoutContext", testInfoWithoutContext, LevelInfo, true},
 		{"Warn", testWarn, LevelWarn, true},
-		{"WarnWithContext", testWarnWithContext, LevelWarn, true},
+		{"WarnWithoutContext", testWarnWithoutContext, LevelWarn, true},
 	}
 	for _, elem := range array {
 		t.Run(elem.name, func(t *testing.T) {
@@ -197,7 +197,7 @@ func Test_core_options_extractor(t *testing.T) {
 				WithMode(ModeSync, buf),
 			)
 			defer telemetry.Close()
-			telemetry.InfoWithContext(elem.context, DataLog, String("message", "test info text"))
+			telemetry.Info(elem.context, DataLog, String("message", "test info text"))
 			output := buf.String()
 			checkExtractor(t, elem, output)
 		})
@@ -208,7 +208,7 @@ func Test_core_options_extractor(t *testing.T) {
 			telemetry.SetExtractor(elem.keys...)
 			telemetry.SetFormat(FormatJson)
 			telemetry.SetMode(ModeSync, buf)
-			telemetry.InfoWithContext(elem.context, DataLog, String("message", "test info text"))
+			telemetry.Info(elem.context, DataLog, String("message", "test info text"))
 			output := buf.String()
 			checkExtractor(t, elem, output)
 		})
@@ -231,7 +231,7 @@ func Test_core_options_format(t *testing.T) {
 				WithMode(ModeSync, buf, 0),
 			)
 			defer telemetry.Close()
-			telemetry.Info(DataLog, String("message", "test info text"))
+			telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 			output := buf.String()
 			if !strings.Contains(output, elem.expect) {
 				t.Errorf("Expected output to contain %q, got %q", elem.expect, output)
@@ -243,7 +243,7 @@ func Test_core_options_format(t *testing.T) {
 			defer telemetry.Close()
 			telemetry.SetFormat(elem.format)
 			telemetry.SetMode(ModeSync, buf, 0)
-			telemetry.Info(DataLog, String("message", "test info text"))
+			telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 			output := buf.String()
 			if !strings.Contains(output, elem.expect) {
 				t.Errorf("Expected output to contain %q, got %q", elem.expect, output)
@@ -258,31 +258,31 @@ func Test_core_options_level(t *testing.T) {
 		functionTest func(Telemetry)
 		responseBool bool
 	}{
-		{"Debug->Debug", LevelDebug, testDebug, true},
-		{"Debug->Info", LevelDebug, testInfo, true},
-		{"Debug->Warn", LevelDebug, testWarn, true},
-		{"Debug->Error", LevelDebug, testError, true},
-		{"Debug->Fatal", LevelDebug, testFatal, true},
-		{"Error->Debug", LevelError, testDebug, false},
-		{"Error->Info", LevelError, testInfo, false},
-		{"Error->Warn", LevelError, testWarn, false},
-		{"Error->Error", LevelError, testError, true},
-		{"Error->Fatal", LevelError, testFatal, true},
-		{"Fatal->Debug", LevelFatal, testDebug, false},
-		{"Fatal->Info", LevelFatal, testInfo, false},
-		{"Fatal->Warn", LevelFatal, testWarn, false},
-		{"Fatal->Error", LevelFatal, testError, false},
-		{"Fatal->Fatal", LevelFatal, testFatal, true},
-		{"Info->Debug", LevelInfo, testDebug, false},
-		{"Info->Info", LevelInfo, testInfo, true},
-		{"Info->Warn", LevelInfo, testWarn, true},
-		{"Info->Error", LevelInfo, testError, true},
-		{"Info->Fatal", LevelInfo, testFatal, true},
-		{"Warn->Debug", LevelWarn, testDebug, false},
-		{"Warn->Info", LevelWarn, testInfo, false},
-		{"Warn->Warn", LevelWarn, testWarn, true},
-		{"Warn->Error", LevelWarn, testError, true},
-		{"Warn->Fatal", LevelWarn, testFatal, true},
+		{"Debug->Debug", LevelDebug, testDebugWithoutContext, true},
+		{"Debug->Info", LevelDebug, testInfoWithoutContext, true},
+		{"Debug->Warn", LevelDebug, testWarnWithoutContext, true},
+		{"Debug->Error", LevelDebug, testErrorWithoutContext, true},
+		{"Debug->Fatal", LevelDebug, testFatalWithoutContext, true},
+		{"Error->Debug", LevelError, testDebugWithoutContext, false},
+		{"Error->Info", LevelError, testInfoWithoutContext, false},
+		{"Error->Warn", LevelError, testWarnWithoutContext, false},
+		{"Error->Error", LevelError, testErrorWithoutContext, true},
+		{"Error->Fatal", LevelError, testFatalWithoutContext, true},
+		{"Fatal->Debug", LevelFatal, testDebugWithoutContext, false},
+		{"Fatal->Info", LevelFatal, testInfoWithoutContext, false},
+		{"Fatal->Warn", LevelFatal, testWarnWithoutContext, false},
+		{"Fatal->Error", LevelFatal, testErrorWithoutContext, false},
+		{"Fatal->Fatal", LevelFatal, testFatalWithoutContext, true},
+		{"Info->Debug", LevelInfo, testDebugWithoutContext, false},
+		{"Info->Info", LevelInfo, testInfoWithoutContext, true},
+		{"Info->Warn", LevelInfo, testWarnWithoutContext, true},
+		{"Info->Error", LevelInfo, testErrorWithoutContext, true},
+		{"Info->Fatal", LevelInfo, testFatalWithoutContext, true},
+		{"Warn->Debug", LevelWarn, testDebugWithoutContext, false},
+		{"Warn->Info", LevelWarn, testInfoWithoutContext, false},
+		{"Warn->Warn", LevelWarn, testWarnWithoutContext, true},
+		{"Warn->Error", LevelWarn, testErrorWithoutContext, true},
+		{"Warn->Fatal", LevelWarn, testFatalWithoutContext, true},
 	}
 	for _, elem := range array {
 		t.Run("WithLevel/"+elem.name, func(t *testing.T) {
@@ -321,7 +321,7 @@ func Test_core_options_mode(t *testing.T) {
 		telemetry := NewTelemetry(
 			WithMode(ModeAsync, writerBuf, 1000),
 		)
-		telemetry.Info(DataLog, String("message", "test info text"))
+		telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 		telemetry.Close()
 		if writerBuf.Len() == 0 {
 			t.Error("Async mode: expected output, got nothing")
@@ -334,7 +334,7 @@ func Test_core_options_mode(t *testing.T) {
 		writerBuf := &bytes.Buffer{}
 		telemetry := NewTelemetry()
 		telemetry.SetMode(ModeAsync, writerBuf, 1000)
-		telemetry.Info(DataLog, String("message", "test info text"))
+		telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 		telemetry.Close()
 		if writerBuf.Len() == 0 {
 			t.Error("Async mode: expected output, got nothing")
@@ -348,7 +348,7 @@ func Test_core_options_mode(t *testing.T) {
 		telemetry := NewTelemetry(
 			WithMode(ModeSync, writerBuf),
 		)
-		telemetry.Info(DataLog, String("message", "test info text"))
+		telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 		telemetry.Close()
 		if writerBuf.Len() == 0 {
 			t.Error("Sync mode: expected output, got nothing")
@@ -361,7 +361,7 @@ func Test_core_options_mode(t *testing.T) {
 		writerBuf := &bytes.Buffer{}
 		telemetry := NewTelemetry()
 		telemetry.SetMode(ModeSync, writerBuf)
-		telemetry.Info(DataLog, String("message", "test info text"))
+		telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 		telemetry.Close()
 		if writerBuf.Len() == 0 {
 			t.Error("Sync mode: expected output, got nothing")
@@ -874,7 +874,7 @@ func Test_core_stress_caller(t *testing.T) {
 	defer telemetry.Close()
 	line := 0
 	_, _, line, _ = runtime.Caller(0)
-	telemetry.Debug(DataLog, String("msg", "test"))
+	telemetry.DebugWithoutContext(DataLog, String("msg", "test"))
 	output := buf.String()
 	expected := fmt.Sprintf(`"caller":"ulog_test.go:%d"`, line+1)
 	if !strings.Contains(output, expected) {
@@ -885,7 +885,7 @@ func Test_core_stress_close(t *testing.T) {
 	t.Run("Async", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		telemetry := NewTelemetry(WithMode(ModeAsync, buf, 100))
-		telemetry.Info(DataLog, String("message", "test info text"))
+		telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 		err := telemetry.Close()
 		if err != nil {
 			t.Errorf("Close() returned error: %v", err)
@@ -898,7 +898,7 @@ func Test_core_stress_close(t *testing.T) {
 	t.Run("Sync", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		telemetry := NewTelemetry(WithMode(ModeSync, buf))
-		telemetry.Info(DataLog, String("message", "test info text"))
+		telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 		err := telemetry.Close()
 		if err != nil {
 			t.Errorf("Close() returned error: %v", err)
@@ -1314,7 +1314,7 @@ func Test_sinkfile_options_writeWithAttributes(t *testing.T) {
 			WithLevel(LevelDebug),
 		)
 		defer telemetry.Close()
-		telemetry.Info(DataLog,
+		telemetry.InfoWithoutContext(DataLog,
 			String("message", "hello from telemetry"),
 			Int("user_id", 12345),
 		)
@@ -1829,43 +1829,35 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 	}
 	teeSink := NewTeeSink(sinkOTLP)
 	telemetry := NewTelemetry(
+		WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 		WithMode(ModeSync, teeSink),
 		WithFormat(FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
+	telemetry.Error(DefaultContext, DataLog,
+		String("namespace", "test-loki"),
 		String("message", "test"),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
+	telemetry.Error(DefaultContext, DataMetric,
+		String("namespace", "test-prometheus"),
 		String("name", "http_requests_total"),
 		String("type", "counter"),
 		Float64("value", 42.0),
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
+	telemetry.Error(DefaultContext, DataMetric,
+		String("namespace", "test-prometheus"),
 		String("name", "cpu_usage"),
 		String("type", "gauge"),
 		Float64("value", 0.75),
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DataMetric,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
+	telemetry.Error(DefaultContext, DataMetric,
+		String("namespace", "test-prometheus"),
 		String("name", "http_request_duration_seconds"),
 		String("type", "histogram"),
 		Int64("count", 150),
@@ -1875,13 +1867,10 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DataTrace,
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
+	telemetry.Error(DefaultContext, DataTrace,
+		String("namespace", "test-tempo"),
 		String("name", "test"),
 		Kind(KindServer),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("parent_span_id", "AAA19B7E-C3C1-B100"),
 		Duration("duration", 150*time.Millisecond),
@@ -4401,22 +4390,36 @@ func Test_teesink_constructors_newTeeSink(t *testing.T) {
 		WithFormat(FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(DataLog,
-		String("service", "test-service-loki"),
-		String("message", "test log"),
+	telemetry.Error(DefaultContext, DataLog,
+		String("namespace", "test-loki"),
+		String("message", "test"),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetry.Error(DataMetric,
-		String("service", "test-service-prometheus"),
+	telemetry.Error(DefaultContext, DataMetric,
+		String("namespace", "test-prometheus"),
 		String("name", "http_requests_total"),
 		String("type", "counter"),
 		Float64("value", 42.0),
+		String("method", "GET"),
+		String("path", "/api/users"),
 	)
-	telemetry.Error(DataTrace,
-		String("service", "test-service-tempo"),
+	telemetry.Error(DefaultContext, DataTrace,
+		String("namespace", "test-tempo"),
 		String("name", "test"),
 		Kind(KindServer),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("parent_span_id", "AAA19B7E-C3C1-B100"),
 		Duration("duration", 150*time.Millisecond),
+		Time("start_time", time.Now().Add(-5*time.Second)),
 		String("status", "OK"),
+		String("status_message", "everything is fine"),
+		Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		String("http.method", "GET"),
+		String("http.url", "/api/users"),
+		Int("http.status_code", 200),
 	)
 	mu.Lock()
 	defer mu.Unlock()
@@ -4752,40 +4755,40 @@ func checkTheme(t *testing.T, level, expectedPrefix string, elem struct {
 	}
 }
 func testDebug(telemetry Telemetry) {
-	telemetry.Debug(DataLog, String("message", "test debug text"))
+	telemetry.Debug(context.Background(), DataLog, String("message", "test debug text"))
 }
-func testDebugWithContext(telemetry Telemetry) {
-	telemetry.DebugWithContext(context.Background(), DataLog, String("message", "test debug text"))
+func testDebugWithoutContext(telemetry Telemetry) {
+	telemetry.DebugWithoutContext(DataLog, String("message", "test debug text"))
 }
 func testError(telemetry Telemetry) {
-	telemetry.Error(DataLog, String("message", "test error text"))
+	telemetry.Error(context.Background(), DataLog, String("message", "test error text"))
 }
-func testErrorWithContext(telemetry Telemetry) {
-	telemetry.ErrorWithContext(context.Background(), DataLog, String("message", "test error text"))
+func testErrorWithoutContext(telemetry Telemetry) {
+	telemetry.ErrorWithoutContext(DataLog, String("message", "test error text"))
 }
 func testFatal(telemetry Telemetry) {
 	oldExit := osExit
 	osExit = func(int) {}
 	defer func() { osExit = oldExit }()
-	telemetry.Fatal(DataLog, String("message", "test fatal text"))
+	telemetry.Fatal(context.Background(), DataLog, String("message", "test fatal text"))
 }
-func testFatalWithContext(telemetry Telemetry) {
+func testFatalWithoutContext(telemetry Telemetry) {
 	oldExit := osExit
 	osExit = func(int) {}
 	defer func() { osExit = oldExit }()
-	telemetry.FatalWithContext(context.Background(), DataLog, String("message", "test fatal text"))
+	telemetry.FatalWithoutContext(DataLog, String("message", "test fatal text"))
 }
 func testInfo(telemetry Telemetry) {
-	telemetry.Info(DataLog, String("message", "test info text"))
+	telemetry.Info(context.Background(), DataLog, String("message", "test info text"))
 }
-func testInfoWithContext(telemetry Telemetry) {
-	telemetry.InfoWithContext(context.Background(), DataLog, String("message", "test info text"))
+func testInfoWithoutContext(telemetry Telemetry) {
+	telemetry.InfoWithoutContext(DataLog, String("message", "test info text"))
 }
 func testWarn(telemetry Telemetry) {
-	telemetry.Warn(DataLog, String("message", "test warn text"))
+	telemetry.Warn(context.Background(), DataLog, String("message", "test warn text"))
 }
-func testWarnWithContext(telemetry Telemetry) {
-	telemetry.WarnWithContext(context.Background(), DataLog, String("message", "test warn text"))
+func testWarnWithoutContext(telemetry Telemetry) {
+	telemetry.WarnWithoutContext(DataLog, String("message", "test warn text"))
 }
 func protobufAll(b []byte, field int) ([][]byte, error) {
 	var out [][]byte
