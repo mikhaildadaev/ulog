@@ -254,66 +254,74 @@ const statsPageHTML = `<!DOCTYPE html>
 </script>
 </body>
 </html>`
-const (
-	environment = "production"
-	host_id     = "demo-host-1"
-	instance_id = "demo-instance-1"
-	namespace   = "demo-app-1"
-	version     = "1.0.0"
-)
 const spansPerTrace = 5
 
 // Private variables
-var componentSpecs = []componentSpec{
-	{
-		name: "api-gateway", errorRate: 0.05,
-		methods:     []string{"GET", "POST", "PUT", "DELETE"},
-		paths:       []string{"/api/users", "/api/orders", "/api/search"},
-		messages:    []string{"request handled", "request routed", "cache miss"},
-		metricNames: []string{"http_requests_total", "http_request_duration_seconds"},
-		spanNames:   []string{"GET /api/users", "POST /api/orders", "route"},
-	},
-	{
-		name: "auth-service", errorRate: 0.02,
-		methods:     []string{"POST", "GET"},
-		paths:       []string{"/auth/login", "/auth/token", "/auth/refresh"},
-		messages:    []string{"token issued", "session refreshed", "login ok"},
-		metricNames: []string{"auth_attempts_total", "auth_active_sessions"},
-		spanNames:   []string{"verify credentials", "issue token"},
-	},
-	{
-		name: "payment-service", errorRate: 0.15,
-		methods:     []string{"POST"},
-		paths:       []string{"/payments/charge", "/payments/refund"},
-		messages:    []string{"payment captured", "refund processed"},
-		metricNames: []string{"payment_amount", "payment_failures_total"},
-		spanNames:   []string{"charge card", "process refund"},
-	},
-	{
-		name: "search-service", errorRate: 0.08,
-		methods:     []string{"GET"},
-		paths:       []string{"/search", "/search/suggest"},
-		messages:    []string{"search completed", "index updated"},
-		metricNames: []string{"search_queries_total", "search_index_size"},
-		spanNames:   []string{"query index", "rank results"},
-	},
-	{
-		name: "background-worker", errorRate: 0.10,
-		methods:     []string{"PUT"},
-		paths:       []string{"/jobs/process", "/jobs/cleanup"},
-		messages:    []string{"job done", "job scheduled", "queue drained"},
-		metricNames: []string{"queue_depth", "jobs_processed_total"},
-		spanNames:   []string{"process job", "cleanup"},
-	},
-}
-var logFailures = []logFailure{
-	{"connection refused", "network", 502},
-	{"context deadline exceeded", "timeout", 504},
-	{"too many requests", "rate-limit", 429},
-	{"validation failed", "validation", 400},
-	{"entity not found", "not-found", 404},
-	{"internal error", "internal", 500},
-}
+var (
+	componentSpecs = []componentSpec{
+		{
+			name: "api-gateway", errorRate: 0.05,
+			methods:     []string{"GET", "POST", "PUT", "DELETE"},
+			paths:       []string{"/api/users", "/api/orders", "/api/search"},
+			messages:    []string{"request handled", "request routed", "cache miss"},
+			metricNames: []string{"http_requests_total", "http_request_duration_seconds"},
+			spanNames:   []string{"GET /api/users", "POST /api/orders", "route"},
+		},
+		{
+			name: "auth-service", errorRate: 0.02,
+			methods:     []string{"POST", "GET"},
+			paths:       []string{"/auth/login", "/auth/token", "/auth/refresh"},
+			messages:    []string{"token issued", "session refreshed", "login ok"},
+			metricNames: []string{"auth_attempts_total", "auth_active_sessions"},
+			spanNames:   []string{"verify credentials", "issue token"},
+		},
+		{
+			name: "payment-service", errorRate: 0.15,
+			methods:     []string{"POST"},
+			paths:       []string{"/payments/charge", "/payments/refund"},
+			messages:    []string{"payment captured", "refund processed"},
+			metricNames: []string{"payment_amount", "payment_failures_total"},
+			spanNames:   []string{"charge card", "process refund"},
+		},
+		{
+			name: "search-service", errorRate: 0.08,
+			methods:     []string{"GET"},
+			paths:       []string{"/search", "/search/suggest"},
+			messages:    []string{"search completed", "index updated"},
+			metricNames: []string{"search_queries_total", "search_index_size"},
+			spanNames:   []string{"query index", "rank results"},
+		},
+		{
+			name: "background-worker", errorRate: 0.10,
+			methods:     []string{"PUT"},
+			paths:       []string{"/jobs/process", "/jobs/cleanup"},
+			messages:    []string{"job done", "job scheduled", "queue drained"},
+			metricNames: []string{"queue_depth", "jobs_processed_total"},
+			spanNames:   []string{"process job", "cleanup"},
+		},
+	}
+	demoContext = func() context.Context {
+		c := context.Background()
+		for key, value := range map[string]string{
+			"environment": "production",
+			"host_id":     "demo-host-1",
+			"instance_id": "demo-instance-id",
+			"namespace":   "demo-app-1",
+			"version":     "1.0.0",
+		} {
+			c = context.WithValue(c, key, value)
+		}
+		return c
+	}()
+	logFailures = []logFailure{
+		{"connection refused", "network", 502},
+		{"context deadline exceeded", "timeout", 504},
+		{"too many requests", "rate-limit", 429},
+		{"validation failed", "validation", 400},
+		{"entity not found", "not-found", 404},
+		{"internal error", "internal", 500},
+	}
+)
 
 // Private structures
 type componentSpec struct {
@@ -418,6 +426,7 @@ func main() {
 	}
 	teeSink := ulog.NewTeeSink(sinkOTLP)
 	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "namespace", "version"),
 		ulog.WithMode(ulog.ModeSync, teeSink),
 		ulog.WithFormat(ulog.FormatJson),
 	)
@@ -567,12 +576,7 @@ func (g *generator) emit() {
 }
 func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 	fields := []ulog.Field{
-		ulog.String("environment", environment),
-		ulog.String("host_id", host_id),
-		ulog.String("instance_id", instance_id),
-		ulog.String("namespace", namespace),
 		ulog.String("service", comp.name),
-		ulog.String("version", version),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
 		ulog.String("user_id", fmt.Sprintf("user-%06d", rand.Intn(10000))),
@@ -587,24 +591,19 @@ func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 			ulog.String("error.kind", failure.kind),
 			ulog.Int("http.status_code", failure.status),
 		)
-		g.telemetry.Error(ulog.DataLog, fields...)
+		g.telemetry.Error(demoContext, ulog.DataLog, fields...)
 		return
 	}
 	fields = append(fields,
 		ulog.String("message", comp.messages[rand.Intn(len(comp.messages))]),
 		ulog.Int("http.status_code", 200),
 	)
-	g.telemetry.Info(ulog.DataLog, fields...)
+	g.telemetry.InfoWithoutContext(ulog.DataLog, fields...)
 }
 func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID string) {
 	name := comp.metricNames[rand.Intn(len(comp.metricNames))]
 	fields := []ulog.Field{
-		ulog.String("environment", environment),
-		ulog.String("host_id", host_id),
-		ulog.String("instance_id", instance_id),
-		ulog.String("namespace", namespace),
 		ulog.String("service", comp.name),
-		ulog.String("version", version),
 		ulog.String("name", name),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
@@ -632,18 +631,13 @@ func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID str
 			ulog.Floats64("explicit_bounds", bounds),
 		)
 	}
-	g.telemetry.Info(ulog.DataMetric, fields...)
+	g.telemetry.Info(demoContext, ulog.DataMetric, fields...)
 }
 func (g *generator) emitTrace(comp *componentSpec, traceID, spanID, parentSpanID string) {
 	isError := rand.Float64() < clamp01(comp.errorRate*g.errorRate)
 	duration := time.Duration(rand.Intn(300)+20) * time.Millisecond
 	fields := []ulog.Field{
-		ulog.String("environment", environment),
-		ulog.String("host_id", host_id),
-		ulog.String("instance_id", instance_id),
-		ulog.String("namespace", namespace),
 		ulog.String("service", comp.name),
-		ulog.String("version", version),
 		ulog.String("name", comp.spanNames[rand.Intn(len(comp.spanNames))]),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
@@ -666,7 +660,7 @@ func (g *generator) emitTrace(comp *componentSpec, traceID, spanID, parentSpanID
 			ulog.String("status_message", "everything is fine"),
 		)
 	}
-	g.telemetry.Info(ulog.DataTrace, fields...)
+	g.telemetry.Info(demoContext, ulog.DataTrace, fields...)
 }
 func (g *generator) run(ctx context.Context, rate int) {
 	if rate <= 0 {
