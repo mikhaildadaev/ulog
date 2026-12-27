@@ -115,13 +115,15 @@ var (
 
 // Private structures
 type asyncWriter struct {
-	closed bool
-	ch     chan []byte
-	mutex  sync.RWMutex
-	once   sync.Once
-	stats  *Stats
-	wg     sync.WaitGroup
-	writer io.Writer
+	ch       chan []byte
+	closeErr error
+	closed   atomic.Bool
+	draining atomic.Bool
+	mutex    sync.RWMutex
+	once     sync.Once
+	stats    *Stats
+	wg       sync.WaitGroup
+	writer   io.Writer
 }
 type colorTheme struct {
 	caller      string
@@ -141,16 +143,16 @@ type standardTelemetry struct {
 }
 type universalTelemetry struct {
 	cache         sync.Map
-	extractor     ContextExtractor
+	extractor     atomic.Value
 	format        atomic.Int32
 	level         atomic.Int32
 	mode          TypeMode
 	mutex         sync.RWMutex
-	stats         *Stats
+	stats         atomic.Pointer[Stats]
 	statsName     string
 	statsRegistry *StatsRegistry
-	theme         colorTheme
-	writer        io.Writer
+	theme         atomic.Value
+	writer        atomic.Pointer[io.Writer]
 }
 type standardTelemetryOptions func(*standardTelemetry)
 type universalTelemetryOptions func(*universalTelemetry)
@@ -168,96 +170,50 @@ func newAsyncWriter(writer io.Writer, bufferSize int, stats *Stats) *asyncWriter
 	go asyncWriter.run()
 	return asyncWriter
 }
+func newExtractor(keys ...string) ContextExtractor {
+	return func(ctx context.Context) []Field {
+		if ctx == nil {
+			return nil
+		}
+		fields := make([]Field, 0, len(keys))
+		for _, key := range keys {
+			if val := ctx.Value(key); val != nil {
+				switch v := val.(type) {
+				case string:
+					fields = append(fields, String(key, v))
+				case int:
+					fields = append(fields, Int(key, v))
+				case int64:
+					fields = append(fields, Int64(key, v))
+				case float32:
+					fields = append(fields, Float64(key, float64(v)))
+				case float64:
+					fields = append(fields, Float64(key, v))
+				case bool:
+					fields = append(fields, Bool(key, v))
+				case time.Time:
+					fields = append(fields, Time(key, v))
+				case time.Duration:
+					fields = append(fields, Duration(key, v))
+				default:
+					fields = append(fields, String(key, fmt.Sprintf("%v", v)))
+				}
+			}
+		}
+		return fields
+	}
+}
 
 // Private functions
-func getLevelNumber(level TypeLevel) int {
-	switch level {
-	case LevelDebug:
-		return 5
-	case LevelInfo:
-		return 9
-	case LevelWarn:
-		return 13
-	case LevelError:
-		return 17
-	case LevelFatal:
-		return 21
-	default:
-		return 0
+func closeWriter(writer io.Writer) error {
+	switch writer {
+	case nil, io.Discard, os.Stdout, os.Stderr, DefaultWriterOut, DefaultWriterErr, DefaultWriterNull:
+		return nil
 	}
-}
-func getLevelText(typeLevel TypeLevel) string {
-	switch typeLevel {
-	case LevelDebug:
-		return "DEBUG"
-	case LevelInfo:
-		return "INFO"
-	case LevelWarn:
-		return "WARN"
-	case LevelError:
-		return "ERROR"
-	case LevelFatal:
-		return "FATAL"
-	default:
-		return "UNKNOWN"
+	if closer, ok := writer.(io.Closer); ok {
+		return closer.Close()
 	}
-}
-func getTime(dataBuf *bytes.Buffer, timestamp time.Time) {
-	var prefix, tz string
-	unixSec := timestamp.Unix()
-	unixNano := timestamp.UnixNano()
-	timeCacheMu.RLock()
-	if timeCacheSec == unixSec {
-		prefix = timeCachePrefix
-		tz = timeCacheTZ
-		timeCacheMu.RUnlock()
-	} else {
-		timeCacheMu.RUnlock()
-		timeCacheMu.Lock()
-		if timeCacheSec != unixSec {
-			timeCachePrefix = timestamp.Format("2006-01-02T15:04:05")
-			timeCacheSec = unixSec
-			timeCacheTZ = timestamp.Format("-07:00")
-		}
-		prefix = timeCachePrefix
-		tz = timeCacheTZ
-		timeCacheMu.Unlock()
-	}
-	millis := (unixNano / 1_000_000) % 1000
-	micros := (unixNano / 1_000) % 1000
-	dataBuf.WriteString(prefix)
-	dataBuf.WriteByte('.')
-	dataBuf.WriteByte(byte('0' + (millis/100)%10))
-	dataBuf.WriteByte(byte('0' + (millis/10)%10))
-	dataBuf.WriteByte(byte('0' + millis%10))
-	dataBuf.WriteByte(byte('0' + (micros/100)%10))
-	dataBuf.WriteByte(byte('0' + (micros/10)%10))
-	dataBuf.WriteByte(byte('0' + micros%10))
-	dataBuf.WriteString(tz)
-}
-func getTypeData(buf *bytes.Buffer, typeData TypeData) {
-	switch typeData {
-	case DataLog:
-		buf.WriteString(`log`)
-	case DataMetric:
-		buf.WriteString(`metric`)
-	case DataTrace:
-		buf.WriteString(`trace`)
-	default:
-		buf.WriteString(`unknown`)
-	}
-}
-func getTypeTelemetry(typeData TypeData) string {
-	switch typeData {
-	case DataLog:
-		return "LOG"
-	case DataMetric:
-		return "METRIC"
-	case DataTrace:
-		return "TRACE"
-	default:
-		return "UNKNOWN"
-	}
+	return nil
 }
 func escapeJson(buf *bytes.Buffer, s string) {
 	start := 0
@@ -598,6 +554,95 @@ func getDefaultTheme() colorTheme {
 	}
 	return themeDark
 }
+func getLevelNumber(level TypeLevel) int {
+	switch level {
+	case LevelDebug:
+		return 5
+	case LevelInfo:
+		return 9
+	case LevelWarn:
+		return 13
+	case LevelError:
+		return 17
+	case LevelFatal:
+		return 21
+	default:
+		return 0
+	}
+}
+func getLevelText(typeLevel TypeLevel) string {
+	switch typeLevel {
+	case LevelDebug:
+		return "DEBUG"
+	case LevelInfo:
+		return "INFO"
+	case LevelWarn:
+		return "WARN"
+	case LevelError:
+		return "ERROR"
+	case LevelFatal:
+		return "FATAL"
+	default:
+		return "UNKNOWN"
+	}
+}
+func getTime(dataBuf *bytes.Buffer, timestamp time.Time) {
+	var prefix, tz string
+	unixSec := timestamp.Unix()
+	unixNano := timestamp.UnixNano()
+	timeCacheMu.RLock()
+	if timeCacheSec == unixSec {
+		prefix = timeCachePrefix
+		tz = timeCacheTZ
+		timeCacheMu.RUnlock()
+	} else {
+		timeCacheMu.RUnlock()
+		timeCacheMu.Lock()
+		if timeCacheSec != unixSec {
+			timeCachePrefix = timestamp.Format("2006-01-02T15:04:05")
+			timeCacheSec = unixSec
+			timeCacheTZ = timestamp.Format("-07:00")
+		}
+		prefix = timeCachePrefix
+		tz = timeCacheTZ
+		timeCacheMu.Unlock()
+	}
+	millis := (unixNano / 1_000_000) % 1000
+	micros := (unixNano / 1_000) % 1000
+	dataBuf.WriteString(prefix)
+	dataBuf.WriteByte('.')
+	dataBuf.WriteByte(byte('0' + (millis/100)%10))
+	dataBuf.WriteByte(byte('0' + (millis/10)%10))
+	dataBuf.WriteByte(byte('0' + millis%10))
+	dataBuf.WriteByte(byte('0' + (micros/100)%10))
+	dataBuf.WriteByte(byte('0' + (micros/10)%10))
+	dataBuf.WriteByte(byte('0' + micros%10))
+	dataBuf.WriteString(tz)
+}
+func getTypeData(buf *bytes.Buffer, typeData TypeData) {
+	switch typeData {
+	case DataLog:
+		buf.WriteString(`log`)
+	case DataMetric:
+		buf.WriteString(`metric`)
+	case DataTrace:
+		buf.WriteString(`trace`)
+	default:
+		buf.WriteString(`unknown`)
+	}
+}
+func getTypeTelemetry(typeData TypeData) string {
+	switch typeData {
+	case DataLog:
+		return "LOG"
+	case DataMetric:
+		return "METRIC"
+	case DataTrace:
+		return "TRACE"
+	default:
+		return "UNKNOWN"
+	}
+}
 func isInternalFrame(fn, file string) bool {
 	if fn == "" {
 		return true
@@ -610,42 +655,106 @@ func isInternalFrame(fn, file string) bool {
 	}
 	return strings.HasPrefix(fn, "runtime.") || strings.HasPrefix(fn, "log.") || strings.HasPrefix(fn, "log/slog.") || strings.HasPrefix(fn, "testing.")
 }
-func newExtractor(keys ...string) ContextExtractor {
-	return func(ctx context.Context) []Field {
-		if ctx == nil {
-			return nil
-		}
-		fields := make([]Field, 0, len(keys))
-		for _, key := range keys {
-			if val := ctx.Value(key); val != nil {
-				switch v := val.(type) {
-				case string:
-					fields = append(fields, String(key, v))
-				case int:
-					fields = append(fields, Int(key, v))
-				case int64:
-					fields = append(fields, Int64(key, v))
-				case float32:
-					fields = append(fields, Float64(key, float64(v)))
-				case float64:
-					fields = append(fields, Float64(key, v))
-				case bool:
-					fields = append(fields, Bool(key, v))
-				case time.Time:
-					fields = append(fields, Time(key, v))
-				case time.Duration:
-					fields = append(fields, Duration(key, v))
-				default:
-					fields = append(fields, String(key, fmt.Sprintf("%v", v)))
-				}
+
+// Public methods
+func (asyncWriter *asyncWriter) Close() error {
+	asyncWriter.once.Do(func() {
+		defer func() {
+			if r := recover(); r != nil {
+				asyncWriter.closeErr = fmt.Errorf("ulog: panic during asyncWriter.Close(): %v", r)
 			}
-		}
-		return fields
+		}()
+		asyncWriter.shutdown()
+		asyncWriter.mutex.Lock()
+		asyncWriter.closeErr = closeWriter(asyncWriter.writer)
+		asyncWriter.mutex.Unlock()
+	})
+	return asyncWriter.closeErr
+}
+func (asyncWriter *asyncWriter) Flush() error {
+	asyncWriter.draining.Store(true)
+	asyncWriter.wg.Wait()
+	asyncWriter.mutex.RLock()
+	writer := asyncWriter.writer
+	asyncWriter.mutex.RUnlock()
+	if flusher, ok := writer.(interface{ Flush() error }); ok {
+		return flusher.Flush()
 	}
+	return nil
+}
+func (asyncWriter *asyncWriter) Write(p []byte) (n int, err error) {
+	buf := make([]byte, len(p))
+	copy(buf, p)
+	asyncWriter.mutex.RLock()
+	if asyncWriter.closed.Load() || asyncWriter.draining.Load() {
+		asyncWriter.mutex.RUnlock()
+		asyncWriter.stats.incAsyncDropped()
+		return len(p), nil
+	}
+	asyncWriter.wg.Add(1)
+	select {
+	case asyncWriter.ch <- buf:
+		asyncWriter.mutex.RUnlock()
+		return len(p), nil
+	default:
+		asyncWriter.wg.Done()
+		n, err = asyncWriter.fallbackWriteLocked(buf)
+		asyncWriter.mutex.RUnlock()
+		asyncWriter.stats.incAsyncDropped()
+		return n, err
+	}
+}
+func (standardTelemetry *standardTelemetry) Write(p []byte) (n int, err error) {
+	standardTelemetry.mutex.Lock()
+	defer standardTelemetry.mutex.Unlock()
+	start := 0
+	end := len(p)
+	for start < end && p[start] <= ' ' {
+		start++
+	}
+	for end > start && p[end-1] <= ' ' {
+		end--
+	}
+	if start >= end {
+		return 0, nil
+	}
+	if standardTelemetry.isIgnored(p[start:end]) {
+		return len(p), nil
+	}
+	message := string(p[start:end])
+	switch TypeLevel(standardTelemetry.level.Load()) {
+	case LevelDebug:
+		standardTelemetry.telemetry.Debug(DataLog, String("message", message))
+	case LevelInfo:
+		standardTelemetry.telemetry.Info(DataLog, String("message", message))
+	case LevelWarn:
+		standardTelemetry.telemetry.Warn(DataLog, String("message", message))
+	case LevelError:
+		standardTelemetry.telemetry.Error(DataLog, String("message", message))
+	case LevelFatal:
+		if universal, ok := standardTelemetry.telemetry.(*universalTelemetry); ok {
+			attributes := WriteAttributes{
+				typeData:   DataLog,
+				typeFormat: TypeFormat(universal.format.Load()),
+				typeLevel:  LevelFatal,
+			}
+			universal.route(context.Background(), attributes, []Field{String("message", message)})
+		} else {
+			standardTelemetry.telemetry.Fatal(DataLog, String("message", message))
+		}
+	}
+	return len(p), nil
+}
+func (universalTelemetry *universalTelemetry) Write(p []byte) (n int, err error) {
+	writer := universalTelemetry.writer.Load()
+	if writer == nil {
+		return 0, nil
+	}
+	return (*writer).Write(p)
 }
 
 // Private methods
-func (asyncWriter *asyncWriter) fallbackWrite(buf []byte) (int, error) {
+func (asyncWriter *asyncWriter) fallbackWriteLocked(buf []byte) (int, error) {
 	if asyncWriter.writer == nil {
 		fmt.Fprintf(DefaultWriterErr, "ulog: asyncWriter.writer is nil, dropping log message\n")
 		return 0, nil
@@ -683,16 +792,18 @@ func (asyncWriter *asyncWriter) run() {
 }
 func (asyncWriter *asyncWriter) shutdown() {
 	asyncWriter.mutex.Lock()
-	if asyncWriter.closed {
+	if asyncWriter.closed.Load() {
 		asyncWriter.mutex.Unlock()
 		return
 	}
-	asyncWriter.closed = true
-	asyncWriter.mutex.Unlock()
+	asyncWriter.closed.Store(true)
+	asyncWriter.draining.Store(true)
 	close(asyncWriter.ch)
+	asyncWriter.mutex.Unlock()
 	asyncWriter.wg.Wait()
 }
 func (asyncWriter *asyncWriter) sync() error {
+	asyncWriter.draining.Store(true)
 	asyncWriter.wg.Wait()
 	return nil
 }
@@ -753,23 +864,27 @@ func (universalTelemetry *universalTelemetry) route(context context.Context, att
 	if attributes.typeLevel == LevelDebug {
 		attributes.caller = universalTelemetry.getCaller()
 	}
-	if universalTelemetry.extractor != nil && context != nil {
-		extractorFields := universalTelemetry.extractor(context)
-		if len(extractorFields) > 0 {
-			merged := make([]Field, 0, len(fields)+len(extractorFields))
-			merged = append(merged, fields...)
-			merged = append(merged, extractorFields...)
-			fields = merged
+	if context != nil {
+		if extractor := universalTelemetry.extractor.Load(); extractor != nil {
+			if fn, ok := extractor.(ContextExtractor); ok {
+				extractorFields := fn(context)
+				if len(extractorFields) > 0 {
+					merged := make([]Field, 0, len(fields)+len(extractorFields))
+					merged = append(merged, fields...)
+					merged = append(merged, extractorFields...)
+					fields = merged
+				}
+			}
 		}
 	}
-	universalTelemetry.mutex.RLock()
-	attributes.theme = universalTelemetry.theme
-	stats := universalTelemetry.stats
-	writer := universalTelemetry.writer
-	universalTelemetry.mutex.RUnlock()
-	if writer == nil {
+	theme, _ := universalTelemetry.theme.Load().(colorTheme)
+	stats := universalTelemetry.stats.Load()
+	writerPtr := universalTelemetry.writer.Load()
+	if writerPtr == nil || stats == nil {
 		return
 	}
+	attributes.theme = theme
+	writer := *writerPtr
 	stats.incSent()
 	if sinks, ok := writer.(SinkWriter); ok {
 		n, err := sinks.WriteWithAttributes(attributes, fields)
@@ -796,5 +911,25 @@ func (universalTelemetry *universalTelemetry) route(context context.Context, att
 		fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
 	} else {
 		stats.addSentBytes(int64(dataBuf.Len()))
+	}
+}
+func (universalTelemetry *universalTelemetry) setStatsInstance(stats *Stats) {
+	if stats == nil {
+		return
+	}
+	universalTelemetry.stats.Store(stats)
+	if writerPtr := universalTelemetry.writer.Load(); writerPtr != nil {
+		if asyncWriter, ok := (*writerPtr).(*asyncWriter); ok {
+			asyncWriter.mutex.Lock()
+			asyncWriter.stats = stats
+			asyncWriter.mutex.Unlock()
+		}
+	}
+	universalTelemetry.mutex.Lock()
+	registry := universalTelemetry.statsRegistry
+	name := universalTelemetry.statsName
+	universalTelemetry.mutex.Unlock()
+	if registry != nil && name != "" {
+		registry.Register(name, stats)
 	}
 }
