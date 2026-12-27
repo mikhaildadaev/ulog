@@ -724,13 +724,13 @@ func (standardTelemetry *standardTelemetry) Write(p []byte) (n int, err error) {
 	message := string(p[start:end])
 	switch TypeLevel(standardTelemetry.level.Load()) {
 	case LevelDebug:
-		standardTelemetry.telemetry.Debug(DataLog, String("message", message))
+		standardTelemetry.telemetry.DebugWithoutContext(DataLog, String("message", message))
 	case LevelInfo:
-		standardTelemetry.telemetry.Info(DataLog, String("message", message))
+		standardTelemetry.telemetry.InfoWithoutContext(DataLog, String("message", message))
 	case LevelWarn:
-		standardTelemetry.telemetry.Warn(DataLog, String("message", message))
+		standardTelemetry.telemetry.WarnWithoutContext(DataLog, String("message", message))
 	case LevelError:
-		standardTelemetry.telemetry.Error(DataLog, String("message", message))
+		standardTelemetry.telemetry.ErrorWithoutContext(DataLog, String("message", message))
 	case LevelFatal:
 		if universal, ok := standardTelemetry.telemetry.(*universalTelemetry); ok {
 			attributes := WriteAttributes{
@@ -740,7 +740,7 @@ func (standardTelemetry *standardTelemetry) Write(p []byte) (n int, err error) {
 			}
 			universal.route(context.Background(), attributes, []Field{String("message", message)})
 		} else {
-			standardTelemetry.telemetry.Fatal(DataLog, String("message", message))
+			standardTelemetry.telemetry.FatalWithoutContext(DataLog, String("message", message))
 		}
 	}
 	return len(p), nil
