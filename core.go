@@ -41,10 +41,10 @@ type TypeTheme int
 
 // Public constants
 const (
-	Author   string = "Mikhail Dadaev"
-	Language string = "go"
-	Name     string = "ulog"
-	Version  string = "2.2.0"
+	UlogAuthor   string = "Mikhail Dadaev"
+	UlogLanguage string = "go"
+	UlogName     string = "ulog"
+	UlogVersion  string = "2.2.0"
 )
 const (
 	DataLog TypeData = iota
@@ -323,13 +323,13 @@ func Times(nameKey string, valueTimes []time.Time) Field {
 
 // Public functions
 func GetAuthor() string {
-	return Author
+	return UlogAuthor
 }
 func GetCopyright() string {
-	return fmt.Sprintf("Copyright © 2026-%d %s. Dual-licensed under AGPL-3.0-only or commercial license.", time.Now().Year(), Author)
+	return fmt.Sprintf("Copyright © 2026-%d %s. Dual-licensed under AGPL-3.0-only or commercial license.", time.Now().Year(), UlogAuthor)
 }
 func GetVersion() string {
-	return Version
+	return UlogVersion
 }
 func NormalizeOutput(str string) string {
 	lines := strings.Split(str, "\n")
