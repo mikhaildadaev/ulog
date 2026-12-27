@@ -736,8 +736,8 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 			if spanErr == nil && len(spanID) == 8 {
 				exemplar = protobufAppend(exemplar, 2, nowNano)                    // time_unix_nano (fixed64)
 				exemplar = protobufAppend(exemplar, 3, protobufDouble(data.value)) // as_double
-				exemplar = protobufAppend(exemplar, 10, spanID)                    // span_id (bytes)
-				exemplar = protobufAppend(exemplar, 11, traceID)                   // trace_id (bytes)
+				exemplar = protobufAppend(exemplar, 4, spanID)                     // span_id (bytes)
+				exemplar = protobufAppend(exemplar, 5, traceID)                    // trace_id (bytes)
 			}
 		}
 	}
@@ -765,9 +765,8 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 		dp = protobufAppend(dp, 3, nowNano)                    // time_unix_nano
 		dp = protobufAppend(dp, 4, protobufDouble(data.value)) // as_double
 		for _, a := range otlp.record {
-			dp = protobufAppendKeyValue(dp, 7, a)
+			dp = protobufAppendKeyValue(dp, 7, a) // attributes
 		}
-		// Gauge exemplars are dropped by Prometheus (OpenMetrics) anyway.
 		var gauge []byte
 		gauge = protobufAppend(gauge, 1, dp) // data_points
 		metric = protobufAppend(metric, 5, gauge)
@@ -791,7 +790,6 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 			packedEB = append(packedEB, buf[:]...)
 		}
 		point = protobufAppend(point, 7, packedEB)
-		// Histogram exemplars: pending, needs per-observation value semantics.
 		for _, a := range otlp.record {
 			point = protobufAppendKeyValue(point, 9, a) // attributes
 		}
