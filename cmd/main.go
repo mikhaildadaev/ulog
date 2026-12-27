@@ -374,7 +374,6 @@ func loadEnv(paths ...string) {
 func main() {
 	loadEnv(".env", filepath.Join("..", ".env"))
 	rate := flag.Int("rate", 10, "records per second (0 = only on-demand)")
-	duration := flag.Duration("duration", 0, "run duration (0 = until signal)")
 	burst := flag.Int("burst", 0, "initial burst of records")
 	errorRate := flag.Float64("error-rate", 1.0, "scale factor for per-component error rates")
 	traceRate := flag.Float64("trace-rate", 0.1, "fraction of traces (0..1)")
@@ -399,17 +398,16 @@ func main() {
 	defer stop()
 	authorization := ulog.Base64Auth(instance, apiToken)
 	appReg := ulog.NewStatsRegistry()
-	otlp, err := ulog.NewSinkOTLP(endPoint,
+	sinkOTLP, err := ulog.NewSinkOTLP(endPoint,
 		ulog.WithHttpBatch(50, 500*time.Millisecond),
+		ulog.WithHttpContext(ctx),
 		ulog.WithHttpHeader("Authorization", authorization),
 		ulog.WithHttpStatsName(appReg, "http-otlp"),
 	)
 	if err != nil {
 		log.Fatalf("ulog: SinkOTLP: %v", err)
 	}
-	defer otlp.Close()
-	teeSink := ulog.NewTeeSink(otlp.Logs, otlp.Metrics, otlp.Traces)
-	defer teeSink.Close()
+	teeSink := ulog.NewTeeSink(sinkOTLP)
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, teeSink),
 		ulog.WithFormat(ulog.FormatJson),
@@ -479,14 +477,8 @@ func main() {
 	if *burst > 0 {
 		gen.burst(ctx, *burst)
 	}
-	runCtx := ctx
-	if *duration > 0 {
-		var cancel context.CancelFunc
-		runCtx, cancel = context.WithTimeout(ctx, *duration)
-		defer cancel()
-	}
-	gen.run(runCtx, *rate)
-	<-runCtx.Done()
+	gen.run(ctx, *rate)
+	<-ctx.Done()
 	fmt.Println("ulog: shutting down...")
 }
 func prettyStats(w http.ResponseWriter, r *http.Request, next http.Handler) {
