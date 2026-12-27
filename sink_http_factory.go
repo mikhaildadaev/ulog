@@ -713,8 +713,8 @@ func encodeProtobufLogs(otlp otlpData, attributes WriteAttributes, data lokiData
 		record = protobufAppendKeyValue(record, 6, a) // attributes
 	}
 	record = protobufAppend(record, 11, nowNano) // observed_time_unix_nano (fixed64)
-	scope := protobufAppend(nil, 1, "ulog")
-	scope = protobufAppend(scope, 2, Version)
+	scope := protobufAppend(nil, 1, UlogName)
+	scope = protobufAppend(scope, 2, UlogVersion)
 	scopeLogs := protobufAppend(nil, 1, scope)
 	scopeLogs = protobufAppend(scopeLogs, 2, record)
 	var resource []byte
@@ -798,8 +798,8 @@ func encodeProtobufMetrics(otlp otlpData, data prometheusData) ([]byte, error) {
 		histogram = protobufAppend(histogram, 2, int64(2)) // aggregation_temporality
 		metric = protobufAppend(metric, 9, histogram)
 	}
-	scope := protobufAppend(nil, 1, "ulog")
-	scope = protobufAppend(scope, 2, Version)
+	scope := protobufAppend(nil, 1, UlogName)
+	scope = protobufAppend(scope, 2, UlogVersion)
 	scopeMetrics := protobufAppend(nil, 1, scope)
 	scopeMetrics = protobufAppend(scopeMetrics, 2, metric)
 	var resource []byte
@@ -868,8 +868,8 @@ func encodeProtobufTraces(otlp otlpData, data tempoData) ([]byte, error) {
 	if data.flags != 0 {
 		span = protobufAppend(span, 16, protobufFixed32(uint32(data.flags))) // flags (fixed32)
 	}
-	scope := protobufAppend(nil, 1, "ulog")
-	scope = protobufAppend(scope, 2, Version)
+	scope := protobufAppend(nil, 1, UlogName)
+	scope = protobufAppend(scope, 2, UlogVersion)
 	scopeSpans := protobufAppend(nil, 1, scope)
 	scopeSpans = protobufAppend(scopeSpans, 2, span)
 	var resource []byte
@@ -938,9 +938,9 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 		}
 		appendOpenTelemetryAttributeRecord(&result.record, f)
 	}
-	sdkLanguage := Language
-	sdkName := Name
-	sdkVersion := Version
+	sdkLanguage := UlogLanguage
+	sdkName := UlogName
+	sdkVersion := UlogVersion
 	result.resource = append(result.resource,
 		OTLPAttribute{
 			Key:   "telemetry.sdk.language",
