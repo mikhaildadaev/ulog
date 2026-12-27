@@ -60,7 +60,8 @@ type SinkS3 struct {
 	circuitState                 atomic.Int32
 	circuitTimeout               atomic.Int64
 	client                       *http.Client
-	closed                       bool
+	closed                       atomic.Bool
+	closeErr                     error
 	ctx                          context.Context
 	filterLevel                  TypeLevel
 	filterType                   TypeData
@@ -68,7 +69,6 @@ type SinkS3 struct {
 	gzipEnabled                  bool
 	headers                      map[string]string
 	method                       string
-	mutex                        sync.Mutex
 	once                         sync.Once
 	retryBackoff                 time.Duration
 	retryMax                     int
@@ -368,21 +368,15 @@ func WithS3Timeout(timeout time.Duration) s3Options {
 
 // Public methods
 func (sinkS3 *SinkS3) Close() error {
-	var err error
 	sinkS3.once.Do(func() {
 		flushCtx, cancel := context.WithTimeout(context.Background(), maxWaitHttp)
 		defer cancel()
+		var errs []error
 		if flushErr := sinkS3.flush(flushCtx); flushErr != nil {
-			err = flushErr
+			errs = append(errs, fmt.Errorf("flush: %w", flushErr))
 			fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 Close flush failed, %v \n", flushErr)
 		}
-		sinkS3.mutex.Lock()
-		if sinkS3.closed {
-			sinkS3.mutex.Unlock()
-			return
-		}
-		sinkS3.closed = true
-		sinkS3.mutex.Unlock()
+		sinkS3.closed.Store(true)
 		sinkS3.batchMutex.Lock()
 		ticker := sinkS3.batchTicker
 		sinkS3.batchTicker = nil
@@ -405,8 +399,9 @@ func (sinkS3 *SinkS3) Close() error {
 		if sinkS3.statsRegistry != nil && sinkS3.statsName != "" {
 			sinkS3.statsRegistry.Unregister(sinkS3.statsName)
 		}
+		sinkS3.closeErr = errors.Join(errs...)
 	})
-	return err
+	return sinkS3.closeErr
 }
 func (sinkS3 *SinkS3) Write(p []byte) (n int, err error) {
 	return sinkS3.writeBody(sinkS3.ctx, p)
@@ -735,9 +730,7 @@ func (sinkS3 *SinkS3) flushLogged() {
 	fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 flush failed, %v \n", err)
 }
 func (sinkS3 *SinkS3) isClosed() bool {
-	sinkS3.mutex.Lock()
-	defer sinkS3.mutex.Unlock()
-	return sinkS3.closed
+	return sinkS3.closed.Load()
 }
 func (sinkS3 *SinkS3) objectKey(entries int) string {
 	now := time.Now().UTC()

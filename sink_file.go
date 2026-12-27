@@ -38,7 +38,8 @@ import (
 // Public structures
 type SinkFile struct {
 	bufWriter     *bufio.Writer
-	closing       atomic.Bool
+	closed        atomic.Bool
+	closeErr      error
 	ctx           context.Context
 	currentSize   int64
 	file          *os.File
@@ -156,9 +157,8 @@ func WithFileStatsName(statsRegistry *StatsRegistry, statsName string) fileOptio
 
 // Public methods
 func (sinkFile *SinkFile) Close() error {
-	var err error
 	sinkFile.once.Do(func() {
-		sinkFile.closing.Store(true)
+		sinkFile.closed.Store(true)
 		sinkFile.mutex.Lock()
 		if sinkFile.flushTicker != nil {
 			sinkFile.flushTicker.Stop()
@@ -179,23 +179,25 @@ func (sinkFile *SinkFile) Close() error {
 		}
 		sinkFile.mutex.Lock()
 		defer sinkFile.mutex.Unlock()
+		var errs []error
 		if sinkFile.bufWriter != nil {
 			if flushErr := sinkFile.bufWriter.Flush(); flushErr != nil {
-				err = flushErr
+				errs = append(errs, fmt.Errorf("flush: %w", flushErr))
 			}
 			sinkFile.bufWriter = nil
 		}
 		if sinkFile.file != nil {
-			if closeErr := sinkFile.file.Close(); closeErr != nil && err == nil {
-				err = closeErr
+			if closeErr := sinkFile.file.Close(); closeErr != nil {
+				errs = append(errs, fmt.Errorf("close file: %w", closeErr))
 			}
 			sinkFile.file = nil
 		}
 		if sinkFile.statsRegistry != nil && sinkFile.statsName != "" {
 			sinkFile.statsRegistry.Unregister(sinkFile.statsName)
 		}
+		sinkFile.closeErr = errors.Join(errs...)
 	})
-	return err
+	return sinkFile.closeErr
 }
 func (sinkFile *SinkFile) Flush() error {
 	sinkFile.mutex.Lock()
@@ -209,7 +211,7 @@ func (sinkFile *SinkFile) Write(p []byte) (int, error) {
 	return sinkFile.writeData(p)
 }
 func (sinkFile *SinkFile) WriteWithAttributes(attributes WriteAttributes, fields []Field) (int, error) {
-	if sinkFile.closing.Load() {
+	if sinkFile.closed.Load() {
 		return 0, errSinkFileClosed
 	}
 	bufData := dataPool.Get().(*bytes.Buffer)
@@ -396,12 +398,12 @@ func (sinkFile *SinkFile) rotate() error {
 		return nil
 	}
 	defer sinkFile.rotating.Store(false)
-	if sinkFile.closing.Load() {
+	if sinkFile.closed.Load() {
 		return nil
 	}
 	sinkFile.mutex.Lock()
 	defer sinkFile.mutex.Unlock()
-	if sinkFile.closing.Load() {
+	if sinkFile.closed.Load() {
 		return nil
 	}
 	if sinkFile.bufWriter != nil {
@@ -439,7 +441,7 @@ func (sinkFile *SinkFile) rotate() error {
 	sinkFile.file = newFile
 	sinkFile.bufWriter = bufio.NewWriterSize(newFile, 64*1024)
 	sinkFile.currentSize = 0
-	if sinkFile.closing.Load() {
+	if sinkFile.closed.Load() {
 		return nil
 	}
 	sinkFile.wg.Add(1)

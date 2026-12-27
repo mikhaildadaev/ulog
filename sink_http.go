@@ -56,7 +56,8 @@ type SinkHttp struct {
 	circuitState                 atomic.Int32
 	circuitTimeout               atomic.Int64
 	client                       *http.Client
-	closed                       bool
+	closed                       atomic.Bool
+	closeErr                     error
 	ctx                          context.Context
 	dedupCache                   sync.Map
 	dedupCacheCount              atomic.Int64
@@ -367,20 +368,16 @@ func WithHttpTimeout(timeout time.Duration) httpOptions {
 
 // Public methods
 func (sinkHttp *SinkHttp) Close() error {
-	var err error
 	sinkHttp.once.Do(func() {
 		flushCtx, cancel := context.WithTimeout(context.Background(), maxWaitHttp)
 		defer cancel()
+		var errs []error
 		if flushErr := sinkHttp.flush(flushCtx); flushErr != nil {
-			err = flushErr
+			errs = append(errs, fmt.Errorf("flush: %w", flushErr))
 			fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp Close flush failed, %v \n", flushErr)
 		}
+		sinkHttp.closed.Store(true)
 		sinkHttp.mutex.Lock()
-		if sinkHttp.closed {
-			sinkHttp.mutex.Unlock()
-			return
-		}
-		sinkHttp.closed = true
 		dedupStopChan := sinkHttp.dedupStopChan
 		sinkHttp.dedupStopChan = nil
 		sinkHttp.mutex.Unlock()
@@ -409,8 +406,9 @@ func (sinkHttp *SinkHttp) Close() error {
 		if sinkHttp.statsRegistry != nil && sinkHttp.statsName != "" {
 			sinkHttp.statsRegistry.Unregister(sinkHttp.statsName)
 		}
+		sinkHttp.closeErr = errors.Join(errs...)
 	})
-	return err
+	return sinkHttp.closeErr
 }
 func (sinkHttp *SinkHttp) Write(p []byte) (n int, err error) {
 	return sinkHttp.writeBody(sinkHttp.ctx, p)
@@ -876,9 +874,7 @@ func (sinkHttp *SinkHttp) hashFields(typeData TypeData, typeLevel TypeLevel, fie
 	return hash.Sum64()
 }
 func (sinkHttp *SinkHttp) isClosed() bool {
-	sinkHttp.mutex.Lock()
-	defer sinkHttp.mutex.Unlock()
-	return sinkHttp.closed
+	return sinkHttp.closed.Load()
 }
 func (sinkHttp *SinkHttp) rebuildBatchBody(batch [][]byte) (body []byte, transient bool, err error) {
 	if limit := sinkHttp.batchBytes.Load(); limit > 0 {

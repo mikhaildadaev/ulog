@@ -60,14 +60,23 @@ func (teeSink *TeeSink) Close() error {
 		writers := teeSink.snapshot()
 		var errs []error
 		for i, w := range writers {
-			if closer, ok := w.(io.Closer); ok {
+			closer, ok := w.(io.Closer)
+			if !ok {
+				continue
+			}
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						errs = append(errs, fmt.Errorf("tee[%d]: panic during Close(): %v", i, r))
+					}
+				}()
 				if err := closer.Close(); err != nil {
 					errs = append(errs, fmt.Errorf("tee[%d]: %w", i, err))
 				}
-			}
+			}()
 		}
 		if len(errs) > 0 {
-			teeSink.closeErr = fmt.Errorf("%w: %v", errTeeSinkClose, errs)
+			teeSink.closeErr = errors.Join(append([]error{errTeeSinkClose}, errs...)...)
 		}
 	})
 	return teeSink.closeErr
@@ -76,14 +85,23 @@ func (teeSink *TeeSink) Flush() error {
 	writers := teeSink.snapshot()
 	var errs []error
 	for i, w := range writers {
-		if flusher, ok := w.(interface{ Flush() error }); ok {
+		flusher, ok := w.(interface{ Flush() error })
+		if !ok {
+			continue
+		}
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					errs = append(errs, fmt.Errorf("tee[%d]: panic during Flush(): %v", i, r))
+				}
+			}()
 			if err := flusher.Flush(); err != nil {
 				errs = append(errs, fmt.Errorf("tee[%d]: %w", i, err))
 			}
-		}
+		}()
 	}
 	if len(errs) > 0 {
-		return fmt.Errorf("%w: %v", errTeeSinkFlush, errs)
+		return errors.Join(append([]error{errTeeSinkFlush}, errs...)...)
 	}
 	return nil
 }
@@ -128,7 +146,7 @@ func (teeSink *TeeSink) Write(p []byte) (n int, err error) {
 		}
 	}
 	if len(errs) > 0 {
-		return len(p), fmt.Errorf("%w: %v", errTeeSinkWrite, errs)
+		return len(p), errors.Join(append([]error{errTeeSinkWrite}, errs...)...)
 	}
 	return len(p), nil
 }
@@ -179,12 +197,15 @@ func (teeSink *TeeSink) WriteWithAttributes(attributes WriteAttributes, fields [
 		}
 	}
 	if len(errs) > 0 {
-		return total, fmt.Errorf("%w: %v", errTeeSinkWrite, errs)
+		return total, errors.Join(append([]error{errTeeSinkWrite}, errs...)...)
 	}
 	return total, nil
 }
 
 // Private variables
+var (
+	_ SinkWriter = (*TeeSink)(nil)
+)
 var (
 	errTeeSinkClose = errors.New("ulog: TeeSink close errors")
 	errTeeSinkFlush = errors.New("ulog: TeeSink flush errors")
