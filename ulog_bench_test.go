@@ -359,7 +359,6 @@ func Benchmark_SinkFile_Multi(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
-			defer sinkFile.Close()
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
 				WithFormat(FormatJson),
@@ -408,7 +407,6 @@ func Benchmark_SinkFile_Single(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
-			defer sinkFile.Close()
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
 				WithFormat(FormatJson),
@@ -451,7 +449,6 @@ func Benchmark_SinkHttp_Multi(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
-			defer sinkHttp.Close()
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
 				WithFormat(FormatJson),
@@ -497,7 +494,6 @@ func Benchmark_SinkHttp_Single(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
-			defer sinkHttp.Close()
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
 				WithFormat(FormatJson),
@@ -543,7 +539,6 @@ func Benchmark_SinkS3_Multi(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
-			defer sinkS3.Close()
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
 				WithFormat(FormatJson),
@@ -590,7 +585,6 @@ func Benchmark_SinkS3_Single(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
-			defer sinkS3.Close()
 			telemetry := NewTelemetry(
 				WithExtractor("node_id", "trace_id"),
 				WithFormat(FormatJson),
