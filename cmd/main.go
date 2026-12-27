@@ -254,6 +254,7 @@ const statsPageHTML = `<!DOCTYPE html>
 </script>
 </body>
 </html>`
+const spansPerTrace = 5
 
 // Private variables
 var componentSpecs = []componentSpec{
@@ -323,12 +324,13 @@ type logFailure struct {
 	status  int
 }
 type generator struct {
-	telemetry  ulog.Telemetry
-	components []componentSpec
-	errorRate  float64
-	traceRate  float64
-	metricRate float64
-	counter    atomic.Int64
+	telemetry    ulog.Telemetry
+	components   []componentSpec
+	errorRate    float64
+	traceRate    float64
+	metricRate   float64
+	counter      atomic.Int64
+	traceCounter atomic.Int64
 }
 
 // Private functions
@@ -521,15 +523,38 @@ func sumInts(values []int64) int64 {
 func (g *generator) emit() {
 	i := g.counter.Add(1)
 	comp := &g.components[int(i)%len(g.components)]
-	traceID := fmt.Sprintf("%032x", i)
-	spanID := fmt.Sprintf("%016x", i)
 	r := rand.Float64()
 	switch {
 	case r < g.traceRate:
-		g.emitTrace(i, comp, traceID, spanID)
+		traceSeq := g.traceCounter.Add(1)
+		traceID := fmt.Sprintf("%032x", (traceSeq-1)/spansPerTrace+1)
+		spanID := fmt.Sprintf("%016x", traceSeq)
+		parentSpanID := ""
+		if (traceSeq-1)%spansPerTrace != 0 {
+			parentSpanID = fmt.Sprintf("%016x", traceSeq-1)
+		}
+		g.emitTrace(comp, traceID, spanID, parentSpanID)
 	case r < g.traceRate+g.metricRate:
+		traceSeq := g.traceCounter.Load()
+		traceID := fmt.Sprintf("%032x", (traceSeq-1)/spansPerTrace+1)
+		if traceSeq == 0 {
+			traceID = fmt.Sprintf("%032x", i)
+		}
+		spanID := fmt.Sprintf("%016x", traceSeq)
+		if traceSeq == 0 {
+			spanID = fmt.Sprintf("%016x", i)
+		}
 		g.emitMetric(i, comp, traceID, spanID)
 	default:
+		traceSeq := g.traceCounter.Load()
+		traceID := fmt.Sprintf("%032x", (traceSeq-1)/spansPerTrace+1)
+		if traceSeq == 0 {
+			traceID = fmt.Sprintf("%032x", i)
+		}
+		spanID := fmt.Sprintf("%016x", traceSeq)
+		if traceSeq == 0 {
+			spanID = fmt.Sprintf("%016x", i)
+		}
 		g.emitLog(comp, traceID, spanID)
 	}
 }
@@ -596,7 +621,7 @@ func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID str
 	}
 	g.telemetry.Info(ulog.DataMetric, fields...)
 }
-func (g *generator) emitTrace(i int64, comp *componentSpec, traceID, spanID string) {
+func (g *generator) emitTrace(comp *componentSpec, traceID, spanID, parentSpanID string) {
 	isError := rand.Float64() < clamp01(comp.errorRate*g.errorRate)
 	duration := time.Duration(rand.Intn(300)+20) * time.Millisecond
 	fields := []ulog.Field{
@@ -610,8 +635,8 @@ func (g *generator) emitTrace(i int64, comp *componentSpec, traceID, spanID stri
 		ulog.Duration("duration", duration),
 		ulog.Time("start_time", time.Now().Add(-duration)),
 	}
-	if i > 1 {
-		fields = append(fields, ulog.String("parent_span_id", fmt.Sprintf("%016x", i-1)))
+	if parentSpanID != "" {
+		fields = append(fields, ulog.String("parent_span_id", parentSpanID))
 	}
 	if isError {
 		failure := logFailures[rand.Intn(len(logFailures))]
