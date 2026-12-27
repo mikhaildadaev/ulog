@@ -51,12 +51,12 @@ func Benchmark_Telemetry_Debug_Multi(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.DebugWithContext(ctx, DataLog, String("message", "test debug text"))
+				telemetry.Debug(ctx, DataLog, String("message", "test debug text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.DebugWithContext(ctx, DataLog, String("message", "test debug text"))
+					telemetry.Debug(ctx, DataLog, String("message", "test debug text"))
 				}
 			})
 		})
@@ -84,11 +84,11 @@ func Benchmark_Telemetry_Debug_Single(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.DebugWithContext(ctx, DataLog, String("message", "test debug text"))
+				telemetry.Debug(ctx, DataLog, String("message", "test debug text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.DebugWithContext(ctx, DataLog, String("message", "test debug text"))
+				telemetry.Debug(ctx, DataLog, String("message", "test debug text"))
 			}
 		})
 	}
@@ -114,12 +114,12 @@ func Benchmark_Telemetry_Error_Multi(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+					telemetry.Error(ctx, DataLog, String("message", "test error text"))
 				}
 			})
 		})
@@ -146,11 +146,11 @@ func Benchmark_Telemetry_Error_Single(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 		})
 	}
@@ -176,12 +176,12 @@ func Benchmark_Telemetry_Info_Multi(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.InfoWithContext(ctx, DataLog, String("message", "test info text"))
+				telemetry.Info(ctx, DataLog, String("message", "test info text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.InfoWithContext(ctx, DataLog, String("message", "test info text"))
+					telemetry.Info(ctx, DataLog, String("message", "test info text"))
 				}
 			})
 		})
@@ -208,11 +208,11 @@ func Benchmark_Telemetry_Info_Single(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.InfoWithContext(ctx, DataLog, String("message", "test info text"))
+				telemetry.Info(ctx, DataLog, String("message", "test info text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.InfoWithContext(ctx, DataLog, String("message", "test info text"))
+				telemetry.Info(ctx, DataLog, String("message", "test info text"))
 			}
 		})
 	}
@@ -238,12 +238,12 @@ func Benchmark_Telemetry_Warn_Multi(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.WarnWithContext(ctx, DataLog, String("message", "test warn text"))
+				telemetry.Warn(ctx, DataLog, String("message", "test warn text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.WarnWithContext(ctx, DataLog, String("message", "test warn text"))
+					telemetry.Warn(ctx, DataLog, String("message", "test warn text"))
 				}
 			})
 		})
@@ -270,11 +270,11 @@ func Benchmark_Telemetry_Warn_Single(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.WarnWithContext(ctx, DataLog, String("message", "test warn text"))
+				telemetry.Warn(ctx, DataLog, String("message", "test warn text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.WarnWithContext(ctx, DataLog, String("message", "test warn text"))
+				telemetry.Warn(ctx, DataLog, String("message", "test warn text"))
 			}
 		})
 	}
@@ -366,12 +366,12 @@ func Benchmark_SinkFile_Multi(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkFile, format.bufferSize)
 			if b.N == 1 {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+					telemetry.Error(ctx, DataLog, String("message", "test error text"))
 				}
 			})
 		})
@@ -414,11 +414,11 @@ func Benchmark_SinkFile_Single(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkFile, format.bufferSize)
 			if b.N == 1 {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 		})
 	}
@@ -457,12 +457,12 @@ func Benchmark_SinkHttp_Multi(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkHttp, format.bufSize)
 			if b.N == 1 {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+					telemetry.Error(ctx, DataLog, String("message", "test error text"))
 				}
 			})
 		})
@@ -502,11 +502,11 @@ func Benchmark_SinkHttp_Single(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkHttp, format.bufSize)
 			if b.N == 1 {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 		})
 	}
@@ -546,12 +546,12 @@ func Benchmark_SinkS3_Multi(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkS3, format.bufferSize)
 			if b.N == 1 {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+					telemetry.Error(ctx, DataLog, String("message", "test error text"))
 				}
 			})
 		})
@@ -592,11 +592,11 @@ func Benchmark_SinkS3_Single(b *testing.B) {
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkS3, format.bufferSize)
 			if b.N == 1 {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.ErrorWithContext(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(ctx, DataLog, String("message", "test error text"))
 			}
 		})
 	}
