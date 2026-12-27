@@ -895,6 +895,12 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 					Value: OTLPAnyValue{StringValue: &f.valueString},
 				})
 				continue
+			case "host_id":
+				result.resource = append(result.resource, OTLPAttribute{
+					Key:   "host.id",
+					Value: OTLPAnyValue{StringValue: &f.valueString},
+				})
+				continue
 			case "instance_id":
 				result.resource = append(result.resource, OTLPAttribute{
 					Key:   "service.instance.id",
