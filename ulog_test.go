@@ -520,8 +520,8 @@ func Test_core_options_statsName(t *testing.T) {
 					if !ok {
 						t.Fatal("NewTelemetry must return *universalTelemetry")
 					}
-					if universal.stats != DefaultStats() {
-						t.Errorf("stats = %p, want DefaultStats() %p", universal.stats, DefaultStats())
+					if universal.stats.Load() != DefaultStats() {
+						t.Errorf("stats = %p, want DefaultStats() %p", universal.stats.Load(), DefaultStats())
 					}
 				}
 				return telemetry, nil, verify, nil
@@ -540,7 +540,11 @@ func Test_core_options_statsName(t *testing.T) {
 					if !ok {
 						t.Fatal("NewTelemetry must return *universalTelemetry")
 					}
-					asyncWriter, ok := universal.writer.(*asyncWriter)
+					writerPtr := universal.writer.Load()
+					if writerPtr == nil {
+						t.Fatal("writer is nil")
+					}
+					asyncWriter, ok := (*writerPtr).(*asyncWriter)
 					if !ok {
 						t.Fatal("writer must be *asyncWriter in ModeAsync")
 					}
