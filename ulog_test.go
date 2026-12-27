@@ -1665,9 +1665,9 @@ func Test_sinkhttp_factories_newSinkLoki(t *testing.T) {
 			"deployment.environment.name": "production",
 			"service.name":                "test-service",
 			"service.namespace":           "payments",
-			"telemetry.sdk.language":      Language,
-			"telemetry.sdk.name":          Name,
-			"telemetry.sdk.version":       Version,
+			"telemetry.sdk.language":      UlogLanguage,
+			"telemetry.sdk.name":          UlogName,
+			"telemetry.sdk.version":       UlogVersion,
 		}
 		foundResourceAttrs := make(map[string]string, len(resAttrs))
 		for _, a := range resAttrs {
@@ -2214,9 +2214,9 @@ func Test_sinkhttp_factories_newSinkPrometheus(t *testing.T) {
 					"deployment.environment.name": "production",
 					"service.name":                "test-service",
 					"service.namespace":           "payments",
-					"telemetry.sdk.language":      Language,
-					"telemetry.sdk.name":          Name,
-					"telemetry.sdk.version":       Version,
+					"telemetry.sdk.language":      UlogLanguage,
+					"telemetry.sdk.name":          UlogName,
+					"telemetry.sdk.version":       UlogVersion,
 				}
 				foundResourceAttrs := make(map[string]string, len(resAttrs))
 				for _, a := range resAttrs {
@@ -2243,12 +2243,12 @@ func Test_sinkhttp_factories_newSinkPrometheus(t *testing.T) {
 					t.Fatalf("scope not found: %v", err)
 				}
 				scopeName, _, err := protobufFirst(scope, 1)
-				if err != nil || string(scopeName) != "ulog" {
+				if err != nil || string(scopeName) != UlogName {
 					t.Errorf("expected scope.name=ulog, got %q", scopeName)
 				}
 				scopeVer, _, err := protobufFirst(scope, 2)
-				if err != nil || string(scopeVer) != Version {
-					t.Errorf("expected scope.version=%s, got %q", Version, scopeVer)
+				if err != nil || string(scopeVer) != UlogVersion {
+					t.Errorf("expected scope.version=%s, got %q", UlogVersion, scopeVer)
 				}
 				ms, err := protobufAll(sm, 2)
 				if err != nil || len(ms) != 1 {
@@ -2616,9 +2616,9 @@ func Test_sinkhttp_factories_newSinkTempo(t *testing.T) {
 			"deployment.environment.name": "production",
 			"service.name":                "test-service",
 			"service.namespace":           "payments",
-			"telemetry.sdk.language":      Language,
-			"telemetry.sdk.name":          Name,
-			"telemetry.sdk.version":       Version,
+			"telemetry.sdk.language":      UlogLanguage,
+			"telemetry.sdk.name":          UlogName,
+			"telemetry.sdk.version":       UlogVersion,
 		}
 		foundResourceAttrs := make(map[string]string, len(resAttrs))
 		for _, a := range resAttrs {
