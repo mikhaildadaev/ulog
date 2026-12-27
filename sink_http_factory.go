@@ -23,7 +23,9 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"math"
 	"strconv"
 	"strings"
@@ -400,15 +402,47 @@ func Base64Auth(instanceID, token string) string {
 }
 
 // Public methods
-func (sinkOTLP SinkOTLP) Close() {
+func (sinkOTLP *SinkOTLP) Close() error {
+	var errs []error
 	if sinkOTLP.Logs != nil {
-		sinkOTLP.Logs.Close()
+		if err := sinkOTLP.Logs.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("otlp logs: %w", err))
+		}
 	}
 	if sinkOTLP.Metrics != nil {
-		sinkOTLP.Metrics.Close()
+		if err := sinkOTLP.Metrics.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("otlp metrics: %w", err))
+		}
 	}
 	if sinkOTLP.Traces != nil {
-		sinkOTLP.Traces.Close()
+		if err := sinkOTLP.Traces.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("otlp traces: %w", err))
+		}
+	}
+	return errors.Join(errs...)
+}
+func (sinkOTLP *SinkOTLP) Write(p []byte) (int, error) {
+	return 0, fmt.Errorf("ulog: SinkOTLP requires WriteWithAttributes (typeData is required)")
+}
+func (sinkOTLP *SinkOTLP) WriteWithAttributes(attributes WriteAttributes, fields []Field) (int, error) {
+	switch attributes.typeData {
+	case DataLog:
+		if sinkOTLP.Logs == nil {
+			return 0, fmt.Errorf("ulog: SinkOTLP logs sink is nil")
+		}
+		return sinkOTLP.Logs.WriteWithAttributes(attributes, fields)
+	case DataMetric:
+		if sinkOTLP.Metrics == nil {
+			return 0, fmt.Errorf("ulog: SinkOTLP metrics sink is nil")
+		}
+		return sinkOTLP.Metrics.WriteWithAttributes(attributes, fields)
+	case DataTrace:
+		if sinkOTLP.Traces == nil {
+			return 0, fmt.Errorf("ulog: SinkOTLP traces sink is nil")
+		}
+		return sinkOTLP.Traces.WriteWithAttributes(attributes, fields)
+	default:
+		return 0, fmt.Errorf("ulog: SinkOTLP unknown typeData: %v", attributes.typeData)
 	}
 }
 
@@ -431,6 +465,10 @@ const (
 )
 
 // Private variables
+var (
+	_ SinkWriter = (*SinkOTLP)(nil)
+	_ io.Closer  = (*SinkOTLP)(nil)
+)
 var (
 	idNormalizers = []idNormalizer{
 		{key: "trace_id", normalize: normalizeTraceID, priority: 0},
