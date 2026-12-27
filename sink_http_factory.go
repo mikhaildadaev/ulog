@@ -885,7 +885,6 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 		resource: make([]OTLPAttribute, 0, 5),
 		record:   make([]OTLPAttribute, 0, len(fields)),
 	}
-	hasService := false
 	for _, f := range fields {
 		if f.typeValue == FieldString {
 			switch f.nameKey {
@@ -912,7 +911,6 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 					Key:   "service.name",
 					Value: OTLPAnyValue{StringValue: &f.valueString},
 				})
-				hasService = true
 				continue
 			case "namespace":
 				result.resource = append(result.resource, OTLPAttribute{
@@ -939,13 +937,6 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 			continue
 		}
 		appendOpenTelemetryAttributeRecord(&result.record, f)
-	}
-	if !hasService {
-		v := "ulog"
-		result.resource = append(result.resource, OTLPAttribute{
-			Key:   "service.name",
-			Value: OTLPAnyValue{StringValue: &v},
-		})
 	}
 	return result
 }
