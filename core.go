@@ -737,8 +737,7 @@ func (universalTelemetry *universalTelemetry) Write(p []byte) (n int, err error)
 // Private functions
 func closeWriter(writer io.Writer) error {
 	switch writer {
-	case nil, io.Discard, os.Stdout, os.Stderr,
-		DefaultWriterOut, DefaultWriterErr, DefaultWriterNull:
+	case nil, io.Discard, os.Stdout, os.Stderr, DefaultWriterOut, DefaultWriterErr, DefaultWriterNull:
 		return nil
 	}
 	if closer, ok := writer.(io.Closer); ok {
