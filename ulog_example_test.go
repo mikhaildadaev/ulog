@@ -584,7 +584,6 @@ func Example_sinkfile_constructors_newSinkFile() {
 		fmt.Println("skip:", errFile)
 		return
 	}
-	defer sinkFile.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
@@ -602,6 +601,8 @@ func Example_sinkfile_constructors_newSinkFile() {
 	// Output:
 }
 func Example_sinkfile_options_context() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
 		endPoint = "tmp/exam.log"
@@ -613,8 +614,6 @@ func Example_sinkfile_options_context() {
 		fmt.Println("skip:", err)
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
 	sinkFile, errFile := ulog.NewSinkFile(endPoint,
 		ulog.WithFileContext(ctx),
 	)
@@ -622,7 +621,6 @@ func Example_sinkfile_options_context() {
 		fmt.Println("skip:", errFile)
 		return
 	}
-	defer sinkFile.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
@@ -667,7 +665,6 @@ func Example_sinkfile_options_flushInterval() {
 		fmt.Println("skip:", errFile)
 		return
 	}
-	defer sinkFile.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
@@ -712,7 +709,6 @@ func Example_sinkfile_options_maxAge() {
 		fmt.Println("skip:", errFile)
 		return
 	}
-	defer sinkFile.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
@@ -757,7 +753,6 @@ func Example_sinkfile_options_maxBackups() {
 		fmt.Println("skip:", errFile)
 		return
 	}
-	defer sinkFile.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
@@ -802,7 +797,6 @@ func Example_sinkfile_options_maxSize() {
 		fmt.Println("skip:", errFile)
 		return
 	}
-	defer sinkFile.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
@@ -848,7 +842,6 @@ func Example_sinkfile_options_statsInstance() {
 		fmt.Println("skip:", errFile)
 		return
 	}
-	defer sinkFile.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
@@ -896,7 +889,6 @@ func Example_sinkfile_options_statsName() {
 		fmt.Println("skip:", errFile)
 		return
 	}
-	defer sinkFile.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
@@ -936,7 +928,6 @@ func Example_sinkhttp_constructors_newSinkHttp() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -962,7 +953,6 @@ func Example_sinkhttp_factories_newSinkDiscord() {
 	if errDiscord != nil {
 		return
 	}
-	defer sinkDiscord.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkDiscord),
 		ulog.WithFormat(ulog.FormatJson),
@@ -995,7 +985,6 @@ func Example_sinkhttp_factories_newSinkKafka() {
 	if errKafka != nil {
 		return
 	}
-	defer sinkKafka.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkKafka),
 		ulog.WithFormat(ulog.FormatJson),
@@ -1027,7 +1016,6 @@ func Example_sinkhttp_factories_newSinkLoki() {
 	if errLoki != nil {
 		return
 	}
-	defer sinkLoki.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkLoki),
 		ulog.WithFormat(ulog.FormatJson),
@@ -1059,23 +1047,13 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 	if errOTLP != nil {
 		return
 	}
-	defer sinkOTLP.Close()
-	telemetryLog := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkOTLP.Logs),
+	teeSink := ulog.NewTeeSink(sinkOTLP)
+	telemetry := ulog.NewTelemetry(
+		ulog.WithMode(ulog.ModeSync, teeSink),
 		ulog.WithFormat(ulog.FormatJson),
 	)
-	defer telemetryLog.Close()
-	telemetryMetric := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkOTLP.Metrics),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetryMetric.Close()
-	telemetryTrace := ulog.NewTelemetry(
-		ulog.WithMode(ulog.ModeSync, sinkOTLP.Traces),
-		ulog.WithFormat(ulog.FormatJson),
-	)
-	defer telemetryTrace.Close()
-	telemetryLog.Error(ulog.DataLog,
+	defer telemetry.Close()
+	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("service", "payments"),
@@ -1084,7 +1062,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 		ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetryMetric.Error(ulog.DataMetric,
+	telemetry.Error(ulog.DataMetric,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("service", "payments"),
@@ -1094,7 +1072,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
 	)
-	telemetryTrace.Error(ulog.DataTrace,
+	telemetry.Error(ulog.DataTrace,
 		ulog.String("environment", "production"),
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("service", "payments"),
@@ -1132,7 +1110,6 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 		if err != nil {
 			return
 		}
-		defer sinkPrometheus.Close()
 		telemetry := ulog.NewTelemetry(
 			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
 			ulog.WithFormat(ulog.FormatJson),
@@ -1187,7 +1164,6 @@ func Example_sinkhttp_factories_newSinkSlack() {
 	if errSlack != nil {
 		return
 	}
-	defer sink.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sink),
 		ulog.WithFormat(ulog.FormatJson),
@@ -1214,7 +1190,6 @@ func Example_sinkhttp_factories_newSinkTelegram() {
 	if errTelegram != nil {
 		return
 	}
-	defer sinkTelegram.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkTelegram),
 		ulog.WithFormat(ulog.FormatJson),
@@ -1246,7 +1221,6 @@ func Example_sinkhttp_factories_newSinkTempo() {
 	if errTempo != nil {
 		return
 	}
-	defer sinkTempo.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkTempo),
 		ulog.WithFormat(ulog.FormatJson),
@@ -1283,7 +1257,6 @@ func Example_sinkhttp_factories_newSinkWeCom() {
 	if errWeCom != nil {
 		return
 	}
-	defer sinkWeCom.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkWeCom),
 		ulog.WithFormat(ulog.FormatJson),
@@ -1318,7 +1291,6 @@ func Example_sinkhttp_options_batch() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1363,7 +1335,6 @@ func Example_sinkhttp_options_batchBytes() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1411,7 +1382,6 @@ func Example_sinkhttp_options_batchMerger() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1455,7 +1425,6 @@ func Example_sinkhttp_options_circuitBreaker() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1482,6 +1451,8 @@ func Example_sinkhttp_options_circuitBreaker() {
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_context() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -1492,8 +1463,6 @@ func Example_sinkhttp_options_context() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 		ulog.WithHttpContext(ctx),
 	)
@@ -1501,7 +1470,6 @@ func Example_sinkhttp_options_context() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1545,7 +1513,6 @@ func Example_sinkhttp_options_dedupWindow() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1590,7 +1557,6 @@ func Example_sinkhttp_options_dedupWindowMaxSize() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1634,7 +1600,6 @@ func Example_sinkhttp_options_disabledBatch() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1691,7 +1656,6 @@ func Example_sinkhttp_options_disabledCircuit() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1735,7 +1699,6 @@ func Example_sinkhttp_options_disabledKeepAlive() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1779,7 +1742,6 @@ func Example_sinkhttp_options_filterLevel() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1823,7 +1785,6 @@ func Example_sinkhttp_options_filterType() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1870,7 +1831,6 @@ func Example_sinkhttp_options_formatter() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1927,7 +1887,6 @@ func Example_sinkhttp_options_gzip() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -1972,7 +1931,6 @@ func Example_sinkhttp_options_header() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -2016,7 +1974,6 @@ func Example_sinkhttp_options_method() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -2060,7 +2017,6 @@ func Example_sinkhttp_options_retry() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -2104,7 +2060,6 @@ func Example_sinkhttp_options_sampleRate() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -2148,7 +2103,6 @@ func Example_sinkhttp_options_sampleWindow() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -2193,7 +2147,6 @@ func Example_sinkhttp_options_statsInstance() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -2240,7 +2193,6 @@ func Example_sinkhttp_options_statsName() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -2284,7 +2236,6 @@ func Example_sinkhttp_options_timeout() {
 		fmt.Println("skip:", errHttp)
 		return
 	}
-	defer sinkHttp.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
@@ -2326,7 +2277,6 @@ func Example_sinks3_constructors_newSinkS3() {
 		fmt.Println("skip:", errS3)
 		return
 	}
-	defer sinkS3.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithMode(ulog.ModeSync, sinkS3),
 		ulog.WithFormat(ulog.FormatJson),
@@ -2362,6 +2312,10 @@ func Example_sinks3_options_batch() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2370,11 +2324,6 @@ func Example_sinks3_options_batch() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2408,6 +2357,10 @@ func Example_sinks3_options_batchBytes() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2416,11 +2369,6 @@ func Example_sinks3_options_batchBytes() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2456,7 +2404,10 @@ func Example_sinks3_options_batchMerger() {
 		fmt.Println("skip:", errS3)
 		return
 	}
-	defer server.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeSync, sinkS3),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2465,11 +2416,6 @@ func Example_sinks3_options_batchMerger() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeSync, sinkS3),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2512,6 +2458,10 @@ func Example_sinks3_options_circuitBreaker() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2520,11 +2470,6 @@ func Example_sinks3_options_circuitBreaker() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2539,6 +2484,8 @@ func Example_sinks3_options_circuitBreaker() {
 	// {"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_context() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2549,8 +2496,6 @@ func Example_sinks3_options_context() {
 		received <- string(body)
 	}))
 	defer server.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 		ulog.WithS3Context(ctx),
 		ulog.WithS3Gzip(false),
@@ -2559,7 +2504,6 @@ func Example_sinks3_options_context() {
 		fmt.Println("skip:", errS3)
 		return
 	}
-	defer sinkS3.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
@@ -2604,7 +2548,6 @@ func Example_sinks3_options_disabledBatch() {
 		fmt.Println("skip:", errS3)
 		return
 	}
-	defer sinkS3.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
@@ -2662,6 +2605,10 @@ func Example_sinks3_options_disabledCircuit() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2670,11 +2617,6 @@ func Example_sinks3_options_disabledCircuit() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2707,6 +2649,10 @@ func Example_sinks3_options_disabledKeepAlive() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2715,11 +2661,6 @@ func Example_sinks3_options_disabledKeepAlive() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2752,6 +2693,10 @@ func Example_sinks3_options_filterLevel() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2760,11 +2705,6 @@ func Example_sinks3_options_filterLevel() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2797,6 +2737,10 @@ func Example_sinks3_options_filterType() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2805,11 +2749,6 @@ func Example_sinks3_options_filterType() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2845,7 +2784,10 @@ func Example_sinks3_options_formatter() {
 		fmt.Println("skip:", errS3)
 		return
 	}
-	defer server.Close()
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2854,11 +2796,6 @@ func Example_sinks3_options_formatter() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2903,6 +2840,10 @@ func Example_sinks3_options_gzip() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -2911,11 +2852,6 @@ func Example_sinks3_options_gzip() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -2949,7 +2885,6 @@ func Example_sinks3_options_header() {
 		fmt.Println("skip:", errS3)
 		return
 	}
-	defer sinkS3.Close()
 	telemetry := ulog.NewTelemetry(
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
@@ -2994,6 +2929,10 @@ func Example_sinks3_options_pathStyle() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -3002,11 +2941,6 @@ func Example_sinks3_options_pathStyle() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -3039,6 +2973,10 @@ func Example_sinks3_options_prefix() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -3047,11 +2985,6 @@ func Example_sinks3_options_prefix() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -3085,6 +3018,10 @@ func Example_sinks3_options_retry() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -3093,11 +3030,6 @@ func Example_sinks3_options_retry() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -3130,6 +3062,10 @@ func Example_sinks3_options_sessionToken() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -3138,11 +3074,6 @@ func Example_sinks3_options_sessionToken() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -3177,6 +3108,10 @@ func Example_sinks3_options_statsInstance() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -3185,11 +3120,6 @@ func Example_sinks3_options_statsInstance() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -3226,6 +3156,10 @@ func Example_sinks3_options_statsName() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -3234,11 +3168,6 @@ func Example_sinks3_options_statsName() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
@@ -3271,6 +3200,10 @@ func Example_sinks3_options_timeout() {
 		fmt.Println("skip:", errS3)
 		return
 	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
 	defer func() {
 		select {
 		case body := <-received:
@@ -3279,11 +3212,6 @@ func Example_sinks3_options_timeout() {
 			fmt.Println("skip: no request received")
 		}
 	}()
-	defer sinkS3.Close()
-	telemetry := ulog.NewTelemetry(
-		ulog.WithFormat(ulog.FormatJson),
-		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DataLog,
 		ulog.String("environment", "production"),
