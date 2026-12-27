@@ -149,12 +149,12 @@ func Example_core_constructors_newTelemetry() {
 	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-telemetry","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"metric","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-telemetry","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"trace","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-telemetry","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// [INFO] type="log" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-telemetry" service="payments" message="test" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
-	// [INFO] type="metric" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-telemetry" service="payments" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
-	// [INFO] type="trace" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-telemetry" service="payments" name="test" kind=2 trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
+	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-telemetry","service":"payments","version":"1.0.0","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"metric","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-telemetry","service":"payments","version":"1.0.0","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"trace","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-telemetry","service":"payments","version":"1.0.0","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"node_id":"123-abc","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// [INFO] type="log" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-telemetry" service="payments" version="1.0.0" message="test" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+	// [INFO] type="metric" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-telemetry" service="payments" version="1.0.0" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
+	// [INFO] type="trace" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-telemetry" service="payments" version="1.0.0" name="test" kind=2 trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
 }
 func Example_core_constructors_newTelemetryLog() {
 	buf := &bytes.Buffer{}
@@ -234,9 +234,9 @@ func Example_core_options_extractor() {
 	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"metric","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-extractor","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc"}
-	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-extractor","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"trace","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-extractor","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"metric","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-extractor","service":"payments","version":"1.0.0","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc"}
+	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-extractor","service":"payments","version":"1.0.0","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"trace","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-extractor","service":"payments","version":"1.0.0","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_core_options_format() {
 	buf := &bytes.Buffer{}
@@ -273,8 +273,8 @@ func Example_core_options_format() {
 	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-format","service":"payments","message":"test-json","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// [INFO] type="log" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-format" service="payments" message="test-text" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-format","service":"payments","version":"1.0.0","message":"test-json","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// [INFO] type="log" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-format" service="payments" version="1.0.0" message="test-text" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
 }
 func Example_core_options_level() {
 	buf := &bytes.Buffer{}
@@ -335,10 +335,10 @@ func Example_core_options_level() {
 	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"debug","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-level","service":"payments","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-level","service":"payments","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-level","service":"payments","message":"test-info","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// {"level":"warn","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-level","service":"payments","message":"test-info","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"debug","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-level","service":"payments","version":"1.0.0","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-level","service":"payments","version":"1.0.0","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-level","service":"payments","version":"1.0.0","message":"test-info","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"warn","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-level","service":"payments","version":"1.0.0","message":"test-info","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_core_options_mode() {
 	buf := &bytes.Buffer{}
@@ -374,8 +374,8 @@ func Example_core_options_mode() {
 	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-mode","service":"payments","message":"test-async","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-mode","service":"payments","message":"test-sync","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-mode","service":"payments","version":"1.0.0","message":"test-async","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-mode","service":"payments","version":"1.0.0","message":"test-sync","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_core_options_statsInstance() {
 	stats1 := ulog.NewStats()
@@ -501,8 +501,8 @@ func Example_core_options_theme() {
 	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// [INFO] type="log" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-theme" service="payments" message="test-dark" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
-	// [INFO] type="log" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-theme" service="payments" message="test-light" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+	// [INFO] type="log" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-theme" service="payments" version="1.0.0" message="test-dark" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+	// [INFO] type="log" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" namespace="exam-theme" service="payments" version="1.0.0" message="test-light" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
 }
 func Example_core_types_datas() {
 	buf := &bytes.Buffer{}
@@ -562,9 +562,9 @@ func Example_core_types_datas() {
 	output := ulog.NormalizeOutput(buf.String())
 	fmt.Println(output)
 	// Output:
-	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-types","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// {"level":"info","type":"metric","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-types","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users"}
-	// {"level":"info","type":"trace","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-types","service":"payments","name":"test","kind":2,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
+	// {"level":"info","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-types","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"info","type":"metric","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-types","service":"payments","version":"1.0.0","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users"}
+	// {"level":"info","type":"trace","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-types","service":"payments","version":"1.0.0","name":"test","kind":2,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
 }
 func Example_core_types_fields() {
 	buf := &bytes.Buffer{}
@@ -728,7 +728,7 @@ func Example_sinkfile_options_context() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_options_flushInterval() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -775,7 +775,7 @@ func Example_sinkfile_options_flushInterval() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_options_maxAge() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -822,7 +822,7 @@ func Example_sinkfile_options_maxAge() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_options_maxBackups() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -869,7 +869,7 @@ func Example_sinkfile_options_maxBackups() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_options_maxSize() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -916,7 +916,7 @@ func Example_sinkfile_options_maxSize() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_options_statsInstance() {
 	stats := ulog.NewStats()
@@ -964,7 +964,7 @@ func Example_sinkfile_options_statsInstance() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkfile_options_statsName() {
 	reg := ulog.NewStatsRegistry()
@@ -1014,7 +1014,7 @@ func Example_sinkfile_options_statsName() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-file","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_constructors_newSinkHttp() {
 	endPoint := os.Getenv("HOST_ENDPOINT")
@@ -1461,7 +1461,7 @@ func Example_sinkhttp_options_batch() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_batchBytes() {
 	received := make(chan string, 1)
@@ -1508,7 +1508,7 @@ func Example_sinkhttp_options_batchBytes() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_batchMerger() {
 	received := make(chan string, 1)
@@ -1558,7 +1558,7 @@ func Example_sinkhttp_options_batchMerger() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_circuitBreaker() {
 	received := make(chan string, 1)
@@ -1604,7 +1604,7 @@ func Example_sinkhttp_options_circuitBreaker() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_context() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -1652,7 +1652,7 @@ func Example_sinkhttp_options_context() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_dedupWindow() {
 	received := make(chan string, 1)
@@ -1698,7 +1698,7 @@ func Example_sinkhttp_options_dedupWindow() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_dedupWindowMaxSize() {
 	received := make(chan string, 1)
@@ -1745,7 +1745,7 @@ func Example_sinkhttp_options_dedupWindowMaxSize() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_disabledBatch() {
 	received := make(chan string, 2)
@@ -1806,8 +1806,8 @@ func Example_sinkhttp_options_disabledBatch() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test-retry","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test-retry","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_disabledCircuit() {
 	received := make(chan string, 1)
@@ -1853,7 +1853,7 @@ func Example_sinkhttp_options_disabledCircuit() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_disabledKeepAlive() {
 	received := make(chan string, 1)
@@ -1899,7 +1899,7 @@ func Example_sinkhttp_options_disabledKeepAlive() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_filterLevel() {
 	received := make(chan string, 1)
@@ -1945,7 +1945,7 @@ func Example_sinkhttp_options_filterLevel() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_filterType() {
 	received := make(chan string, 1)
@@ -1991,7 +1991,7 @@ func Example_sinkhttp_options_filterType() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_formatter() {
 	received := make(chan string, 1)
@@ -2040,7 +2040,7 @@ func Example_sinkhttp_options_formatter() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_gzip() {
 	received := make(chan string, 1)
@@ -2099,7 +2099,7 @@ func Example_sinkhttp_options_gzip() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_header() {
 	received := make(chan string, 1)
@@ -2146,7 +2146,7 @@ func Example_sinkhttp_options_header() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_method() {
 	received := make(chan string, 1)
@@ -2192,7 +2192,7 @@ func Example_sinkhttp_options_method() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_retry() {
 	received := make(chan string, 1)
@@ -2238,7 +2238,7 @@ func Example_sinkhttp_options_retry() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_sampleRate() {
 	received := make(chan string, 1)
@@ -2284,7 +2284,7 @@ func Example_sinkhttp_options_sampleRate() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_sampleWindow() {
 	received := make(chan string, 1)
@@ -2330,7 +2330,7 @@ func Example_sinkhttp_options_sampleWindow() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_statsInstance() {
 	received := make(chan string, 1)
@@ -2377,7 +2377,7 @@ func Example_sinkhttp_options_statsInstance() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_statsName() {
 	received := make(chan string, 1)
@@ -2426,7 +2426,7 @@ func Example_sinkhttp_options_statsName() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinkhttp_options_timeout() {
 	received := make(chan string, 1)
@@ -2472,7 +2472,7 @@ func Example_sinkhttp_options_timeout() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-http","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_constructors_newSinkS3() {
 	bucket := os.Getenv("S3_SUPABASE_BUCKET")
@@ -2554,7 +2554,7 @@ func Example_sinks3_options_batch() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_batchBytes() {
 	received := make(chan string, 1)
@@ -2602,7 +2602,7 @@ func Example_sinks3_options_batchBytes() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_batchMerger() {
 	received := make(chan string, 1)
@@ -2664,8 +2664,8 @@ func Example_sinks3_options_batchMerger() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"refund test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"refund test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_circuitBreaker() {
 	received := make(chan string, 1)
@@ -2712,7 +2712,7 @@ func Example_sinks3_options_circuitBreaker() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_context() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -2761,7 +2761,7 @@ func Example_sinks3_options_context() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_disabledBatch() {
 	received := make(chan string, 2)
@@ -2823,8 +2823,8 @@ func Example_sinks3_options_disabledBatch() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"retry test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"retry test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_disabledCircuit() {
 	received := make(chan string, 1)
@@ -2871,7 +2871,7 @@ func Example_sinks3_options_disabledCircuit() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_disabledKeepAlive() {
 	received := make(chan string, 1)
@@ -2918,7 +2918,7 @@ func Example_sinks3_options_disabledKeepAlive() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_filterLevel() {
 	received := make(chan string, 1)
@@ -2965,7 +2965,7 @@ func Example_sinks3_options_filterLevel() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_filterType() {
 	received := make(chan string, 1)
@@ -3012,7 +3012,7 @@ func Example_sinks3_options_filterType() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_formatter() {
 	received := make(chan string, 1)
@@ -3062,7 +3062,7 @@ func Example_sinks3_options_formatter() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_gzip() {
 	received := make(chan string, 1)
@@ -3121,7 +3121,7 @@ func Example_sinks3_options_gzip() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_header() {
 	received := make(chan string, 1)
@@ -3169,7 +3169,7 @@ func Example_sinks3_options_header() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_pathStyle() {
 	received := make(chan string, 1)
@@ -3216,7 +3216,7 @@ func Example_sinks3_options_pathStyle() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_prefix() {
 	received := make(chan string, 1)
@@ -3263,7 +3263,7 @@ func Example_sinks3_options_prefix() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 
 func Example_sinks3_options_retry() {
@@ -3311,7 +3311,7 @@ func Example_sinks3_options_retry() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_sessionToken() {
 	received := make(chan string, 1)
@@ -3358,7 +3358,7 @@ func Example_sinks3_options_sessionToken() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_statsInstance() {
 	received := make(chan string, 1)
@@ -3407,7 +3407,7 @@ func Example_sinks3_options_statsInstance() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_statsName() {
 	received := make(chan string, 1)
@@ -3458,7 +3458,7 @@ func Example_sinks3_options_statsName() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
 func Example_sinks3_options_timeout() {
 	received := make(chan string, 1)
@@ -3505,5 +3505,5 @@ func Example_sinks3_options_timeout() {
 		ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
 	// Output:
-	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+	// {"level":"error","type":"log","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","namespace":"exam-s3","service":"payments","version":"1.0.0","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
 }
