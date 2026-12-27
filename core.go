@@ -162,18 +162,19 @@ type WriteAttributes struct {
 // Public constructors
 func NewTelemetry(options ...universalTelemetryOptions) Telemetry {
 	universalTelemetry := &universalTelemetry{
-		mode:   defaultMode,
-		stats:  defaultStats,
-		theme:  getDefaultTheme(),
-		writer: DefaultWriterOut,
+		mode: defaultMode,
 	}
 	universalTelemetry.format.Store(int32(defaultFormat))
 	universalTelemetry.level.Store(int32(getDefaultLevel()))
+	universalTelemetry.stats.Store(defaultStats)
+	universalTelemetry.theme.Store(getDefaultTheme())
+	writer := io.Writer(DefaultWriterOut)
+	universalTelemetry.writer.Store(&writer)
 	for _, option := range options {
 		option(universalTelemetry)
 	}
 	if universalTelemetry.statsRegistry != nil && universalTelemetry.statsName != "" {
-		universalTelemetry.statsRegistry.Register(universalTelemetry.statsName, universalTelemetry.stats)
+		universalTelemetry.statsRegistry.Register(universalTelemetry.statsName, universalTelemetry.stats.Load())
 	}
 	return universalTelemetry
 }
@@ -388,7 +389,7 @@ func WithoutIgnoredErrors() standardTelemetryOptions {
 }
 func WithExtractor(keys ...string) universalTelemetryOptions {
 	return func(universalTelemetry *universalTelemetry) {
-		universalTelemetry.extractor = newExtractor(keys...)
+		universalTelemetry.extractor.Store(newExtractor(keys...))
 	}
 }
 func WithFormat(format TypeFormat) universalTelemetryOptions {
@@ -433,10 +434,12 @@ func WithMode(mode TypeMode, writer io.Writer, bufferSize ...int) universalTelem
 				size = bufferSize[0]
 			}
 			universalTelemetry.mode = ModeAsync
-			universalTelemetry.writer = newAsyncWriter(writer, size, universalTelemetry.stats)
+			aw := io.Writer(newAsyncWriter(writer, size, universalTelemetry.stats.Load()))
+			universalTelemetry.writer.Store(&aw)
 		case ModeSync:
 			universalTelemetry.mode = ModeSync
-			universalTelemetry.writer = writer
+			w := io.Writer(writer)
+			universalTelemetry.writer.Store(&w)
 		}
 	}
 }
@@ -444,99 +447,28 @@ func WithTheme(theme TypeTheme) universalTelemetryOptions {
 	return func(universalTelemetry *universalTelemetry) {
 		switch theme {
 		case ThemeDark:
-			universalTelemetry.theme = themeDark
+			universalTelemetry.theme.Store(themeDark)
 		case ThemeLight:
-			universalTelemetry.theme = themeLight
+			universalTelemetry.theme.Store(themeLight)
 		}
 	}
 }
 
 // Public methods
-func (asyncWriter *asyncWriter) Close() error {
-	var err error
-	asyncWriter.once.Do(func() {
-		defer func() {
-			if r := recover(); r != nil {
-				err = fmt.Errorf("ulog: panic during asyncWriter.Close(): %v", r)
-			}
-		}()
-		asyncWriter.shutdown()
-		err = closeWriter(asyncWriter.writer)
-	})
-	return err
-}
-func (asyncWriter *asyncWriter) Write(p []byte) (n int, err error) {
-	buf := make([]byte, len(p))
-	copy(buf, p)
-	asyncWriter.mutex.RLock()
-	if asyncWriter.closed {
-		asyncWriter.mutex.RUnlock()
-		asyncWriter.stats.incAsyncDropped()
-		return asyncWriter.fallbackWrite(buf)
-	}
-	asyncWriter.wg.Add(1)
-	select {
-	case asyncWriter.ch <- buf:
-		asyncWriter.mutex.RUnlock()
-		return len(p), nil
-	default:
-		asyncWriter.wg.Done()
-		asyncWriter.mutex.RUnlock()
-		asyncWriter.stats.incAsyncDropped()
-		return asyncWriter.fallbackWrite(buf)
-	}
-}
-func (standardTelemetry *standardTelemetry) Write(p []byte) (n int, err error) {
-	standardTelemetry.mutex.Lock()
-	defer standardTelemetry.mutex.Unlock()
-	start := 0
-	end := len(p)
-	for start < end && p[start] <= ' ' {
-		start++
-	}
-	for end > start && p[end-1] <= ' ' {
-		end--
-	}
-	if start >= end {
-		return 0, nil
-	}
-	if standardTelemetry.isIgnored(p[start:end]) {
-		return len(p), nil
-	}
-	message := string(p[start:end])
-	switch TypeLevel(standardTelemetry.level.Load()) {
-	case LevelDebug:
-		standardTelemetry.telemetry.Debug(DataLog, String("message", message))
-	case LevelInfo:
-		standardTelemetry.telemetry.Info(DataLog, String("message", message))
-	case LevelWarn:
-		standardTelemetry.telemetry.Warn(DataLog, String("message", message))
-	case LevelError:
-		standardTelemetry.telemetry.Error(DataLog, String("message", message))
-	case LevelFatal:
-		if universal, ok := standardTelemetry.telemetry.(*universalTelemetry); ok {
-			attributes := WriteAttributes{
-				typeData:   DataLog,
-				typeFormat: TypeFormat(universal.format.Load()),
-				typeLevel:  LevelFatal,
-			}
-			universal.route(context.Background(), attributes, []Field{String("message", message)})
-		} else {
-			standardTelemetry.telemetry.Fatal(DataLog, String("message", message))
-		}
-	}
-	return len(p), nil
-}
 func (universalTelemetry *universalTelemetry) Close() error {
 	universalTelemetry.mutex.RLock()
 	statsRegistry := universalTelemetry.statsRegistry
 	statsName := universalTelemetry.statsName
 	mode := universalTelemetry.mode
-	writer := universalTelemetry.writer
 	universalTelemetry.mutex.RUnlock()
 	if statsRegistry != nil && statsName != "" {
 		statsRegistry.Unregister(statsName)
 	}
+	writerPtr := universalTelemetry.writer.Load()
+	if writerPtr == nil {
+		return nil
+	}
+	writer := *writerPtr
 	if mode == ModeAsync {
 		if asyncWriter, ok := writer.(*asyncWriter); ok {
 			return asyncWriter.Close()
@@ -585,15 +517,18 @@ func (universalTelemetry *universalTelemetry) Fatal(typeData TypeData, fields ..
 	universalTelemetry.route(context.Background(), attributes, fields)
 	universalTelemetry.mutex.RLock()
 	mode := universalTelemetry.mode
-	writer := universalTelemetry.writer
 	universalTelemetry.mutex.RUnlock()
-	if mode == ModeAsync {
-		if asyncWriter, ok := writer.(*asyncWriter); ok {
-			asyncWriter.sync()
+	writerPtr := universalTelemetry.writer.Load()
+	if writerPtr != nil {
+		writer := *writerPtr
+		if mode == ModeAsync {
+			if asyncWriter, ok := writer.(*asyncWriter); ok {
+				asyncWriter.sync()
+			}
 		}
-	}
-	if flusher, ok := writer.(interface{ Flush() error }); ok {
-		_ = flusher.Flush()
+		if flusher, ok := writer.(interface{ Flush() error }); ok {
+			_ = flusher.Flush()
+		}
 	}
 	osExit(1)
 }
@@ -606,15 +541,18 @@ func (universalTelemetry *universalTelemetry) FatalWithContext(context context.C
 	universalTelemetry.route(context, attributes, fields)
 	universalTelemetry.mutex.RLock()
 	mode := universalTelemetry.mode
-	writer := universalTelemetry.writer
 	universalTelemetry.mutex.RUnlock()
-	if mode == ModeAsync {
-		if asyncWriter, ok := writer.(*asyncWriter); ok {
-			asyncWriter.sync()
+	writerPtr := universalTelemetry.writer.Load()
+	if writerPtr != nil {
+		writer := *writerPtr
+		if mode == ModeAsync {
+			if asyncWriter, ok := writer.(*asyncWriter); ok {
+				asyncWriter.sync()
+			}
 		}
-	}
-	if flusher, ok := writer.(interface{ Flush() error }); ok {
-		_ = flusher.Flush()
+		if flusher, ok := writer.(interface{ Flush() error }); ok {
+			_ = flusher.Flush()
+		}
 	}
 	osExit(1)
 }
@@ -635,9 +573,7 @@ func (universalTelemetry *universalTelemetry) InfoWithContext(context context.Co
 	universalTelemetry.route(context, attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) SetExtractor(keys ...string) {
-	universalTelemetry.mutex.Lock()
-	defer universalTelemetry.mutex.Unlock()
-	universalTelemetry.extractor = newExtractor(keys...)
+	universalTelemetry.extractor.Store(newExtractor(keys...))
 }
 func (universalTelemetry *universalTelemetry) SetFormat(format TypeFormat) {
 	universalTelemetry.format.Store(int32(format))
@@ -646,18 +582,7 @@ func (universalTelemetry *universalTelemetry) SetLevel(level TypeLevel) {
 	universalTelemetry.level.Store(int32(level))
 }
 func (universalTelemetry *universalTelemetry) SetStatsInstance(stats *Stats) {
-	universalTelemetry.mutex.Lock()
-	defer universalTelemetry.mutex.Unlock()
-	if stats == nil {
-		return
-	}
-	universalTelemetry.stats = stats
-	if asyncWriter, ok := universalTelemetry.writer.(*asyncWriter); ok {
-		asyncWriter.stats = stats
-	}
-	if universalTelemetry.statsRegistry != nil && universalTelemetry.statsName != "" {
-		universalTelemetry.statsRegistry.Register(universalTelemetry.statsName, stats)
-	}
+	universalTelemetry.setStatsInstance(stats)
 }
 func (universalTelemetry *universalTelemetry) SetStatsName(statsRegistry *StatsRegistry, statsName string) {
 	universalTelemetry.mutex.Lock()
@@ -675,13 +600,15 @@ func (universalTelemetry *universalTelemetry) SetStatsName(statsRegistry *StatsR
 	}
 	universalTelemetry.statsName = statsName
 	universalTelemetry.statsRegistry = statsRegistry
-	statsRegistry.Register(statsName, universalTelemetry.stats)
+	statsRegistry.Register(statsName, universalTelemetry.stats.Load())
 }
 func (universalTelemetry *universalTelemetry) SetMode(mode TypeMode, writer io.Writer, bufferSize ...int) {
 	universalTelemetry.mutex.Lock()
 	defer universalTelemetry.mutex.Unlock()
-	if universalTelemetry.mode == ModeAsync {
-		if asyncWriter, ok := universalTelemetry.writer.(*asyncWriter); ok {
+	oldMode := universalTelemetry.mode
+	oldWriterPtr := universalTelemetry.writer.Load()
+	if oldMode == ModeAsync && oldWriterPtr != nil {
+		if asyncWriter, ok := (*oldWriterPtr).(*asyncWriter); ok {
 			_ = asyncWriter.Close()
 		}
 	}
@@ -695,20 +622,20 @@ func (universalTelemetry *universalTelemetry) SetMode(mode TypeMode, writer io.W
 			size = bufferSize[0]
 		}
 		universalTelemetry.mode = ModeAsync
-		universalTelemetry.writer = newAsyncWriter(writer, size, universalTelemetry.stats)
+		aw := io.Writer(newAsyncWriter(writer, size, universalTelemetry.stats.Load()))
+		universalTelemetry.writer.Store(&aw)
 	case ModeSync:
 		universalTelemetry.mode = ModeSync
-		universalTelemetry.writer = writer
+		w := io.Writer(writer)
+		universalTelemetry.writer.Store(&w)
 	}
 }
 func (universalTelemetry *universalTelemetry) SetTheme(theme TypeTheme) {
-	universalTelemetry.mutex.Lock()
-	defer universalTelemetry.mutex.Unlock()
 	switch theme {
 	case ThemeDark:
-		universalTelemetry.theme = themeDark
+		universalTelemetry.theme.Store(themeDark)
 	case ThemeLight:
-		universalTelemetry.theme = themeLight
+		universalTelemetry.theme.Store(themeLight)
 	}
 }
 func (universalTelemetry *universalTelemetry) Warn(typeData TypeData, fields ...Field) {
@@ -726,33 +653,4 @@ func (universalTelemetry *universalTelemetry) WarnWithContext(context context.Co
 		typeLevel:  LevelWarn,
 	}
 	universalTelemetry.route(context, attributes, fields)
-}
-func (universalTelemetry *universalTelemetry) Write(p []byte) (n int, err error) {
-	universalTelemetry.mutex.RLock()
-	writer := universalTelemetry.writer
-	universalTelemetry.mutex.RUnlock()
-	return writer.Write(p)
-}
-
-// Private functions
-func closeWriter(writer io.Writer) error {
-	switch writer {
-	case nil, io.Discard, os.Stdout, os.Stderr, DefaultWriterOut, DefaultWriterErr, DefaultWriterNull:
-		return nil
-	}
-	if closer, ok := writer.(io.Closer); ok {
-		return closer.Close()
-	}
-	return nil
-}
-
-// Private methods
-func (universalTelemetry *universalTelemetry) setStatsInstance(stats *Stats) {
-	if stats == nil {
-		return
-	}
-	universalTelemetry.stats = stats
-	if asyncWriter, ok := universalTelemetry.writer.(*asyncWriter); ok {
-		asyncWriter.stats = stats
-	}
 }
