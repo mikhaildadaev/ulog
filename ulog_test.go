@@ -1657,13 +1657,17 @@ func Test_sinkhttp_factories_newSinkLoki(t *testing.T) {
 			t.Fatalf("resource not found: %v", err)
 		}
 		resAttrs, err := protobufAll(resource, 1)
-		if err != nil || len(resAttrs) != 3 {
-			t.Fatalf("expected 3 resource attributes, got %d (err: %v)", len(resAttrs), err)
+		if err != nil || len(resAttrs) != 6 {
+			t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
+			return
 		}
 		expectedResourceAttrs := map[string]string{
 			"deployment.environment.name": "production",
 			"service.name":                "test-service",
 			"service.namespace":           "payments",
+			"telemetry.sdk.language":      Language,
+			"telemetry.sdk.name":          Name,
+			"telemetry.sdk.version":       Version,
 		}
 		foundResourceAttrs := make(map[string]string, len(resAttrs))
 		for _, a := range resAttrs {
@@ -2202,13 +2206,17 @@ func Test_sinkhttp_factories_newSinkPrometheus(t *testing.T) {
 					t.Fatalf("resource not found: %v", err)
 				}
 				resAttrs, err := protobufAll(resource, 1)
-				if err != nil || len(resAttrs) != 3 {
-					t.Fatalf("expected 3 resource attributes, got %d (err: %v)", len(resAttrs), err)
+				if err != nil || len(resAttrs) != 6 {
+					t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
+					return
 				}
 				expectedResourceAttrs := map[string]string{
 					"deployment.environment.name": "production",
 					"service.name":                "test-service",
 					"service.namespace":           "payments",
+					"telemetry.sdk.language":      Language,
+					"telemetry.sdk.name":          Name,
+					"telemetry.sdk.version":       Version,
 				}
 				foundResourceAttrs := make(map[string]string, len(resAttrs))
 				for _, a := range resAttrs {
@@ -2600,13 +2608,17 @@ func Test_sinkhttp_factories_newSinkTempo(t *testing.T) {
 			t.Fatalf("resource not found: %v", err)
 		}
 		resAttrs, err := protobufAll(resource, 1)
-		if err != nil || len(resAttrs) != 3 {
-			t.Fatalf("expected 3 resource attributes, got %d (err: %v)", len(resAttrs), err)
+		if err != nil || len(resAttrs) != 6 {
+			t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
+			return
 		}
 		expectedResourceAttrs := map[string]string{
 			"deployment.environment.name": "production",
 			"service.name":                "test-service",
 			"service.namespace":           "payments",
+			"telemetry.sdk.language":      Language,
+			"telemetry.sdk.name":          Name,
+			"telemetry.sdk.version":       Version,
 		}
 		foundResourceAttrs := make(map[string]string, len(resAttrs))
 		for _, a := range resAttrs {
