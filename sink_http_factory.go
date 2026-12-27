@@ -882,7 +882,7 @@ func encodeProtobufTraces(otlp otlpData, data tempoData) ([]byte, error) {
 }
 func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData {
 	result := otlpData{
-		resource: make([]OTLPAttribute, 0, 5),
+		resource: make([]OTLPAttribute, 0, 8),
 		record:   make([]OTLPAttribute, 0, len(fields)),
 	}
 	for _, f := range fields {
@@ -938,6 +938,23 @@ func formatOpenTelemetryAttributes(fields []Field, skipKeys ...string) otlpData 
 		}
 		appendOpenTelemetryAttributeRecord(&result.record, f)
 	}
+	sdkLanguage := Language
+	sdkName := Name
+	sdkVersion := Version
+	result.resource = append(result.resource,
+		OTLPAttribute{
+			Key:   "telemetry.sdk.language",
+			Value: OTLPAnyValue{StringValue: &sdkLanguage},
+		},
+		OTLPAttribute{
+			Key:   "telemetry.sdk.name",
+			Value: OTLPAnyValue{StringValue: &sdkName},
+		},
+		OTLPAttribute{
+			Key:   "telemetry.sdk.version",
+			Value: OTLPAnyValue{StringValue: &sdkVersion},
+		},
+	)
 	return result
 }
 func getKafkaData(attributes WriteAttributes, fields []Field) (kafkaData, error) {
