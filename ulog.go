@@ -34,6 +34,9 @@ import (
 
 // Private constants
 const (
+	// Caller
+	callerDepth = 8
+	// Themes
 	colorReset = "\033[0m"
 	// Dark theme (ANSI code 90-97)
 	colorDarkRed    = "\033[91m"
@@ -74,6 +77,22 @@ var defaultIgnoredErrors = [][]byte{
 	[]byte("no such host"),
 }
 var (
+	jsonHeadTime     = []byte(`{"timestamp":"`)
+	jsonLevelDebug   = []byte(`debug`)
+	jsonLevelInfo    = []byte(`info`)
+	jsonLevelWarn    = []byte(`warn`)
+	jsonLevelError   = []byte(`error`)
+	jsonLevelFatal   = []byte(`fatal`)
+	jsonLevelUnknown = []byte(`unknown`)
+	jsonMidLevel     = []byte(`","level":"`)
+	jsonMidCaller    = []byte(`","caller":"`)
+	jsonMidType      = []byte(`,"type":"`)
+	jsonTypeLog      = []byte(`log`)
+	jsonTypeMetric   = []byte(`metric`)
+	jsonTypeTrace    = []byte(`trace`)
+	jsonTypeUnknown  = []byte(`unknown`)
+)
+var (
 	dataPool = sync.Pool{
 		New: func() any {
 			return new(bytes.Buffer)
@@ -83,7 +102,7 @@ var (
 	packagePath = generatePackagePath()
 	pcsPool     = sync.Pool{
 		New: func() any {
-			pcs := make([]uintptr, 32)
+			pcs := make([]uintptr, callerDepth)
 			return &pcs
 		},
 	}
@@ -92,30 +111,32 @@ var (
 	timeCachePrefix string
 	timeCacheTZ     string
 	themeDark       = colorTheme{
-		caller:      colorDarkBlue,
-		data:        colorDarkWhite,
-		prefixDebug: colorDarkCyan + "[DEBUG]",
-		prefixError: colorDarkRed + "[ERROR]",
-		prefixFatal: colorDarkPurple + "[FATAL]",
-		prefixInfo:  colorDarkGreen + "[INFO]",
-		prefixWarn:  colorDarkYellow + "[WARN]",
-		reset:       colorReset,
+		caller:        colorDarkBlue,
+		data:          colorDarkWhite,
+		prefixDebug:   colorDarkCyan + "[DEBUG]",
+		prefixError:   colorDarkRed + "[ERROR]",
+		prefixFatal:   colorDarkPurple + "[FATAL]",
+		prefixInfo:    colorDarkGreen + "[INFO]",
+		prefixWarn:    colorDarkYellow + "[WARN]",
+		prefixUnknown: "[UNKNOWN]",
+		reset:         colorReset,
 	}
 	themeLight = colorTheme{
-		caller:      colorLightBlue,
-		data:        colorLightBlack,
-		prefixDebug: colorLightCyan + "[DEBUG]",
-		prefixError: colorLightRed + "[ERROR]",
-		prefixFatal: colorLightPurple + "[FATAL]",
-		prefixInfo:  colorLightGreen + "[INFO]",
-		prefixWarn:  colorLightYellow + "[WARN]",
-		reset:       colorReset,
+		caller:        colorLightBlue,
+		data:          colorLightBlack,
+		prefixDebug:   colorLightCyan + "[DEBUG]",
+		prefixError:   colorLightRed + "[ERROR]",
+		prefixFatal:   colorLightPurple + "[FATAL]",
+		prefixInfo:    colorLightGreen + "[INFO]",
+		prefixWarn:    colorLightYellow + "[WARN]",
+		prefixUnknown: "[UNKNOWN]",
+		reset:         colorReset,
 	}
 )
 
 // Private structures
 type asyncWriter struct {
-	ch       chan []byte
+	ch       chan *bytes.Buffer
 	closeErr error
 	closed   atomic.Bool
 	draining atomic.Bool
@@ -126,14 +147,15 @@ type asyncWriter struct {
 	writer   io.Writer
 }
 type colorTheme struct {
-	caller      string
-	data        string
-	prefixDebug string
-	prefixError string
-	prefixFatal string
-	prefixInfo  string
-	prefixWarn  string
-	reset       string
+	caller        string
+	data          string
+	prefixDebug   string
+	prefixError   string
+	prefixFatal   string
+	prefixInfo    string
+	prefixWarn    string
+	prefixUnknown string
+	reset         string
 }
 type standardTelemetry struct {
 	ignored   [][]byte
@@ -143,7 +165,7 @@ type standardTelemetry struct {
 }
 type universalTelemetry struct {
 	cache         sync.Map
-	extractor     atomic.Value
+	extractor     atomic.Pointer[ContextExtractor]
 	format        atomic.Int32
 	level         atomic.Int32
 	mode          TypeMode
@@ -163,7 +185,7 @@ func newAsyncWriter(writer io.Writer, bufferSize int, stats *Stats) *asyncWriter
 		stats = defaultStats
 	}
 	asyncWriter := &asyncWriter{
-		ch:     make(chan []byte, bufferSize),
+		ch:     make(chan *bytes.Buffer, bufferSize),
 		stats:  stats,
 		writer: writer,
 	}
@@ -171,6 +193,9 @@ func newAsyncWriter(writer io.Writer, bufferSize int, stats *Stats) *asyncWriter
 	return asyncWriter
 }
 func newExtractor(keys ...string) ContextExtractor {
+	if len(keys) == 0 {
+		return nil
+	}
 	return func(ctx context.Context) []Field {
 		if ctx == nil {
 			return nil
@@ -253,23 +278,32 @@ func escapeJson(buf *bytes.Buffer, s string) {
 		buf.WriteString(s[start:])
 	}
 }
+func formatInto(dataBuf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
+	switch attributes.typeFormat {
+	case FormatJson:
+		formatJson(dataBuf, attributes, fields)
+	case FormatText:
+		formatText(dataBuf, attributes, fields)
+	default:
+		fmt.Fprintf(DefaultWriterErr, "ulog: unsupported format: %v\n", attributes.typeFormat)
+	}
+}
 func formatJson(dataBuf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
 	timeNow := time.Now()
-	dataBuf.WriteByte('{')
-	formatJsonTime(dataBuf, timeNow)
-	dataBuf.WriteByte(',')
+	dataBuf.Write(jsonHeadTime)
+	getTime(dataBuf, timeNow)
+	dataBuf.Write(jsonMidLevel)
 	formatJsonPrefix(dataBuf, attributes.typeLevel, attributes.caller)
-	dataBuf.WriteByte(',')
+	dataBuf.Write(jsonMidType)
 	formatJsonData(dataBuf, attributes.typeData, fields)
 	dataBuf.WriteByte('}')
 	dataBuf.WriteByte('\n')
 }
 func formatJsonData(dataBuf *bytes.Buffer, typeData TypeData, fields []Field) {
-	dataBuf.WriteString(`"type":"`)
 	getTypeData(dataBuf, typeData)
 	dataBuf.WriteByte('"')
 	if len(fields) != 0 {
-		dataBuf.WriteString(`,`)
+		dataBuf.WriteByte(',')
 		for i, field := range fields {
 			if i > 0 {
 				dataBuf.WriteByte(',')
@@ -282,36 +316,30 @@ func formatJsonData(dataBuf *bytes.Buffer, typeData TypeData, fields []Field) {
 	}
 }
 func formatJsonPrefix(dataBuf *bytes.Buffer, level TypeLevel, caller string) {
-	dataBuf.WriteString(`"level":"`)
 	switch level {
 	case LevelDebug:
-		dataBuf.WriteString(`debug`)
+		dataBuf.Write(jsonLevelDebug)
 	case LevelInfo:
-		dataBuf.WriteString(`info`)
+		dataBuf.Write(jsonLevelInfo)
 	case LevelWarn:
-		dataBuf.WriteString(`warn`)
+		dataBuf.Write(jsonLevelWarn)
 	case LevelError:
-		dataBuf.WriteString(`error`)
+		dataBuf.Write(jsonLevelError)
 	case LevelFatal:
-		dataBuf.WriteString(`fatal`)
+		dataBuf.Write(jsonLevelFatal)
 	default:
-		dataBuf.WriteString(`unknown`)
+		dataBuf.Write(jsonLevelUnknown)
 	}
 	dataBuf.WriteByte('"')
 	if caller != "" {
-		dataBuf.WriteString(`,"caller":"`)
+		dataBuf.Write(jsonMidCaller[1:])
 		escapeJson(dataBuf, caller)
 		dataBuf.WriteByte('"')
 	}
 }
-func formatJsonTime(dataBuf *bytes.Buffer, timestamp time.Time) {
-	dataBuf.WriteString(`"timestamp":"`)
-	getTime(dataBuf, timestamp)
-	dataBuf.WriteByte('"')
-}
 func formatText(dataBuf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
 	timeNow := time.Now()
-	formatTextTime(dataBuf, timeNow)
+	getTime(dataBuf, timeNow)
 	dataBuf.WriteByte(' ')
 	formatTextPrefix(dataBuf, attributes.typeLevel, attributes.caller, attributes.theme)
 	dataBuf.WriteByte(' ')
@@ -346,16 +374,13 @@ func formatTextPrefix(dataBuf *bytes.Buffer, level TypeLevel, caller string, the
 	case LevelFatal:
 		dataBuf.WriteString(theme.prefixFatal)
 	default:
-		dataBuf.WriteString(`[UNKNOWN]`)
+		dataBuf.WriteString(theme.prefixUnknown)
 	}
 	if caller != "" {
 		dataBuf.WriteByte(' ')
 		dataBuf.WriteString(theme.caller)
 		dataBuf.WriteString(caller)
 	}
-}
-func formatTextTime(dataBuf *bytes.Buffer, timestamp time.Time) {
-	getTime(dataBuf, timestamp)
 }
 func formatFieldValue(dataBuf *bytes.Buffer, field Field) {
 	switch field.typeValue {
@@ -622,13 +647,13 @@ func getTime(dataBuf *bytes.Buffer, timestamp time.Time) {
 func getTypeData(buf *bytes.Buffer, typeData TypeData) {
 	switch typeData {
 	case DataLog:
-		buf.WriteString(`log`)
+		buf.Write(jsonTypeLog)
 	case DataMetric:
-		buf.WriteString(`metric`)
+		buf.Write(jsonTypeMetric)
 	case DataTrace:
-		buf.WriteString(`trace`)
+		buf.Write(jsonTypeTrace)
 	default:
-		buf.WriteString(`unknown`)
+		buf.Write(jsonTypeUnknown)
 	}
 }
 func getTypeTelemetry(typeData TypeData) string {
@@ -683,11 +708,13 @@ func (asyncWriter *asyncWriter) Flush() error {
 	return nil
 }
 func (asyncWriter *asyncWriter) Write(p []byte) (n int, err error) {
-	buf := make([]byte, len(p))
-	copy(buf, p)
+	buf := dataPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	buf.Write(p)
 	asyncWriter.mutex.RLock()
 	if asyncWriter.closed.Load() || asyncWriter.draining.Load() {
 		asyncWriter.mutex.RUnlock()
+		dataPool.Put(buf)
 		asyncWriter.stats.incAsyncDropped()
 		return len(p), nil
 	}
@@ -698,9 +725,32 @@ func (asyncWriter *asyncWriter) Write(p []byte) (n int, err error) {
 		return len(p), nil
 	default:
 		asyncWriter.wg.Done()
-		n, err = asyncWriter.fallbackWriteLocked(buf)
+		n, err = asyncWriter.fallbackWriteLocked(buf.Bytes())
 		asyncWriter.mutex.RUnlock()
 		asyncWriter.stats.incAsyncDropped()
+		dataPool.Put(buf)
+		return n, err
+	}
+}
+func (asyncWriter *asyncWriter) writeBuffer(buf *bytes.Buffer) (n int, err error) {
+	asyncWriter.mutex.RLock()
+	if asyncWriter.closed.Load() || asyncWriter.draining.Load() {
+		asyncWriter.mutex.RUnlock()
+		dataPool.Put(buf)
+		asyncWriter.stats.incAsyncDropped()
+		return buf.Len(), nil
+	}
+	asyncWriter.wg.Add(1)
+	select {
+	case asyncWriter.ch <- buf:
+		asyncWriter.mutex.RUnlock()
+		return buf.Len(), nil
+	default:
+		asyncWriter.wg.Done()
+		asyncWriter.mutex.RUnlock()
+		n, err = asyncWriter.fallbackWriteLocked(buf.Bytes())
+		asyncWriter.stats.incAsyncDropped()
+		dataPool.Put(buf)
 		return n, err
 	}
 }
@@ -767,12 +817,7 @@ func (asyncWriter *asyncWriter) fallbackWriteLocked(buf []byte) (int, error) {
 }
 func (asyncWriter *asyncWriter) run() {
 	for buf := range asyncWriter.ch {
-		if asyncWriter.writer == nil {
-			fmt.Fprintf(DefaultWriterErr, "ulog: asyncWriter.writer is nil, dropping log message\n")
-			asyncWriter.wg.Done()
-			continue
-		}
-		if len(buf) == 0 {
+		if buf == nil {
 			asyncWriter.wg.Done()
 			continue
 		}
@@ -783,10 +828,12 @@ func (asyncWriter *asyncWriter) run() {
 					fmt.Fprintf(DefaultWriterErr, "ulog: panic in asyncWriter.run(): %v\n", r)
 				}
 			}()
-			_, err := asyncWriter.writer.Write(buf)
-			if err != nil {
+			if asyncWriter.writer == nil {
+				fmt.Fprintf(DefaultWriterErr, "ulog: asyncWriter.writer is nil, dropping log message\n")
+			} else if _, err := asyncWriter.writer.Write(buf.Bytes()); err != nil {
 				fmt.Fprintf(DefaultWriterErr, "ulog: asyncWriter.write error: %v\n", err)
 			}
+			dataPool.Put(buf)
 		}()
 	}
 }
@@ -857,23 +904,21 @@ func (universalTelemetry *universalTelemetry) getCaller() string {
 func (universalTelemetry *universalTelemetry) getLevel() TypeLevel {
 	return TypeLevel(universalTelemetry.level.Load())
 }
-func (universalTelemetry *universalTelemetry) route(context context.Context, attributes WriteAttributes, fields []Field) {
+func (universalTelemetry *universalTelemetry) route(ctx context.Context, attributes WriteAttributes, fields []Field) {
 	if universalTelemetry.getLevel() > attributes.typeLevel {
 		return
 	}
 	if attributes.typeLevel == LevelDebug {
 		attributes.caller = universalTelemetry.getCaller()
 	}
-	if context != nil {
-		if extractor := universalTelemetry.extractor.Load(); extractor != nil {
-			if fn, ok := extractor.(ContextExtractor); ok {
-				extractorFields := fn(context)
-				if len(extractorFields) > 0 {
-					merged := make([]Field, 0, len(fields)+len(extractorFields))
-					merged = append(merged, fields...)
-					merged = append(merged, extractorFields...)
-					fields = merged
-				}
+	if ctx != nil && ctx != context.Background() {
+		if ptr := universalTelemetry.extractor.Load(); ptr != nil {
+			extractorFields := (*ptr)(ctx)
+			if len(extractorFields) > 0 {
+				merged := make([]Field, 0, len(fields)+len(extractorFields))
+				merged = append(merged, fields...)
+				merged = append(merged, extractorFields...)
+				fields = merged
 			}
 		}
 	}
@@ -898,19 +943,32 @@ func (universalTelemetry *universalTelemetry) route(context context.Context, att
 	}
 	dataBuf := dataPool.Get().(*bytes.Buffer)
 	dataBuf.Reset()
-	defer dataPool.Put(dataBuf)
-	switch attributes.typeFormat {
-	case FormatJson:
-		formatJson(dataBuf, attributes, fields)
-	case FormatText:
-		formatText(dataBuf, attributes, fields)
-	default:
-		fmt.Fprintf(DefaultWriterErr, "ulog: unsupported format: %v\n", attributes.typeFormat)
+	formatInto(dataBuf, attributes, fields)
+	if async, ok := writer.(interface {
+		writeBuffer(*bytes.Buffer) (int, error)
+	}); ok {
+		n, err := async.writeBuffer(dataBuf)
+		if err != nil {
+			stats.incFailed()
+			fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
+		} else {
+			stats.addSentBytes(int64(n))
+		}
+		return
 	}
+	defer dataPool.Put(dataBuf)
 	if _, err := writer.Write(dataBuf.Bytes()); err != nil {
+		stats.incFailed()
 		fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
 	} else {
 		stats.addSentBytes(int64(dataBuf.Len()))
+	}
+}
+func (universalTelemetry *universalTelemetry) setExtractor(keys ...string) {
+	if ext := newExtractor(keys...); ext != nil {
+		universalTelemetry.extractor.Store(&ext)
+	} else {
+		universalTelemetry.extractor.Store(nil)
 	}
 }
 func (universalTelemetry *universalTelemetry) setStatsInstance(stats *Stats) {
