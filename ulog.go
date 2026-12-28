@@ -286,14 +286,16 @@ func escapeJson(buf *bytes.Buffer, s string) {
 		buf.WriteString(s[start:])
 	}
 }
-func formatInto(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
+func formatInto(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) error {
 	switch attributes.typeFormat {
 	case FormatJson:
 		formatJson(buf, attributes, fields)
+		return nil
 	case FormatText:
 		formatText(buf, attributes, fields)
+		return nil
 	default:
-		fmt.Fprintf(DefaultWriterErr, "ulog: unsupported format: %v\n", attributes.typeFormat)
+		return fmt.Errorf("ulog: unsupported format: %v", attributes.typeFormat)
 	}
 }
 func formatJson(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
@@ -990,7 +992,12 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 	}
 	buf := dataPool.Get().(*bytes.Buffer)
 	buf.Reset()
-	formatInto(buf, attributes, fields)
+	if err := formatInto(buf, attributes, fields); err != nil {
+		dataPool.Put(buf)
+		stats.incFailed()
+		fmt.Fprintf(DefaultWriterErr, "ulog: failed to format: %v\n", err)
+		return
+	}
 	if async, ok := writer.(interface {
 		writeBuffer(*bytes.Buffer) (int, error)
 	}); ok {
