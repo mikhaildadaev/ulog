@@ -19,7 +19,6 @@
 package ulog
 
 import (
-	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -30,9 +29,6 @@ import (
 )
 
 func Benchmark_Telemetry_Debug_Multi(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -45,27 +41,24 @@ func Benchmark_Telemetry_Debug_Multi(b *testing.B) {
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Debug(ctx, DataLog, String("message", "test debug text"))
+				telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.Debug(ctx, DataLog, String("message", "test debug text"))
+					telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
 				}
 			})
 		})
 	}
 }
 func Benchmark_Telemetry_Debug_Single(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -78,25 +71,23 @@ func Benchmark_Telemetry_Debug_Single(b *testing.B) {
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Debug(ctx, DataLog, String("message", "test debug text"))
+				telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.Debug(ctx, DataLog, String("message", "test debug text"))
+				telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
 			}
 		})
 	}
 }
 func Benchmark_Telemetry_Error_Multi(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
+
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -109,26 +100,23 @@ func Benchmark_Telemetry_Error_Multi(b *testing.B) {
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.Error(ctx, DataLog, String("message", "test error text"))
+					telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 				}
 			})
 		})
 	}
 }
 func Benchmark_Telemetry_Error_Single(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -141,24 +129,21 @@ func Benchmark_Telemetry_Error_Single(b *testing.B) {
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 		})
 	}
 }
 func Benchmark_Telemetry_Info_Multi(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -171,26 +156,23 @@ func Benchmark_Telemetry_Info_Multi(b *testing.B) {
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Info(ctx, DataLog, String("message", "test info text"))
+				telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.Info(ctx, DataLog, String("message", "test info text"))
+					telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
 				}
 			})
 		})
 	}
 }
 func Benchmark_Telemetry_Info_Single(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -203,24 +185,21 @@ func Benchmark_Telemetry_Info_Single(b *testing.B) {
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Info(ctx, DataLog, String("message", "test info text"))
+				telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.Info(ctx, DataLog, String("message", "test info text"))
+				telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
 			}
 		})
 	}
 }
 func Benchmark_Telemetry_Warn_Multi(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -233,26 +212,23 @@ func Benchmark_Telemetry_Warn_Multi(b *testing.B) {
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Warn(ctx, DataLog, String("message", "test warn text"))
+				telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.Warn(ctx, DataLog, String("message", "test warn text"))
+					telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
 				}
 			})
 		})
 	}
 }
 func Benchmark_Telemetry_Warn_Single(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -265,16 +241,16 @@ func Benchmark_Telemetry_Warn_Single(b *testing.B) {
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Warn(ctx, DataLog, String("message", "test warn text"))
+				telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.Warn(ctx, DataLog, String("message", "test warn text"))
+				telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
 			}
 		})
 	}
@@ -330,9 +306,6 @@ func Benchmark_TelemetryLog_Error_Single(b *testing.B) {
 	}
 }
 func Benchmark_SinkFile_Multi(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	cwd, err := os.Getwd()
 	if err != nil {
 		b.Fatal(err)
@@ -360,27 +333,24 @@ func Benchmark_SinkFile_Multi(b *testing.B) {
 				b.Fatal(err)
 			}
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkFile, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.Error(ctx, DataLog, String("message", "test error text"))
+					telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 				}
 			})
 		})
 	}
 }
 func Benchmark_SinkFile_Single(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	cwd, err := os.Getwd()
 	if err != nil {
 		b.Fatal(err)
@@ -408,25 +378,22 @@ func Benchmark_SinkFile_Single(b *testing.B) {
 				b.Fatal(err)
 			}
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkFile, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 		})
 	}
 }
 func Benchmark_SinkHttp_Multi(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name    string
 		mode    TypeMode
@@ -450,28 +417,25 @@ func Benchmark_SinkHttp_Multi(b *testing.B) {
 				b.Fatal(err)
 			}
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 				WithFormat(FormatJson),
 				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkHttp, format.bufSize)
 			if b.N == 1 {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.Error(ctx, DataLog, String("message", "test error text"))
+					telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 				}
 			})
 		})
 	}
 }
 func Benchmark_SinkHttp_Single(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	formats := []struct {
 		name    string
 		mode    TypeMode
@@ -495,26 +459,23 @@ func Benchmark_SinkHttp_Single(b *testing.B) {
 				b.Fatal(err)
 			}
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 				WithFormat(FormatJson),
 				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkHttp, format.bufSize)
 			if b.N == 1 {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 		})
 	}
 }
 func Benchmark_SinkS3_Multi(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		io.Copy(io.Discard, r.Body)
 		w.WriteHeader(http.StatusOK)
@@ -540,27 +501,24 @@ func Benchmark_SinkS3_Multi(b *testing.B) {
 				b.Fatal(err)
 			}
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkS3, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					telemetry.Error(ctx, DataLog, String("message", "test error text"))
+					telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 				}
 			})
 		})
 	}
 }
 func Benchmark_SinkS3_Single(b *testing.B) {
-	ctx := context.Background()
-	ctx = context.WithValue(ctx, "node_id", "123-abc")
-	ctx = context.WithValue(ctx, "trace_id", "abc-123")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		io.Copy(io.Discard, r.Body)
 		w.WriteHeader(http.StatusOK)
@@ -586,17 +544,17 @@ func Benchmark_SinkS3_Single(b *testing.B) {
 				b.Fatal(err)
 			}
 			telemetry := NewTelemetry(
-				WithExtractor("node_id", "trace_id"),
+				WithExtractor("trace_id"),
 				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkS3, format.bufferSize)
 			if b.N == 1 {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				telemetry.Error(ctx, DataLog, String("message", "test error text"))
+				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			}
 		})
 	}
