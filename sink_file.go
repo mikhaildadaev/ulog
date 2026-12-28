@@ -47,6 +47,7 @@ type SinkFile struct {
 	flushDone     chan struct{}
 	flushInterval time.Duration
 	flushTicker   *time.Ticker
+	formatter     func(attributes WriteAttributes, fields []Field) ([]byte, error)
 	maxAge        int
 	maxBackups    int
 	maxSize       int64
@@ -81,6 +82,7 @@ func NewSinkFile(filename string, options ...fileOptions) (*SinkFile, error) {
 		file:          file,
 		filename:      filename,
 		flushInterval: 1 * time.Second,
+		formatter:     nil,
 		maxAge:        30,
 		maxBackups:    10,
 		maxSize:       100 * 1024 * 1024,
@@ -118,6 +120,13 @@ func WithFileContext(ctx context.Context) fileOptions {
 func WithFileFlushInterval(interval time.Duration) fileOptions {
 	return func(sinkFile *SinkFile) {
 		sinkFile.flushInterval = interval
+	}
+}
+func WithFileFormatter(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error)) fileOptions {
+	return func(sinkFile *SinkFile) {
+		if formatter != nil {
+			sinkFile.formatter = formatter
+		}
 	}
 }
 func WithFileMaxAge(days int) fileOptions {
@@ -214,16 +223,18 @@ func (sinkFile *SinkFile) WriteWithAttributes(attributes WriteAttributes, fields
 	if sinkFile.closed.Load() {
 		return 0, errSinkFileClosed
 	}
+	if sinkFile.formatter != nil {
+		body, err := sinkFile.formatter(attributes, fields)
+		if err != nil {
+			return 0, fmt.Errorf("ulog: SinkFile formatter error: %w", err)
+		}
+		return sinkFile.writeData(body)
+	}
 	bufData := dataPool.Get().(*bytes.Buffer)
 	bufData.Reset()
 	defer dataPool.Put(bufData)
-	switch attributes.typeFormat {
-	case FormatJson:
-		formatJson(bufData, attributes, fields)
-	case FormatText:
-		formatText(bufData, attributes, fields)
-	default:
-		return 0, fmt.Errorf("ulog: SinkFile unsupported format: %v", attributes.typeFormat)
+	if err := formatInto(bufData, attributes, fields); err != nil {
+		return 0, err
 	}
 	return sinkFile.writeData(bufData.Bytes())
 }

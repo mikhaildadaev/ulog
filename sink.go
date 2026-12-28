@@ -161,11 +161,9 @@ func (teeSink *TeeSink) WriteWithAttributes(attributes WriteAttributes, fields [
 		if _, ok := writer.(SinkWriter); !ok {
 			buf = dataPool.Get().(*bytes.Buffer)
 			buf.Reset()
-			switch attributes.typeFormat {
-			case FormatText:
-				formatText(buf, attributes, fields)
-			default:
-				formatJson(buf, attributes, fields)
+			if err := formatInto(buf, attributes, fields); err != nil {
+				dataPool.Put(buf)
+				return 0, fmt.Errorf("tee: %w", err)
 			}
 			formatted = buf.Bytes()
 			break
@@ -221,7 +219,9 @@ type rateLimitError struct {
 // Private functions
 func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error) {
 	buf := &bytes.Buffer{}
-	formatJson(buf, attributes, fields)
+	if err := formatInto(buf, attributes, fields); err != nil {
+		return nil, err
+	}
 	return buf.Bytes(), nil
 }
 func gzipCompress(data []byte) ([]byte, error) {
