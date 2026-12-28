@@ -193,7 +193,7 @@ type Field struct {
 	valueTime      time.Time
 	valueTimes     []time.Time
 }
-type ContextExtractor func(ctx context.Context) []Field
+type ContextExtractor func(ctx context.Context, fields []Field) []Field
 type WriteAttributes struct {
 	caller     string
 	theme      colorTheme
