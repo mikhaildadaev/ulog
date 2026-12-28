@@ -40,15 +40,15 @@ func Benchmark_Telemetry_Debug_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
+				WithFormat(FormatJson),
 				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
-			}
+			telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
@@ -70,15 +70,15 @@ func Benchmark_Telemetry_Debug_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
+				WithFormat(FormatJson),
 				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
-			}
+			telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				telemetry.Debug(DefaultBenchContext, DataLog, String("message", "test debug text"))
@@ -87,7 +87,6 @@ func Benchmark_Telemetry_Debug_Single(b *testing.B) {
 	}
 }
 func Benchmark_Telemetry_Error_Multi(b *testing.B) {
-
 	formats := []struct {
 		name       string
 		mode       TypeMode
@@ -99,14 +98,14 @@ func Benchmark_Telemetry_Error_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
+				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
-			}
+			telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
@@ -128,14 +127,14 @@ func Benchmark_Telemetry_Error_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
+				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
-			}
+			telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
@@ -155,14 +154,14 @@ func Benchmark_Telemetry_Info_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
+				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
-			}
+			telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
@@ -184,14 +183,14 @@ func Benchmark_Telemetry_Info_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
+				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
-			}
+			telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				telemetry.Info(DefaultBenchContext, DataLog, String("message", "test info text"))
@@ -211,14 +210,14 @@ func Benchmark_Telemetry_Warn_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
+				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
-			}
+			telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
@@ -240,14 +239,14 @@ func Benchmark_Telemetry_Warn_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
+				WithFormat(FormatJson),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, format.writer, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
-			}
+			telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				telemetry.Warn(DefaultBenchContext, DataLog, String("message", "test warn text"))
@@ -267,6 +266,7 @@ func Benchmark_TelemetryLog_Error_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithMode(format.mode, format.writer, format.bufferSize),
 			)
@@ -293,6 +293,7 @@ func Benchmark_TelemetryLog_Error_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			telemetry := NewTelemetry(
 				WithMode(format.mode, format.writer, format.bufferSize),
 			)
@@ -325,9 +326,10 @@ func Benchmark_SinkFile_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			logFile := filepath.Join(tmpDir, "bench_"+format.name+".log")
 			sinkFile, err := NewSinkFile(logFile,
-				WithFileMaxSize(15),
+				WithFileMaxSize(1024),
 			)
 			if err != nil {
 				b.Fatal(err)
@@ -338,9 +340,7 @@ func Benchmark_SinkFile_Multi(b *testing.B) {
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkFile, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
-			}
+			telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
@@ -370,9 +370,10 @@ func Benchmark_SinkFile_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			logFile := filepath.Join(tmpDir, "bench_"+format.name+".log")
 			sinkFile, err := NewSinkFile(logFile,
-				WithFileMaxSize(15),
+				WithFileMaxSize(1024),
 			)
 			if err != nil {
 				b.Fatal(err)
@@ -383,9 +384,7 @@ func Benchmark_SinkFile_Single(b *testing.B) {
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkFile, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
-			}
+			telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
@@ -404,6 +403,7 @@ func Benchmark_SinkHttp_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(http.StatusOK)
 			}))
@@ -411,7 +411,6 @@ func Benchmark_SinkHttp_Multi(b *testing.B) {
 			sinkHttp, err := NewSinkHttp(server.URL,
 				WithHttpDisabledBatch(),
 				WithHttpDisabledCircuit(),
-				WithHttpFilterLevel(LevelDebug),
 			)
 			if err != nil {
 				b.Fatal(err)
@@ -419,13 +418,10 @@ func Benchmark_SinkHttp_Multi(b *testing.B) {
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
 				WithFormat(FormatJson),
-				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkHttp, format.bufSize)
-			if b.N == 1 {
-				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
-			}
+			telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
@@ -446,6 +442,7 @@ func Benchmark_SinkHttp_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(http.StatusOK)
 			}))
@@ -453,7 +450,6 @@ func Benchmark_SinkHttp_Single(b *testing.B) {
 			sinkHttp, err := NewSinkHttp(server.URL,
 				WithHttpDisabledBatch(),
 				WithHttpDisabledCircuit(),
-				WithHttpFilterLevel(LevelDebug),
 			)
 			if err != nil {
 				b.Fatal(err)
@@ -461,13 +457,10 @@ func Benchmark_SinkHttp_Single(b *testing.B) {
 			telemetry := NewTelemetry(
 				WithExtractor("trace_id"),
 				WithFormat(FormatJson),
-				WithLevel(LevelDebug),
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkHttp, format.bufSize)
-			if b.N == 1 {
-				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
-			}
+			telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
@@ -492,6 +485,7 @@ func Benchmark_SinkS3_Multi(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			sinkS3, err := NewSinkS3(
 				server.URL, "us-east-1", "my-bucket", "AKID", "SECRET",
 				WithS3Batch(1000, 5*time.Second),
@@ -506,9 +500,7 @@ func Benchmark_SinkS3_Multi(b *testing.B) {
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkS3, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
-			}
+			telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
@@ -535,6 +527,7 @@ func Benchmark_SinkS3_Single(b *testing.B) {
 	}
 	for _, format := range formats {
 		b.Run(format.name, func(b *testing.B) {
+			b.ReportAllocs()
 			sinkS3, err := NewSinkS3(
 				server.URL, "us-east-1", "my-bucket", "AKID", "SECRET",
 				WithS3Batch(1000, 5*time.Second),
@@ -549,9 +542,7 @@ func Benchmark_SinkS3_Single(b *testing.B) {
 			)
 			defer telemetry.Close()
 			telemetry.SetMode(format.mode, sinkS3, format.bufferSize)
-			if b.N == 1 {
-				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
-			}
+			telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				telemetry.Error(DefaultBenchContext, DataLog, String("message", "test error text"))
