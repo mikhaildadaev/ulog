@@ -102,7 +102,16 @@ const (
 
 // Public variables
 var (
-	DefaultContext = func() context.Context {
+	DefaultBenchContext = func() context.Context {
+		c := context.Background()
+		for key, value := range map[string]string{
+			"trace_id": "5B8EFFF7-9803-8103-D269-B633813FC700",
+		} {
+			c = context.WithValue(c, key, value)
+		}
+		return c
+	}()
+	DefaultExamContext = func() context.Context {
 		c := context.Background()
 		for key, value := range map[string]string{
 			"environment": "production",
@@ -111,6 +120,19 @@ var (
 			"service":     "service-name",
 			"version":     "1.0.0",
 			"trace_id":    "5B8EFFF7-9803-8103-D269-B633813FC700",
+		} {
+			c = context.WithValue(c, key, value)
+		}
+		return c
+	}()
+	DefaultDemoContext = func() context.Context {
+		c := context.Background()
+		for key, value := range map[string]string{
+			"environment": "production",
+			"host_id":     "demo-host-1",
+			"instance_id": "demo-instance-id",
+			"namespace":   "demo-app-1",
+			"version":     "1.0.0",
 		} {
 			c = context.WithValue(c, key, value)
 		}
@@ -405,7 +427,7 @@ func WithoutIgnoredErrors() standardTelemetryOptions {
 }
 func WithExtractor(keys ...string) universalTelemetryOptions {
 	return func(universalTelemetry *universalTelemetry) {
-		universalTelemetry.extractor.Store(newExtractor(keys...))
+		universalTelemetry.setExtractor(keys...)
 	}
 }
 func WithFormat(format TypeFormat) universalTelemetryOptions {
@@ -589,7 +611,7 @@ func (universalTelemetry *universalTelemetry) InfoWithoutContext(typeData TypeDa
 	universalTelemetry.route(context.Background(), attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) SetExtractor(keys ...string) {
-	universalTelemetry.extractor.Store(newExtractor(keys...))
+	universalTelemetry.setExtractor(keys...)
 }
 func (universalTelemetry *universalTelemetry) SetFormat(format TypeFormat) {
 	universalTelemetry.format.Store(int32(format))
