@@ -76,6 +76,9 @@ var defaultIgnoredErrors = [][]byte{
 	[]byte("i/o timeout"),
 	[]byte("no such host"),
 }
+var hexEscape = [32]string{
+	`\u0000`, `\u0001`, `\u0002`, `\u0003`, `\u0004`, `\u0005`, `\u0006`, `\u0007`, `\b`, `\t`, `\n`, `\u000b`, `\f`, `\r`, `\u000e`, `\u000f`, `\u0010`, `\u0011`, `\u0012`, `\u0013`, `\u0014`, `\u0015`, `\u0016`, `\u0017`, `\u0018`, `\u0019`, `\u001a`, `\u001b`, `\u001c`, `\u001d`, `\u001e`, `\u001f`,
+}
 var (
 	jsonHeadTime     = []byte(`{"timestamp":"`)
 	jsonLevelDebug   = []byte(`debug`)
@@ -98,6 +101,12 @@ var (
 			return new(bytes.Buffer)
 		},
 	}
+	fieldsPool = sync.Pool{
+		New: func() any {
+			s := make([]Field, 0, 8)
+			return &s
+		},
+	}
 	osExit      = os.Exit
 	packagePath = generatePackagePath()
 	pcsPool     = sync.Pool{
@@ -106,11 +115,8 @@ var (
 			return &pcs
 		},
 	}
-	timeCacheMu     sync.RWMutex
-	timeCacheSec    int64
-	timeCachePrefix string
-	timeCacheTZ     string
-	themeDark       = colorTheme{
+	timeCache atomic.Pointer[cacheTime]
+	themeDark = colorTheme{
 		caller:        colorDarkBlue,
 		data:          colorDarkWhite,
 		prefixDebug:   colorDarkCyan + "[DEBUG]",
@@ -145,6 +151,11 @@ type asyncWriter struct {
 	stats    *Stats
 	wg       sync.WaitGroup
 	writer   io.Writer
+}
+type cacheTime struct {
+	prefix string
+	sec    int64
+	tz     string
 }
 type colorTheme struct {
 	caller        string
@@ -241,38 +252,34 @@ func closeWriter(writer io.Writer) error {
 	return nil
 }
 func escapeJson(buf *bytes.Buffer, s string) {
+	i := 0
+	for ; i < len(s); i++ {
+		if ch := s[i]; ch < 0x20 || ch == '"' || ch == '\\' {
+			break
+		}
+	}
+	if i == len(s) {
+		buf.WriteString(s)
+		return
+	}
 	start := 0
-	for i := 0; i < len(s); i++ {
-		ch := s[i]
+	for j := i; j < len(s); j++ {
+		ch := s[j]
 		if ch >= 0x20 && ch != '"' && ch != '\\' {
 			continue
 		}
-		if start < i {
-			buf.WriteString(s[start:i])
+		if start < j {
+			buf.WriteString(s[start:j])
 		}
 		switch ch {
 		case '"':
 			buf.WriteString(`\"`)
 		case '\\':
 			buf.WriteString(`\\`)
-		case '\b':
-			buf.WriteString(`\b`)
-		case '\f':
-			buf.WriteString(`\f`)
-		case '\n':
-			buf.WriteString(`\n`)
-		case '\r':
-			buf.WriteString(`\r`)
-		case '\t':
-			buf.WriteString(`\t`)
 		default:
-			if ch < 0x20 {
-				buf.WriteString(fmt.Sprintf(`\u%04x`, ch))
-			} else {
-				buf.WriteByte(ch)
-			}
+			buf.WriteString(hexEscape[ch])
 		}
-		start = i + 1
+		start = j + 1
 	}
 	if start < len(s) {
 		buf.WriteString(s[start:])
@@ -351,13 +358,11 @@ func formatTextData(dataBuf *bytes.Buffer, typeData TypeData, fields []Field, th
 	dataBuf.WriteString(`type="`)
 	getTypeData(dataBuf, typeData)
 	dataBuf.WriteByte('"')
-	if len(fields) != 0 {
-		for _, field := range fields {
-			dataBuf.WriteByte(' ')
-			dataBuf.WriteString(field.nameKey)
-			dataBuf.WriteByte('=')
-			formatFieldValue(dataBuf, field)
-		}
+	for i := range fields {
+		dataBuf.WriteByte(' ')
+		dataBuf.WriteString(fields[i].nameKey)
+		dataBuf.WriteByte('=')
+		formatFieldValue(dataBuf, fields[i])
 	}
 	dataBuf.WriteString(theme.reset)
 }
@@ -612,26 +617,21 @@ func getLevelText(typeLevel TypeLevel) string {
 	}
 }
 func getTime(dataBuf *bytes.Buffer, timestamp time.Time) {
-	var prefix, tz string
 	unixSec := timestamp.Unix()
 	unixNano := timestamp.UnixNano()
-	timeCacheMu.RLock()
-	if timeCacheSec == unixSec {
-		prefix = timeCachePrefix
-		tz = timeCacheTZ
-		timeCacheMu.RUnlock()
-	} else {
-		timeCacheMu.RUnlock()
-		timeCacheMu.Lock()
-		if timeCacheSec != unixSec {
-			timeCachePrefix = timestamp.Format("2006-01-02T15:04:05")
-			timeCacheSec = unixSec
-			timeCacheTZ = timestamp.Format("-07:00")
+	var prefix, tz string
+	c := timeCache.Load()
+	if c == nil || c.sec != unixSec {
+		nc := &cacheTime{
+			prefix: timestamp.Format("2006-01-02T15:04:05"),
+			sec:    unixSec,
+			tz:     timestamp.Format("-07:00"),
 		}
-		prefix = timeCachePrefix
-		tz = timeCacheTZ
-		timeCacheMu.Unlock()
+		timeCache.CompareAndSwap(c, nc)
+		c = timeCache.Load()
 	}
+	prefix = c.prefix
+	tz = c.tz
 	millis := (unixNano / 1_000_000) % 1000
 	micros := (unixNano / 1_000) % 1000
 	dataBuf.WriteString(prefix)
@@ -913,12 +913,11 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 	}
 	if ctx != nil && ctx != context.Background() {
 		if ptr := universalTelemetry.extractor.Load(); ptr != nil {
-			extractorFields := (*ptr)(ctx)
-			if len(extractorFields) > 0 {
-				merged := make([]Field, 0, len(fields)+len(extractorFields))
-				merged = append(merged, fields...)
-				merged = append(merged, extractorFields...)
-				fields = merged
+			if extractorFields := (*ptr)(ctx); len(extractorFields) > 0 {
+				merged := fieldsPool.Get().(*[]Field)
+				*merged = append(append((*merged)[:0], fields...), extractorFields...)
+				fields = *merged
+				defer fieldsPool.Put(merged)
 			}
 		}
 	}
