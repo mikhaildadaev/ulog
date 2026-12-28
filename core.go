@@ -193,7 +193,7 @@ type Field struct {
 	valueTime      time.Time
 	valueTimes     []time.Time
 }
-type ContextExtractor func(context context.Context) []Field
+type ContextExtractor func(ctx context.Context) []Field
 type WriteAttributes struct {
 	caller     string
 	theme      colorTheme
@@ -519,13 +519,13 @@ func (universalTelemetry *universalTelemetry) Close() error {
 	}
 	return closeWriter(writer)
 }
-func (universalTelemetry *universalTelemetry) Debug(context context.Context, typeData TypeData, fields ...Field) {
+func (universalTelemetry *universalTelemetry) Debug(ctx context.Context, typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelDebug,
 	}
-	universalTelemetry.route(context, attributes, fields)
+	universalTelemetry.route(ctx, attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) DebugWithoutContext(typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
@@ -535,13 +535,13 @@ func (universalTelemetry *universalTelemetry) DebugWithoutContext(typeData TypeD
 	}
 	universalTelemetry.route(context.Background(), attributes, fields)
 }
-func (universalTelemetry *universalTelemetry) Error(context context.Context, typeData TypeData, fields ...Field) {
+func (universalTelemetry *universalTelemetry) Error(ctx context.Context, typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelError,
 	}
-	universalTelemetry.route(context, attributes, fields)
+	universalTelemetry.route(ctx, attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) ErrorWithoutContext(typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
@@ -551,13 +551,13 @@ func (universalTelemetry *universalTelemetry) ErrorWithoutContext(typeData TypeD
 	}
 	universalTelemetry.route(context.Background(), attributes, fields)
 }
-func (universalTelemetry *universalTelemetry) Fatal(context context.Context, typeData TypeData, fields ...Field) {
+func (universalTelemetry *universalTelemetry) Fatal(ctx context.Context, typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelFatal,
 	}
-	universalTelemetry.route(context, attributes, fields)
+	universalTelemetry.route(ctx, attributes, fields)
 	universalTelemetry.mutex.RLock()
 	mode := universalTelemetry.mode
 	universalTelemetry.mutex.RUnlock()
@@ -599,13 +599,13 @@ func (universalTelemetry *universalTelemetry) FatalWithoutContext(typeData TypeD
 	}
 	osExit(1)
 }
-func (universalTelemetry *universalTelemetry) Info(context context.Context, typeData TypeData, fields ...Field) {
+func (universalTelemetry *universalTelemetry) Info(ctx context.Context, typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelInfo,
 	}
-	universalTelemetry.route(context, attributes, fields)
+	universalTelemetry.route(ctx, attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) InfoWithoutContext(typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
@@ -681,13 +681,13 @@ func (universalTelemetry *universalTelemetry) SetTheme(theme TypeTheme) {
 		universalTelemetry.theme.Store(themeLight)
 	}
 }
-func (universalTelemetry *universalTelemetry) Warn(context context.Context, typeData TypeData, fields ...Field) {
+func (universalTelemetry *universalTelemetry) Warn(ctx context.Context, typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
 		typeData:   typeData,
 		typeFormat: TypeFormat(universalTelemetry.format.Load()),
 		typeLevel:  LevelWarn,
 	}
-	universalTelemetry.route(context, attributes, fields)
+	universalTelemetry.route(ctx, attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) WarnWithoutContext(typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
