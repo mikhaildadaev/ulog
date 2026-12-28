@@ -104,7 +104,7 @@ const (
 var (
 	DefaultBenchContext = func() context.Context {
 		c := context.Background()
-		for key, value := range map[string]string{
+		for key, value := range map[string]any{
 			"environment": "production",
 			"host_id":     "bench-host-1",
 			"instance_id": "bench-instance-id",
@@ -118,7 +118,7 @@ var (
 	}()
 	DefaultExamContext = func() context.Context {
 		c := context.Background()
-		for key, value := range map[string]string{
+		for key, value := range map[string]any{
 			"environment": "production",
 			"host_id":     "exam-host-1",
 			"instance_id": "exam-instance-id",
@@ -132,7 +132,7 @@ var (
 	}()
 	DefaultDemoContext = func() context.Context {
 		c := context.Background()
-		for key, value := range map[string]string{
+		for key, value := range map[string]any{
 			"environment": "production",
 			"host_id":     "demo-host-1",
 			"instance_id": "demo-instance-id",
