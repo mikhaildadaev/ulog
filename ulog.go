@@ -207,11 +207,10 @@ func newExtractor(keys ...string) ContextExtractor {
 	if len(keys) == 0 {
 		return nil
 	}
-	return func(ctx context.Context) []Field {
+	return func(ctx context.Context, fields []Field) []Field {
 		if ctx == nil {
 			return nil
 		}
-		fields := make([]Field, 0, len(keys))
 		for _, key := range keys {
 			if val := ctx.Value(key); val != nil {
 				switch v := val.(type) {
@@ -434,7 +433,7 @@ func formatValueBools(dataBuf *bytes.Buffer, v []bool) {
 }
 func formatValueDuration(dataBuf *bytes.Buffer, v time.Duration) {
 	dataBuf.WriteByte('"')
-	dataBuf.WriteString(v.String())
+	writeDuration(dataBuf, v)
 	dataBuf.WriteByte('"')
 }
 func formatValueDurations(dataBuf *bytes.Buffer, v []time.Duration) {
@@ -444,17 +443,20 @@ func formatValueDurations(dataBuf *bytes.Buffer, v []time.Duration) {
 			dataBuf.WriteByte(',')
 		}
 		dataBuf.WriteByte('"')
-		dataBuf.WriteString(d.String())
+		writeDuration(dataBuf, d)
 		dataBuf.WriteByte('"')
 	}
 	dataBuf.WriteByte(']')
 }
 func formatValueFloat64(dataBuf *bytes.Buffer, v float64) {
-	s := strconv.FormatFloat(v, 'g', -1, 64)
-	if !strings.ContainsAny(s, ".eE") {
-		s += ".0"
+	start := dataBuf.Len()
+	dataBuf.Write(strconv.AppendFloat(dataBuf.AvailableBuffer()[:0], v, 'g', -1, 64))
+	for _, c := range dataBuf.Bytes()[start:] {
+		if c == '.' || c == 'e' || c == 'E' {
+			return
+		}
 	}
-	dataBuf.WriteString(s)
+	dataBuf.WriteString(".0")
 }
 func formatValueFloats64(dataBuf *bytes.Buffer, v []float64) {
 	dataBuf.WriteByte('[')
@@ -467,7 +469,7 @@ func formatValueFloats64(dataBuf *bytes.Buffer, v []float64) {
 	dataBuf.WriteByte(']')
 }
 func formatValueInt(dataBuf *bytes.Buffer, v int) {
-	dataBuf.WriteString(strconv.Itoa(v))
+	dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], int64(v), 10))
 }
 func formatValueInts(dataBuf *bytes.Buffer, v []int) {
 	dataBuf.WriteByte('[')
@@ -475,12 +477,12 @@ func formatValueInts(dataBuf *bytes.Buffer, v []int) {
 		if i > 0 {
 			dataBuf.WriteByte(',')
 		}
-		dataBuf.WriteString(strconv.Itoa(n))
+		dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], int64(n), 10))
 	}
 	dataBuf.WriteByte(']')
 }
 func formatValueInt64(dataBuf *bytes.Buffer, v int64) {
-	dataBuf.WriteString(strconv.FormatInt(v, 10))
+	dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], v, 10))
 }
 func formatValueInts64(dataBuf *bytes.Buffer, v []int64) {
 	dataBuf.WriteByte('[')
@@ -488,7 +490,7 @@ func formatValueInts64(dataBuf *bytes.Buffer, v []int64) {
 		if i > 0 {
 			dataBuf.WriteByte(',')
 		}
-		dataBuf.WriteString(strconv.FormatInt(n, 10))
+		dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], n, 10))
 	}
 	dataBuf.WriteByte(']')
 }
@@ -511,7 +513,7 @@ func formatValueStrings(dataBuf *bytes.Buffer, v []string) {
 }
 func formatValueTime(dataBuf *bytes.Buffer, v time.Time) {
 	dataBuf.WriteByte('"')
-	dataBuf.Write(v.AppendFormat(nil, "2006-01-02T15:04:05.000000-07:00"))
+	dataBuf.Write(v.AppendFormat(dataBuf.AvailableBuffer()[:0], "2006-01-02T15:04:05.000000-07:00"))
 	dataBuf.WriteByte('"')
 }
 func formatValueTimes(dataBuf *bytes.Buffer, v []time.Time) {
@@ -521,7 +523,7 @@ func formatValueTimes(dataBuf *bytes.Buffer, v []time.Time) {
 			dataBuf.WriteByte(',')
 		}
 		dataBuf.WriteByte('"')
-		dataBuf.Write(t.AppendFormat(nil, "2006-01-02T15:04:05.000000-07:00"))
+		dataBuf.Write(t.AppendFormat(dataBuf.AvailableBuffer()[:0], "2006-01-02T15:04:05.000000-07:00"))
 		dataBuf.WriteByte('"')
 	}
 	dataBuf.WriteByte(']')
@@ -679,6 +681,18 @@ func isInternalFrame(fn, file string) bool {
 		return true
 	}
 	return strings.HasPrefix(fn, "runtime.") || strings.HasPrefix(fn, "log.") || strings.HasPrefix(fn, "log/slog.") || strings.HasPrefix(fn, "testing.")
+}
+func writeDuration(dataBuf *bytes.Buffer, v time.Duration) {
+	switch {
+	case v >= 0 && v%time.Second == 0 && v/time.Second < 1000:
+		dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], int64(v/time.Second), 10))
+		dataBuf.WriteString("s")
+	case v >= 0 && v%time.Millisecond == 0 && v/time.Millisecond < 1000:
+		dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], int64(v/time.Millisecond), 10))
+		dataBuf.WriteString("ms")
+	default:
+		dataBuf.WriteString(v.String())
+	}
 }
 
 // Public methods
@@ -914,12 +928,12 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 	}
 	if ctx != nil && ctx != context.Background() {
 		if ptr := universalTelemetry.extractor.Load(); ptr != nil {
-			if extractorFields := (*ptr)(ctx); len(extractorFields) > 0 {
-				merged := fieldsPool.Get().(*[]Field)
-				*merged = append(append((*merged)[:0], fields...), extractorFields...)
-				fields = *merged
-				defer fieldsPool.Put(merged)
-			}
+			merged := fieldsPool.Get().(*[]Field)
+			m := append((*merged)[:0], fields...)
+			m = (*ptr)(ctx, m)
+			fields = m
+			*merged = m
+			defer fieldsPool.Put(merged)
 		}
 	}
 	theme, _ := universalTelemetry.theme.Load().(colorTheme)
