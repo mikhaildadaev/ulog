@@ -286,249 +286,249 @@ func escapeJson(buf *bytes.Buffer, s string) {
 		buf.WriteString(s[start:])
 	}
 }
-func formatInto(dataBuf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
+func formatInto(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
 	switch attributes.typeFormat {
 	case FormatJson:
-		formatJson(dataBuf, attributes, fields)
+		formatJson(buf, attributes, fields)
 	case FormatText:
-		formatText(dataBuf, attributes, fields)
+		formatText(buf, attributes, fields)
 	default:
 		fmt.Fprintf(DefaultWriterErr, "ulog: unsupported format: %v\n", attributes.typeFormat)
 	}
 }
-func formatJson(dataBuf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
+func formatJson(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
 	timeNow := time.Now()
-	dataBuf.Write(jsonHeadTime)
-	getTime(dataBuf, timeNow)
-	dataBuf.Write(jsonMidLevel)
-	formatJsonPrefix(dataBuf, attributes.typeLevel, attributes.caller)
-	dataBuf.Write(jsonMidType)
-	formatJsonData(dataBuf, attributes.typeData, fields)
-	dataBuf.WriteByte('}')
-	dataBuf.WriteByte('\n')
+	buf.Write(jsonHeadTime)
+	getTime(buf, timeNow)
+	buf.Write(jsonMidLevel)
+	formatJsonPrefix(buf, attributes.typeLevel, attributes.caller)
+	buf.Write(jsonMidType)
+	formatJsonData(buf, attributes.typeData, fields)
+	buf.WriteByte('}')
+	buf.WriteByte('\n')
 }
-func formatJsonData(dataBuf *bytes.Buffer, typeData TypeData, fields []Field) {
-	getTypeData(dataBuf, typeData)
-	dataBuf.WriteByte('"')
+func formatJsonData(buf *bytes.Buffer, typeData TypeData, fields []Field) {
+	getTypeData(buf, typeData)
+	buf.WriteByte('"')
 	if len(fields) != 0 {
-		dataBuf.WriteByte(',')
+		buf.WriteByte(',')
 		for i, field := range fields {
 			if i > 0 {
-				dataBuf.WriteByte(',')
+				buf.WriteByte(',')
 			}
-			dataBuf.WriteByte('"')
-			escapeJson(dataBuf, field.nameKey)
-			dataBuf.WriteString(`":`)
-			formatFieldValue(dataBuf, field)
+			buf.WriteByte('"')
+			escapeJson(buf, field.nameKey)
+			buf.WriteString(`":`)
+			formatFieldValue(buf, field)
 		}
 	}
 }
-func formatJsonPrefix(dataBuf *bytes.Buffer, level TypeLevel, caller string) {
+func formatJsonPrefix(buf *bytes.Buffer, level TypeLevel, caller string) {
 	switch level {
 	case LevelDebug:
-		dataBuf.Write(jsonLevelDebug)
+		buf.Write(jsonLevelDebug)
 	case LevelInfo:
-		dataBuf.Write(jsonLevelInfo)
+		buf.Write(jsonLevelInfo)
 	case LevelWarn:
-		dataBuf.Write(jsonLevelWarn)
+		buf.Write(jsonLevelWarn)
 	case LevelError:
-		dataBuf.Write(jsonLevelError)
+		buf.Write(jsonLevelError)
 	case LevelFatal:
-		dataBuf.Write(jsonLevelFatal)
+		buf.Write(jsonLevelFatal)
 	default:
-		dataBuf.Write(jsonLevelUnknown)
+		buf.Write(jsonLevelUnknown)
 	}
-	dataBuf.WriteByte('"')
+	buf.WriteByte('"')
 	if caller != "" {
-		dataBuf.Write(jsonMidCaller[1:])
-		escapeJson(dataBuf, caller)
-		dataBuf.WriteByte('"')
+		buf.Write(jsonMidCaller[1:])
+		escapeJson(buf, caller)
+		buf.WriteByte('"')
 	}
 }
-func formatText(dataBuf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
+func formatText(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
 	timeNow := time.Now()
-	getTime(dataBuf, timeNow)
-	dataBuf.WriteByte(' ')
-	formatTextPrefix(dataBuf, attributes.typeLevel, attributes.caller, attributes.theme)
-	dataBuf.WriteByte(' ')
-	formatTextData(dataBuf, attributes.typeData, fields, attributes.theme)
-	dataBuf.WriteByte('\n')
+	getTime(buf, timeNow)
+	buf.WriteByte(' ')
+	formatTextPrefix(buf, attributes.typeLevel, attributes.caller, attributes.theme)
+	buf.WriteByte(' ')
+	formatTextData(buf, attributes.typeData, fields, attributes.theme)
+	buf.WriteByte('\n')
 }
-func formatTextData(dataBuf *bytes.Buffer, typeData TypeData, fields []Field, theme colorTheme) {
-	dataBuf.WriteString(theme.data)
-	dataBuf.WriteString(`type="`)
-	getTypeData(dataBuf, typeData)
-	dataBuf.WriteByte('"')
+func formatTextData(buf *bytes.Buffer, typeData TypeData, fields []Field, theme colorTheme) {
+	buf.WriteString(theme.data)
+	buf.WriteString(`type="`)
+	getTypeData(buf, typeData)
+	buf.WriteByte('"')
 	for i := range fields {
-		dataBuf.WriteByte(' ')
-		dataBuf.WriteString(fields[i].nameKey)
-		dataBuf.WriteByte('=')
-		formatFieldValue(dataBuf, fields[i])
+		buf.WriteByte(' ')
+		buf.WriteString(fields[i].nameKey)
+		buf.WriteByte('=')
+		formatFieldValue(buf, fields[i])
 	}
-	dataBuf.WriteString(theme.reset)
+	buf.WriteString(theme.reset)
 }
-func formatTextPrefix(dataBuf *bytes.Buffer, level TypeLevel, caller string, theme colorTheme) {
+func formatTextPrefix(buf *bytes.Buffer, level TypeLevel, caller string, theme colorTheme) {
 	switch level {
 	case LevelDebug:
-		dataBuf.WriteString(theme.prefixDebug)
+		buf.WriteString(theme.prefixDebug)
 	case LevelInfo:
-		dataBuf.WriteString(theme.prefixInfo)
+		buf.WriteString(theme.prefixInfo)
 	case LevelWarn:
-		dataBuf.WriteString(theme.prefixWarn)
+		buf.WriteString(theme.prefixWarn)
 	case LevelError:
-		dataBuf.WriteString(theme.prefixError)
+		buf.WriteString(theme.prefixError)
 	case LevelFatal:
-		dataBuf.WriteString(theme.prefixFatal)
+		buf.WriteString(theme.prefixFatal)
 	default:
-		dataBuf.WriteString(theme.prefixUnknown)
+		buf.WriteString(theme.prefixUnknown)
 	}
 	if caller != "" {
-		dataBuf.WriteByte(' ')
-		dataBuf.WriteString(theme.caller)
-		dataBuf.WriteString(caller)
+		buf.WriteByte(' ')
+		buf.WriteString(theme.caller)
+		buf.WriteString(caller)
 	}
 }
-func formatFieldValue(dataBuf *bytes.Buffer, field Field) {
+func formatFieldValue(buf *bytes.Buffer, field Field) {
 	switch field.typeValue {
 	case FieldString:
-		formatValueString(dataBuf, field.valueString)
+		formatValueString(buf, field.valueString)
 	case FieldStrings:
-		formatValueStrings(dataBuf, field.valueStrings)
+		formatValueStrings(buf, field.valueStrings)
 	case FieldInt:
-		formatValueInt(dataBuf, field.valueInt)
+		formatValueInt(buf, field.valueInt)
 	case FieldInts:
-		formatValueInts(dataBuf, field.valueInts)
+		formatValueInts(buf, field.valueInts)
 	case FieldInt64:
-		formatValueInt64(dataBuf, field.valueInt64)
+		formatValueInt64(buf, field.valueInt64)
 	case FieldInts64:
-		formatValueInts64(dataBuf, field.valueInts64)
+		formatValueInts64(buf, field.valueInts64)
 	case FieldFloat64:
-		formatValueFloat64(dataBuf, field.valueFloat64)
+		formatValueFloat64(buf, field.valueFloat64)
 	case FieldFloats64:
-		formatValueFloats64(dataBuf, field.valueFloats64)
+		formatValueFloats64(buf, field.valueFloats64)
 	case FieldBool:
-		formatValueBool(dataBuf, field.valueBool)
+		formatValueBool(buf, field.valueBool)
 	case FieldBools:
-		formatValueBools(dataBuf, field.valueBools)
+		formatValueBools(buf, field.valueBools)
 	case FieldTime:
-		formatValueTime(dataBuf, field.valueTime)
+		formatValueTime(buf, field.valueTime)
 	case FieldTimes:
-		formatValueTimes(dataBuf, field.valueTimes)
+		formatValueTimes(buf, field.valueTimes)
 	case FieldDuration:
-		formatValueDuration(dataBuf, field.valueDuration)
+		formatValueDuration(buf, field.valueDuration)
 	case FieldDurations:
-		formatValueDurations(dataBuf, field.valueDurations)
+		formatValueDurations(buf, field.valueDurations)
 	}
 }
-func formatValueBool(dataBuf *bytes.Buffer, v bool) {
-	dataBuf.WriteString(strconv.FormatBool(v))
+func formatValueBool(buf *bytes.Buffer, v bool) {
+	buf.WriteString(strconv.FormatBool(v))
 }
-func formatValueBools(dataBuf *bytes.Buffer, v []bool) {
-	dataBuf.WriteByte('[')
+func formatValueBools(buf *bytes.Buffer, v []bool) {
+	buf.WriteByte('[')
 	for i, b := range v {
 		if i > 0 {
-			dataBuf.WriteByte(',')
+			buf.WriteByte(',')
 		}
-		dataBuf.WriteString(strconv.FormatBool(b))
+		buf.WriteString(strconv.FormatBool(b))
 	}
-	dataBuf.WriteByte(']')
+	buf.WriteByte(']')
 }
-func formatValueDuration(dataBuf *bytes.Buffer, v time.Duration) {
-	dataBuf.WriteByte('"')
-	writeDuration(dataBuf, v)
-	dataBuf.WriteByte('"')
+func formatValueDuration(buf *bytes.Buffer, v time.Duration) {
+	buf.WriteByte('"')
+	writeDuration(buf, v)
+	buf.WriteByte('"')
 }
-func formatValueDurations(dataBuf *bytes.Buffer, v []time.Duration) {
-	dataBuf.WriteByte('[')
+func formatValueDurations(buf *bytes.Buffer, v []time.Duration) {
+	buf.WriteByte('[')
 	for i, d := range v {
 		if i > 0 {
-			dataBuf.WriteByte(',')
+			buf.WriteByte(',')
 		}
-		dataBuf.WriteByte('"')
-		writeDuration(dataBuf, d)
-		dataBuf.WriteByte('"')
+		buf.WriteByte('"')
+		writeDuration(buf, d)
+		buf.WriteByte('"')
 	}
-	dataBuf.WriteByte(']')
+	buf.WriteByte(']')
 }
-func formatValueFloat64(dataBuf *bytes.Buffer, v float64) {
-	start := dataBuf.Len()
-	dataBuf.Write(strconv.AppendFloat(dataBuf.AvailableBuffer()[:0], v, 'g', -1, 64))
-	for _, c := range dataBuf.Bytes()[start:] {
+func formatValueFloat64(buf *bytes.Buffer, v float64) {
+	start := buf.Len()
+	buf.Write(strconv.AppendFloat(buf.AvailableBuffer()[:0], v, 'g', -1, 64))
+	for _, c := range buf.Bytes()[start:] {
 		if c == '.' || c == 'e' || c == 'E' {
 			return
 		}
 	}
-	dataBuf.WriteString(".0")
+	buf.WriteString(".0")
 }
-func formatValueFloats64(dataBuf *bytes.Buffer, v []float64) {
-	dataBuf.WriteByte('[')
+func formatValueFloats64(buf *bytes.Buffer, v []float64) {
+	buf.WriteByte('[')
 	for i, f := range v {
 		if i > 0 {
-			dataBuf.WriteByte(',')
+			buf.WriteByte(',')
 		}
-		formatValueFloat64(dataBuf, f)
+		formatValueFloat64(buf, f)
 	}
-	dataBuf.WriteByte(']')
+	buf.WriteByte(']')
 }
-func formatValueInt(dataBuf *bytes.Buffer, v int) {
-	dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], int64(v), 10))
+func formatValueInt(buf *bytes.Buffer, v int) {
+	buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], int64(v), 10))
 }
-func formatValueInts(dataBuf *bytes.Buffer, v []int) {
-	dataBuf.WriteByte('[')
+func formatValueInts(buf *bytes.Buffer, v []int) {
+	buf.WriteByte('[')
 	for i, n := range v {
 		if i > 0 {
-			dataBuf.WriteByte(',')
+			buf.WriteByte(',')
 		}
-		dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], int64(n), 10))
+		buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], int64(n), 10))
 	}
-	dataBuf.WriteByte(']')
+	buf.WriteByte(']')
 }
-func formatValueInt64(dataBuf *bytes.Buffer, v int64) {
-	dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], v, 10))
+func formatValueInt64(buf *bytes.Buffer, v int64) {
+	buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], v, 10))
 }
-func formatValueInts64(dataBuf *bytes.Buffer, v []int64) {
-	dataBuf.WriteByte('[')
+func formatValueInts64(buf *bytes.Buffer, v []int64) {
+	buf.WriteByte('[')
 	for i, n := range v {
 		if i > 0 {
-			dataBuf.WriteByte(',')
+			buf.WriteByte(',')
 		}
-		dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], n, 10))
+		buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], n, 10))
 	}
-	dataBuf.WriteByte(']')
+	buf.WriteByte(']')
 }
-func formatValueString(dataBuf *bytes.Buffer, v string) {
-	dataBuf.WriteByte('"')
-	escapeJson(dataBuf, v)
-	dataBuf.WriteByte('"')
+func formatValueString(buf *bytes.Buffer, v string) {
+	buf.WriteByte('"')
+	escapeJson(buf, v)
+	buf.WriteByte('"')
 }
-func formatValueStrings(dataBuf *bytes.Buffer, v []string) {
-	dataBuf.WriteByte('[')
+func formatValueStrings(buf *bytes.Buffer, v []string) {
+	buf.WriteByte('[')
 	for i, s := range v {
 		if i > 0 {
-			dataBuf.WriteByte(',')
+			buf.WriteByte(',')
 		}
-		dataBuf.WriteByte('"')
-		escapeJson(dataBuf, s)
-		dataBuf.WriteByte('"')
+		buf.WriteByte('"')
+		escapeJson(buf, s)
+		buf.WriteByte('"')
 	}
-	dataBuf.WriteByte(']')
+	buf.WriteByte(']')
 }
-func formatValueTime(dataBuf *bytes.Buffer, v time.Time) {
-	dataBuf.WriteByte('"')
-	dataBuf.Write(v.AppendFormat(dataBuf.AvailableBuffer()[:0], "2006-01-02T15:04:05.000000-07:00"))
-	dataBuf.WriteByte('"')
+func formatValueTime(buf *bytes.Buffer, v time.Time) {
+	buf.WriteByte('"')
+	buf.Write(v.AppendFormat(buf.AvailableBuffer()[:0], "2006-01-02T15:04:05.000000-07:00"))
+	buf.WriteByte('"')
 }
-func formatValueTimes(dataBuf *bytes.Buffer, v []time.Time) {
-	dataBuf.WriteByte('[')
+func formatValueTimes(buf *bytes.Buffer, v []time.Time) {
+	buf.WriteByte('[')
 	for i, t := range v {
 		if i > 0 {
-			dataBuf.WriteByte(',')
+			buf.WriteByte(',')
 		}
-		dataBuf.WriteByte('"')
-		dataBuf.Write(t.AppendFormat(dataBuf.AvailableBuffer()[:0], "2006-01-02T15:04:05.000000-07:00"))
-		dataBuf.WriteByte('"')
+		buf.WriteByte('"')
+		buf.Write(t.AppendFormat(buf.AvailableBuffer()[:0], "2006-01-02T15:04:05.000000-07:00"))
+		buf.WriteByte('"')
 	}
-	dataBuf.WriteByte(']')
+	buf.WriteByte(']')
 }
 func generatePackagePath() string {
 	pc, _, _, ok := runtime.Caller(0)
@@ -620,7 +620,7 @@ func getLevelText(typeLevel TypeLevel) string {
 		return "UNKNOWN"
 	}
 }
-func getTime(dataBuf *bytes.Buffer, timestamp time.Time) {
+func getTime(buf *bytes.Buffer, timestamp time.Time) {
 	unixSec := timestamp.Unix()
 	unixNano := timestamp.UnixNano()
 	var prefix, tz string
@@ -638,15 +638,15 @@ func getTime(dataBuf *bytes.Buffer, timestamp time.Time) {
 	tz = c.tz
 	millis := (unixNano / 1_000_000) % 1000
 	micros := (unixNano / 1_000) % 1000
-	dataBuf.WriteString(prefix)
-	dataBuf.WriteByte('.')
-	dataBuf.WriteByte(byte('0' + (millis/100)%10))
-	dataBuf.WriteByte(byte('0' + (millis/10)%10))
-	dataBuf.WriteByte(byte('0' + millis%10))
-	dataBuf.WriteByte(byte('0' + (micros/100)%10))
-	dataBuf.WriteByte(byte('0' + (micros/10)%10))
-	dataBuf.WriteByte(byte('0' + micros%10))
-	dataBuf.WriteString(tz)
+	buf.WriteString(prefix)
+	buf.WriteByte('.')
+	buf.WriteByte(byte('0' + (millis/100)%10))
+	buf.WriteByte(byte('0' + (millis/10)%10))
+	buf.WriteByte(byte('0' + millis%10))
+	buf.WriteByte(byte('0' + (micros/100)%10))
+	buf.WriteByte(byte('0' + (micros/10)%10))
+	buf.WriteByte(byte('0' + micros%10))
+	buf.WriteString(tz)
 }
 func getTypeData(buf *bytes.Buffer, typeData TypeData) {
 	switch typeData {
@@ -684,16 +684,16 @@ func isInternalFrame(fn, file string) bool {
 	}
 	return strings.HasPrefix(fn, "runtime.") || strings.HasPrefix(fn, "log.") || strings.HasPrefix(fn, "log/slog.") || strings.HasPrefix(fn, "testing.")
 }
-func writeDuration(dataBuf *bytes.Buffer, v time.Duration) {
+func writeDuration(buf *bytes.Buffer, v time.Duration) {
 	switch {
 	case v >= 0 && v%time.Second == 0 && v/time.Second < 1000:
-		dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], int64(v/time.Second), 10))
-		dataBuf.WriteString("s")
+		buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], int64(v/time.Second), 10))
+		buf.WriteString("s")
 	case v >= 0 && v%time.Millisecond == 0 && v/time.Millisecond < 1000:
-		dataBuf.Write(strconv.AppendInt(dataBuf.AvailableBuffer()[:0], int64(v/time.Millisecond), 10))
-		dataBuf.WriteString("ms")
+		buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], int64(v/time.Millisecond), 10))
+		buf.WriteString("ms")
 	default:
-		dataBuf.WriteString(v.String())
+		buf.WriteString(v.String())
 	}
 }
 
@@ -713,8 +713,19 @@ func (asyncWriter *asyncWriter) Close() error {
 	return asyncWriter.closeErr
 }
 func (asyncWriter *asyncWriter) Flush() error {
+	asyncWriter.mutex.Lock()
+	if asyncWriter.closed.Load() {
+		asyncWriter.mutex.Unlock()
+		return nil
+	}
 	asyncWriter.draining.Store(true)
+	asyncWriter.mutex.Unlock()
 	asyncWriter.wg.Wait()
+	asyncWriter.mutex.Lock()
+	if !asyncWriter.closed.Load() {
+		asyncWriter.draining.Store(false)
+	}
+	asyncWriter.mutex.Unlock()
 	asyncWriter.mutex.RLock()
 	writer := asyncWriter.writer
 	asyncWriter.mutex.RUnlock()
@@ -977,13 +988,13 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 		}
 		return
 	}
-	dataBuf := dataPool.Get().(*bytes.Buffer)
-	dataBuf.Reset()
-	formatInto(dataBuf, attributes, fields)
+	buf := dataPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	formatInto(buf, attributes, fields)
 	if async, ok := writer.(interface {
 		writeBuffer(*bytes.Buffer) (int, error)
 	}); ok {
-		n, err := async.writeBuffer(dataBuf)
+		n, err := async.writeBuffer(buf)
 		if err != nil {
 			stats.incFailed()
 			fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
@@ -992,12 +1003,12 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 		}
 		return
 	}
-	defer dataPool.Put(dataBuf)
-	if _, err := writer.Write(dataBuf.Bytes()); err != nil {
+	defer dataPool.Put(buf)
+	if _, err := writer.Write(buf.Bytes()); err != nil {
 		stats.incFailed()
 		fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
 	} else {
-		stats.addSentBytes(int64(dataBuf.Len()))
+		stats.addSentBytes(int64(buf.Len()))
 	}
 }
 func (universalTelemetry *universalTelemetry) setExtractor(keys ...string) {
