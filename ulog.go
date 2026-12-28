@@ -35,7 +35,7 @@ import (
 // Private constants
 const (
 	// Caller
-	callerDepth = 8
+	callerDepth = 4
 	// Themes
 	colorReset = "\033[0m"
 	// Dark theme (ANSI code 90-97)
@@ -876,30 +876,31 @@ func (universalTelemetry *universalTelemetry) getCaller() string {
 	pcsPtr := pcsPool.Get().(*[]uintptr)
 	defer pcsPool.Put(pcsPtr)
 	pcs := (*pcsPtr)[:cap(*pcsPtr)]
-	n := runtime.Callers(1, pcs)
-	frames := runtime.CallersFrames(pcs[:n])
-	for {
-		frame, more := frames.Next()
-		if isInternalFrame(frame.Function, frame.File) {
-			if !more {
-				return ""
-			}
+	n := runtime.Callers(2, pcs)
+	for i := 0; i < n; i++ {
+		fn := runtime.FuncForPC(pcs[i] - 1)
+		if fn == nil {
 			continue
 		}
-		if frame.File == "" {
+		name := fn.Name()
+		file, line := fn.FileLine(pcs[i] - 1)
+		if isInternalFrame(name, file) {
+			continue
+		}
+		if file == "" {
 			return ""
 		}
-		if val, ok := universalTelemetry.cache.Load(frame.PC); ok {
+		if val, ok := universalTelemetry.cache.Load(pcs[i]); ok {
 			return val.(string)
 		}
-		file := frame.File
-		if i := strings.LastIndexAny(file, `/\`); i >= 0 {
-			file = file[i+1:]
+		if j := strings.LastIndexAny(file, `/\`); j >= 0 {
+			file = file[j+1:]
 		}
-		caller := file + ":" + strconv.Itoa(frame.Line)
-		universalTelemetry.cache.Store(frame.PC, caller)
+		caller := file + ":" + strconv.Itoa(line)
+		universalTelemetry.cache.Store(pcs[i], caller)
 		return caller
 	}
+	return ""
 }
 func (universalTelemetry *universalTelemetry) getLevel() TypeLevel {
 	return TypeLevel(universalTelemetry.level.Load())
