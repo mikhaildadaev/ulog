@@ -105,7 +105,12 @@ var (
 	DefaultBenchContext = func() context.Context {
 		c := context.Background()
 		for key, value := range map[string]string{
-			"trace_id": "5B8EFFF7-9803-8103-D269-B633813FC700",
+			"environment": "production",
+			"host_id":     "bench-host-1",
+			"instance_id": "bench-instance-id",
+			"service":     "service-name",
+			"version":     "1.0.0",
+			"trace_id":    "5B8EFFF7-9803-8103-D269-B633813FC700",
 		} {
 			c = context.WithValue(c, key, value)
 		}
