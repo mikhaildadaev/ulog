@@ -403,8 +403,8 @@ func (sinkS3 *SinkS3) Close() error {
 	})
 	return sinkS3.closeErr
 }
-func (sinkS3 *SinkS3) Write(p []byte) (n int, err error) {
-	return sinkS3.writeBody(sinkS3.ctx, p)
+func (sinkS3 *SinkS3) Write(body []byte) (n int, err error) {
+	return sinkS3.writeBody(sinkS3.ctx, body, true)
 }
 func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkS3.filterLevel {
@@ -418,7 +418,7 @@ func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []F
 	if err != nil {
 		return 0, fmt.Errorf("ulog: SinkS3 formatter error: %w", err)
 	}
-	return sinkS3.writeBody(sinkS3.ctx, body)
+	return sinkS3.writeBody(sinkS3.ctx, body, false)
 }
 
 // Private variables
@@ -935,7 +935,7 @@ func (sinkS3 *SinkS3) sendWithRetry(ctx context.Context, key string, body []byte
 	}
 	return 0, fmt.Errorf("ulog: SinkS3 send failed after %d attempts (%d retries): %w", sinkS3.retryMax+1, sinkS3.retryMax, lastErr)
 }
-func (sinkS3 *SinkS3) writeBody(ctx context.Context, body []byte) (int, error) {
+func (sinkS3 *SinkS3) writeBody(ctx context.Context, body []byte, copyBody bool) (int, error) {
 	if sinkS3.batchSize.Load() == 0 {
 		n, err := sinkS3.put(ctx, 1, body)
 		if err == nil {
@@ -949,6 +949,11 @@ func (sinkS3 *SinkS3) writeBody(ctx context.Context, body []byte) (int, error) {
 		sinkS3.batchBytesCurrent -= len(sinkS3.batchBuffer[0])
 		sinkS3.batchBuffer = sinkS3.batchBuffer[1:]
 		sinkS3.stats.incBatchOverflowDroppedTotal()
+	}
+	if copyBody {
+		batchBody := make([]byte, len(body))
+		copy(batchBody, body)
+		body = batchBody
 	}
 	sinkS3.batchBuffer = append(sinkS3.batchBuffer, body)
 	sinkS3.batchBytesCurrent += len(body)

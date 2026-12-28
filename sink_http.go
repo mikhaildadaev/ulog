@@ -410,8 +410,8 @@ func (sinkHttp *SinkHttp) Close() error {
 	})
 	return sinkHttp.closeErr
 }
-func (sinkHttp *SinkHttp) Write(p []byte) (n int, err error) {
-	return sinkHttp.writeBody(sinkHttp.ctx, p)
+func (sinkHttp *SinkHttp) Write(body []byte) (n int, err error) {
+	return sinkHttp.writeBody(sinkHttp.ctx, body, true)
 }
 func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkHttp.filterLevel {
@@ -437,7 +437,7 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields
 	if err != nil {
 		return 0, fmt.Errorf("ulog: SinkHttp formatter error: %w", err)
 	}
-	return sinkHttp.writeBody(sinkHttp.ctx, body)
+	return sinkHttp.writeBody(sinkHttp.ctx, body, false)
 }
 
 // Private constants
@@ -1070,7 +1070,7 @@ func (sinkHttp *SinkHttp) tryStartProbe() bool {
 	}
 	return false
 }
-func (sinkHttp *SinkHttp) writeBody(ctx context.Context, body []byte) (int, error) {
+func (sinkHttp *SinkHttp) writeBody(ctx context.Context, body []byte, copyBody bool) (int, error) {
 	if sinkHttp.batchSize.Load() == 0 {
 		n, err := sinkHttp.sendWithRetry(ctx, body)
 		if err == nil {
@@ -1084,6 +1084,11 @@ func (sinkHttp *SinkHttp) writeBody(ctx context.Context, body []byte) (int, erro
 		sinkHttp.batchBytesCurrent -= len(sinkHttp.batchBuffer[0])
 		sinkHttp.batchBuffer = sinkHttp.batchBuffer[1:]
 		sinkHttp.stats.incBatchOverflowDroppedTotal()
+	}
+	if copyBody {
+		batchBody := make([]byte, len(body))
+		copy(batchBody, body)
+		body = batchBody
 	}
 	sinkHttp.batchBuffer = append(sinkHttp.batchBuffer, body)
 	sinkHttp.batchBytesCurrent += len(body)
