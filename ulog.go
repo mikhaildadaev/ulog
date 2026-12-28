@@ -107,16 +107,9 @@ var (
 			return &s
 		},
 	}
-	osExit      = os.Exit
-	packagePath = generatePackagePath()
-	pcsPool     = sync.Pool{
-		New: func() any {
-			pcs := make([]uintptr, callerDepth)
-			return &pcs
-		},
-	}
-	timeCache atomic.Pointer[cacheTime]
-	themeDark = colorTheme{
+	osExit         = os.Exit
+	packagePathDot = generatePackagePath() + "."
+	themeDark      = colorTheme{
 		caller:        colorDarkBlue,
 		data:          colorDarkWhite,
 		prefixDebug:   colorDarkCyan + "[DEBUG]",
@@ -138,6 +131,7 @@ var (
 		prefixUnknown: "[UNKNOWN]",
 		reset:         colorReset,
 	}
+	timeStamp atomic.Pointer[timeCache]
 )
 
 // Private structures
@@ -152,10 +146,9 @@ type asyncWriter struct {
 	wg       sync.WaitGroup
 	writer   io.Writer
 }
-type cacheTime struct {
-	prefix string
-	sec    int64
-	tz     string
+type callerCache struct {
+	m     atomic.Pointer[map[uintptr]string]
+	mutex sync.Mutex
 }
 type colorTheme struct {
 	caller        string
@@ -174,8 +167,13 @@ type standardTelemetry struct {
 	mutex     sync.Mutex
 	telemetry Telemetry
 }
+type timeCache struct {
+	prefix string
+	sec    int64
+	tz     string
+}
 type universalTelemetry struct {
-	cache         sync.Map
+	caller        callerCache
 	extractor     atomic.Pointer[ContextExtractor]
 	format        atomic.Int32
 	level         atomic.Int32
@@ -207,31 +205,35 @@ func newExtractor(keys ...string) ContextExtractor {
 	if len(keys) == 0 {
 		return nil
 	}
+	keyAnys := make([]any, len(keys))
+	for i, k := range keys {
+		keyAnys[i] = k
+	}
 	return func(ctx context.Context, fields []Field) []Field {
 		if ctx == nil {
-			return nil
+			return fields
 		}
-		for _, key := range keys {
+		for _, key := range keyAnys {
 			if val := ctx.Value(key); val != nil {
 				switch v := val.(type) {
 				case string:
-					fields = append(fields, String(key, v))
+					fields = append(fields, String(key.(string), v))
 				case int:
-					fields = append(fields, Int(key, v))
+					fields = append(fields, Int(key.(string), v))
 				case int64:
-					fields = append(fields, Int64(key, v))
+					fields = append(fields, Int64(key.(string), v))
 				case float32:
-					fields = append(fields, Float64(key, float64(v)))
+					fields = append(fields, Float64(key.(string), float64(v)))
 				case float64:
-					fields = append(fields, Float64(key, v))
+					fields = append(fields, Float64(key.(string), v))
 				case bool:
-					fields = append(fields, Bool(key, v))
+					fields = append(fields, Bool(key.(string), v))
 				case time.Time:
-					fields = append(fields, Time(key, v))
+					fields = append(fields, Time(key.(string), v))
 				case time.Duration:
-					fields = append(fields, Duration(key, v))
+					fields = append(fields, Duration(key.(string), v))
 				default:
-					fields = append(fields, String(key, fmt.Sprintf("%v", v)))
+					fields = append(fields, String(key.(string), fmt.Sprintf("%v", v)))
 				}
 			}
 		}
@@ -622,15 +624,15 @@ func getTime(dataBuf *bytes.Buffer, timestamp time.Time) {
 	unixSec := timestamp.Unix()
 	unixNano := timestamp.UnixNano()
 	var prefix, tz string
-	c := timeCache.Load()
+	c := timeStamp.Load()
 	if c == nil || c.sec != unixSec {
-		nc := &cacheTime{
+		nc := &timeCache{
 			prefix: timestamp.Format("2006-01-02T15:04:05"),
 			sec:    unixSec,
 			tz:     timestamp.Format("-07:00"),
 		}
-		timeCache.CompareAndSwap(c, nc)
-		c = timeCache.Load()
+		timeStamp.CompareAndSwap(c, nc)
+		c = timeStamp.Load()
 	}
 	prefix = c.prefix
 	tz = c.tz
@@ -677,7 +679,7 @@ func isInternalFrame(fn, file string) bool {
 	if strings.HasSuffix(file, "_test.go") {
 		return false
 	}
-	if packagePath != "" && strings.HasPrefix(fn, packagePath+".") {
+	if packagePathDot != "." && strings.HasPrefix(fn, packagePathDot) {
 		return true
 	}
 	return strings.HasPrefix(fn, "runtime.") || strings.HasPrefix(fn, "log.") || strings.HasPrefix(fn, "log/slog.") || strings.HasPrefix(fn, "testing.")
@@ -741,28 +743,6 @@ func (asyncWriter *asyncWriter) Write(p []byte) (n int, err error) {
 		asyncWriter.wg.Done()
 		n, err = asyncWriter.fallbackWriteLocked(buf.Bytes())
 		asyncWriter.mutex.RUnlock()
-		asyncWriter.stats.incAsyncDropped()
-		dataPool.Put(buf)
-		return n, err
-	}
-}
-func (asyncWriter *asyncWriter) writeBuffer(buf *bytes.Buffer) (n int, err error) {
-	asyncWriter.mutex.RLock()
-	if asyncWriter.closed.Load() || asyncWriter.draining.Load() {
-		asyncWriter.mutex.RUnlock()
-		dataPool.Put(buf)
-		asyncWriter.stats.incAsyncDropped()
-		return buf.Len(), nil
-	}
-	asyncWriter.wg.Add(1)
-	select {
-	case asyncWriter.ch <- buf:
-		asyncWriter.mutex.RUnlock()
-		return buf.Len(), nil
-	default:
-		asyncWriter.wg.Done()
-		asyncWriter.mutex.RUnlock()
-		n, err = asyncWriter.fallbackWriteLocked(buf.Bytes())
 		asyncWriter.stats.incAsyncDropped()
 		dataPool.Put(buf)
 		return n, err
@@ -868,6 +848,50 @@ func (asyncWriter *asyncWriter) sync() error {
 	asyncWriter.wg.Wait()
 	return nil
 }
+func (asyncWriter *asyncWriter) writeBuffer(buf *bytes.Buffer) (n int, err error) {
+	asyncWriter.mutex.RLock()
+	if asyncWriter.closed.Load() || asyncWriter.draining.Load() {
+		asyncWriter.mutex.RUnlock()
+		dataPool.Put(buf)
+		asyncWriter.stats.incAsyncDropped()
+		return buf.Len(), nil
+	}
+	asyncWriter.wg.Add(1)
+	select {
+	case asyncWriter.ch <- buf:
+		asyncWriter.mutex.RUnlock()
+		return buf.Len(), nil
+	default:
+		asyncWriter.wg.Done()
+		asyncWriter.mutex.RUnlock()
+		n, err = asyncWriter.fallbackWriteLocked(buf.Bytes())
+		asyncWriter.stats.incAsyncDropped()
+		dataPool.Put(buf)
+		return n, err
+	}
+}
+func (callerCache *callerCache) get(pc uintptr) (string, bool) {
+	if m := callerCache.m.Load(); m != nil {
+		if s, ok := (*m)[pc]; ok {
+			return s, true
+		}
+	}
+	return "", false
+}
+func (callerCache *callerCache) set(pc uintptr, s string) {
+	callerCache.mutex.Lock()
+	defer callerCache.mutex.Unlock()
+	old := callerCache.m.Load()
+	nm := make(map[uintptr]string, 1)
+	if old != nil {
+		nm = make(map[uintptr]string, len(*old)+1)
+		for k, v := range *old {
+			nm[k] = v
+		}
+	}
+	nm[pc] = s
+	callerCache.m.Store(&nm)
+}
 func (standardTelemetry *standardTelemetry) isIgnored(data []byte) bool {
 	ignored := standardTelemetry.ignored
 	if ignored == nil {
@@ -887,11 +911,12 @@ func (standardTelemetry *standardTelemetry) isIgnored(data []byte) bool {
 	return false
 }
 func (universalTelemetry *universalTelemetry) getCaller() string {
-	pcsPtr := pcsPool.Get().(*[]uintptr)
-	defer pcsPool.Put(pcsPtr)
-	pcs := (*pcsPtr)[:cap(*pcsPtr)]
-	n := runtime.Callers(2, pcs)
+	var pcs [callerDepth + 8]uintptr
+	n := runtime.Callers(2, pcs[:])
 	for i := 0; i < n; i++ {
+		if caller, ok := universalTelemetry.caller.get(pcs[i]); ok {
+			return caller
+		}
 		fn := runtime.FuncForPC(pcs[i] - 1)
 		if fn == nil {
 			continue
@@ -904,14 +929,11 @@ func (universalTelemetry *universalTelemetry) getCaller() string {
 		if file == "" {
 			return ""
 		}
-		if val, ok := universalTelemetry.cache.Load(pcs[i]); ok {
-			return val.(string)
-		}
 		if j := strings.LastIndexAny(file, `/\`); j >= 0 {
 			file = file[j+1:]
 		}
 		caller := file + ":" + strconv.Itoa(line)
-		universalTelemetry.cache.Store(pcs[i], caller)
+		universalTelemetry.caller.set(pcs[i], caller)
 		return caller
 	}
 	return ""
