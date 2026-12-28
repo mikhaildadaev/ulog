@@ -44,11 +44,11 @@ func Example_core_constructors_newTelemetry() {
 		ulog.WithTheme(ulog.ThemeDark),
 	)
 	defer telemetry.Close()
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("message", "test"),
 	)
-	telemetry.Info(ulog.DefaultContext, ulog.DataMetric,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -56,7 +56,7 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
 	)
-	telemetry.Info(ulog.DefaultContext, ulog.DataTrace,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -76,11 +76,11 @@ func Example_core_constructors_newTelemetry() {
 	telemetry.SetFormat(ulog.FormatJson)
 	telemetry.SetLevel(ulog.LevelDebug)
 	telemetry.SetMode(ulog.ModeSync, buf)
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("message", "test"),
 	)
-	telemetry.Info(ulog.DefaultContext, ulog.DataMetric,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -88,7 +88,7 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
 	)
-	telemetry.Info(ulog.DefaultContext, ulog.DataTrace,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -139,7 +139,7 @@ func Example_core_options_extractor() {
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
-	telemetry.Info(ulog.DefaultContext, ulog.DataMetric,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 		ulog.String("namespace", "exam-extractor"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -148,11 +148,11 @@ func Example_core_options_extractor() {
 		ulog.String("path", "/api/users"),
 	)
 	telemetry.SetExtractor()
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-extractor"),
 		ulog.String("message", "test"),
 	)
-	telemetry.Info(ulog.DefaultContext, ulog.DataTrace,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
 		ulog.String("namespace", "exam-extractor"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -183,12 +183,12 @@ func Example_core_options_format() {
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-format"),
 		ulog.String("message", "test-json"),
 	)
 	telemetry.SetFormat(ulog.FormatText)
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-format"),
 		ulog.String("message", "test-text"),
 	)
@@ -206,20 +206,20 @@ func Example_core_options_level() {
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
-	telemetry.Debug(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Debug(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-debug"),
 	)
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-debug"),
 	)
 	telemetry.SetLevel(ulog.LevelInfo)
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-info"),
 	)
-	telemetry.Warn(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Warn(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-info"),
 	)
@@ -238,12 +238,12 @@ func Example_core_options_mode() {
 		ulog.WithMode(ulog.ModeAsync, buf, 1000),
 	)
 	defer telemetry.Close()
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-mode"),
 		ulog.String("message", "test-async"),
 	)
 	telemetry.SetMode(ulog.ModeSync, buf)
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-mode"),
 		ulog.String("message", "test-sync"),
 	)
@@ -265,12 +265,12 @@ func Example_core_options_statsInstance() {
 		ulog.WithStatsInstance(stats1),
 	)
 	defer telemetry.Close()
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-statsInstance"),
 		ulog.String("message", "test-stats1"),
 	)
 	telemetry.SetStatsInstance(stats2)
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-statsInstance"),
 		ulog.String("message", "test-stats2"),
 	)
@@ -292,12 +292,12 @@ func Example_core_options_statsName() {
 		ulog.WithStatsName(reg, "oldName"),
 	)
 	defer telemetry.Close()
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-statsname"),
 		ulog.String("message", "test-oldName"),
 	)
 	telemetry.SetStatsName(reg, "newName")
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-statsname"),
 		ulog.String("message", "test-newName"),
 	)
@@ -320,12 +320,12 @@ func Example_core_options_theme() {
 		ulog.WithTheme(ulog.ThemeDark),
 	)
 	defer telemetry.Close()
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-theme"),
 		ulog.String("message", "test-dark"),
 	)
 	telemetry.SetTheme(ulog.ThemeLight)
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-theme"),
 		ulog.String("message", "test-light"),
 	)
@@ -343,11 +343,11 @@ func Example_core_types_datas() {
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
-	telemetry.Info(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-types"),
 		ulog.String("message", "test"),
 	)
-	telemetry.Info(ulog.DefaultContext, ulog.DataMetric,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 		ulog.String("namespace", "exam-types"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -355,7 +355,7 @@ func Example_core_types_datas() {
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
 	)
-	telemetry.Info(ulog.DefaultContext, ulog.DataTrace,
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
 		ulog.String("namespace", "exam-types"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -481,7 +481,7 @@ func Example_sinkfile_constructors_newSinkFile() {
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -522,7 +522,7 @@ func Example_sinkfile_options_context() {
 		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -562,7 +562,7 @@ func Example_sinkfile_options_flushInterval() {
 		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -602,7 +602,7 @@ func Example_sinkfile_options_maxAge() {
 		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -642,7 +642,7 @@ func Example_sinkfile_options_maxBackups() {
 		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -682,7 +682,7 @@ func Example_sinkfile_options_maxSize() {
 		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -723,7 +723,7 @@ func Example_sinkfile_options_statsInstance() {
 		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -766,7 +766,7 @@ func Example_sinkfile_options_statsName() {
 		fmt.Println(ulog.NormalizeOutput(string(data)))
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -793,7 +793,7 @@ func Example_sinkhttp_constructors_newSinkHttp() {
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -814,7 +814,7 @@ func Example_sinkhttp_factories_newSinkDiscord() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-discord"),
 		ulog.String("message", "test"),
 	)
@@ -842,7 +842,7 @@ func Example_sinkhttp_factories_newSinkKafka() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-kafka"),
 		ulog.String("message", "test"),
 	)
@@ -869,7 +869,7 @@ func Example_sinkhttp_factories_newSinkLoki() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-loki"),
 		ulog.String("message", "test"),
 	)
@@ -897,11 +897,11 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("message", "test"),
 	)
-	telemetry.Error(ulog.DefaultContext, ulog.DataMetric,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -909,7 +909,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
 	)
-	telemetry.Error(ulog.DefaultContext, ulog.DataTrace,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -949,7 +949,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 			ulog.WithFormat(ulog.FormatJson),
 		)
 		defer telemetry.Close()
-		telemetry.Error(ulog.DefaultContext, ulog.DataMetric, fields...)
+		telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric, fields...)
 	}
 	// Counter
 	sendMetric(
@@ -998,7 +998,7 @@ func Example_sinkhttp_factories_newSinkSlack() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-slack"),
 		ulog.String("message", "test"),
 	)
@@ -1020,7 +1020,7 @@ func Example_sinkhttp_factories_newSinkTelegram() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-telegram"),
 		ulog.String("message", "test"),
 	)
@@ -1047,7 +1047,7 @@ func Example_sinkhttp_factories_newSinkTempo() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataTrace,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
 		ulog.String("namespace", "exam-tempo"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -1080,7 +1080,7 @@ func Example_sinkhttp_factories_newSinkWeCom() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-wecom"),
 		ulog.String("message", "test"),
 	)
@@ -1118,7 +1118,7 @@ func Example_sinkhttp_options_batch() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1158,7 +1158,7 @@ func Example_sinkhttp_options_batchBytes() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1201,7 +1201,7 @@ func Example_sinkhttp_options_batchMerger() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1240,7 +1240,7 @@ func Example_sinkhttp_options_circuitBreaker() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1281,7 +1281,7 @@ func Example_sinkhttp_options_context() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1320,7 +1320,7 @@ func Example_sinkhttp_options_dedupWindow() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1360,7 +1360,7 @@ func Example_sinkhttp_options_dedupWindowMaxSize() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1402,11 +1402,11 @@ func Example_sinkhttp_options_disabledBatch() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test-retry"),
 	)
@@ -1446,7 +1446,7 @@ func Example_sinkhttp_options_disabledCircuit() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1485,7 +1485,7 @@ func Example_sinkhttp_options_disabledKeepAlive() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1524,7 +1524,7 @@ func Example_sinkhttp_options_filterLevel() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1563,7 +1563,7 @@ func Example_sinkhttp_options_filterType() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1605,7 +1605,7 @@ func Example_sinkhttp_options_formatter() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1657,7 +1657,7 @@ func Example_sinkhttp_options_gzip() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1697,7 +1697,7 @@ func Example_sinkhttp_options_header() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1736,7 +1736,7 @@ func Example_sinkhttp_options_method() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1775,7 +1775,7 @@ func Example_sinkhttp_options_retry() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1814,7 +1814,7 @@ func Example_sinkhttp_options_sampleRate() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1853,7 +1853,7 @@ func Example_sinkhttp_options_sampleWindow() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1893,7 +1893,7 @@ func Example_sinkhttp_options_statsInstance() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1935,7 +1935,7 @@ func Example_sinkhttp_options_statsName() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -1974,7 +1974,7 @@ func Example_sinkhttp_options_timeout() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -2003,7 +2003,7 @@ func Example_sinks3_constructors_newSinkS3() {
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2042,7 +2042,7 @@ func Example_sinks3_options_batch() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2083,7 +2083,7 @@ func Example_sinks3_options_batchBytes() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2126,11 +2126,11 @@ func Example_sinks3_options_batchMerger() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "refund test"),
 	)
@@ -2171,7 +2171,7 @@ func Example_sinks3_options_circuitBreaker() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2213,7 +2213,7 @@ func Example_sinks3_options_context() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2256,11 +2256,11 @@ func Example_sinks3_options_disabledBatch() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "retry test"),
 	)
@@ -2301,7 +2301,7 @@ func Example_sinks3_options_disabledCircuit() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2341,7 +2341,7 @@ func Example_sinks3_options_disabledKeepAlive() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2381,7 +2381,7 @@ func Example_sinks3_options_filterLevel() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2421,7 +2421,7 @@ func Example_sinks3_options_filterType() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2464,7 +2464,7 @@ func Example_sinks3_options_formatter() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2516,7 +2516,7 @@ func Example_sinks3_options_gzip() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2557,7 +2557,7 @@ func Example_sinks3_options_header() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2597,7 +2597,7 @@ func Example_sinks3_options_pathStyle() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2637,7 +2637,7 @@ func Example_sinks3_options_prefix() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2678,7 +2678,7 @@ func Example_sinks3_options_retry() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2718,7 +2718,7 @@ func Example_sinks3_options_sessionToken() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2760,7 +2760,7 @@ func Example_sinks3_options_statsInstance() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2804,7 +2804,7 @@ func Example_sinks3_options_statsName() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2844,7 +2844,7 @@ func Example_sinks3_options_timeout() {
 		}
 	}()
 	defer telemetry.Close()
-	telemetry.Error(ulog.DefaultContext, ulog.DataLog,
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
