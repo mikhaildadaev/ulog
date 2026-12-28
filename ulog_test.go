@@ -1834,13 +1834,13 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		WithFormat(FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(DefaultContext, DataLog,
+	telemetry.Error(DefaultExamContext, DataLog,
 		String("namespace", "test-loki"),
 		String("message", "test"),
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetry.Error(DefaultContext, DataMetric,
+	telemetry.Error(DefaultExamContext, DataMetric,
 		String("namespace", "test-prometheus"),
 		String("name", "http_requests_total"),
 		String("type", "counter"),
@@ -1848,7 +1848,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DefaultContext, DataMetric,
+	telemetry.Error(DefaultExamContext, DataMetric,
 		String("namespace", "test-prometheus"),
 		String("name", "cpu_usage"),
 		String("type", "gauge"),
@@ -1856,7 +1856,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DefaultContext, DataMetric,
+	telemetry.Error(DefaultExamContext, DataMetric,
 		String("namespace", "test-prometheus"),
 		String("name", "http_request_duration_seconds"),
 		String("type", "histogram"),
@@ -1867,7 +1867,7 @@ func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DefaultContext, DataTrace,
+	telemetry.Error(DefaultExamContext, DataTrace,
 		String("namespace", "test-tempo"),
 		String("name", "test"),
 		Kind(KindServer),
@@ -4390,13 +4390,13 @@ func Test_teesink_constructors_newTeeSink(t *testing.T) {
 		WithFormat(FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(DefaultContext, DataLog,
+	telemetry.Error(DefaultExamContext, DataLog,
 		String("namespace", "test-loki"),
 		String("message", "test"),
 		String("span_id", "EEE19B7E-C3C1-B100"),
 		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 	)
-	telemetry.Error(DefaultContext, DataMetric,
+	telemetry.Error(DefaultExamContext, DataMetric,
 		String("namespace", "test-prometheus"),
 		String("name", "http_requests_total"),
 		String("type", "counter"),
@@ -4404,7 +4404,7 @@ func Test_teesink_constructors_newTeeSink(t *testing.T) {
 		String("method", "GET"),
 		String("path", "/api/users"),
 	)
-	telemetry.Error(DefaultContext, DataTrace,
+	telemetry.Error(DefaultExamContext, DataTrace,
 		String("namespace", "test-tempo"),
 		String("name", "test"),
 		Kind(KindServer),
