@@ -300,19 +300,6 @@ var (
 			spanNames:   []string{"process job", "cleanup"},
 		},
 	}
-	demoContext = func() context.Context {
-		c := context.Background()
-		for key, value := range map[string]string{
-			"environment": "production",
-			"host_id":     "demo-host-1",
-			"instance_id": "demo-instance-id",
-			"namespace":   "demo-app-1",
-			"version":     "1.0.0",
-		} {
-			c = context.WithValue(c, key, value)
-		}
-		return c
-	}()
 	logFailures = []logFailure{
 		{"connection refused", "network", 502},
 		{"context deadline exceeded", "timeout", 504},
@@ -426,7 +413,7 @@ func main() {
 	}
 	teeSink := ulog.NewTeeSink(sinkOTLP)
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "namespace", "version"),
+		ulog.WithExtractor("fields"),
 		ulog.WithMode(ulog.ModeSync, teeSink),
 		ulog.WithFormat(ulog.FormatJson),
 	)
@@ -591,7 +578,7 @@ func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 			ulog.String("error.kind", failure.kind),
 			ulog.Int("http.status_code", failure.status),
 		)
-		g.telemetry.Error(demoContext, ulog.DataLog, fields...)
+		g.telemetry.Error(ulog.DefaultDemoContext, ulog.DataLog, fields...)
 		return
 	}
 	fields = append(fields,
@@ -631,7 +618,7 @@ func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID str
 			ulog.Floats64("explicit_bounds", bounds),
 		)
 	}
-	g.telemetry.Info(demoContext, ulog.DataMetric, fields...)
+	g.telemetry.Info(ulog.DefaultDemoContext, ulog.DataMetric, fields...)
 }
 func (g *generator) emitTrace(comp *componentSpec, traceID, spanID, parentSpanID string) {
 	isError := rand.Float64() < clamp01(comp.errorRate*g.errorRate)
@@ -660,7 +647,7 @@ func (g *generator) emitTrace(comp *componentSpec, traceID, spanID, parentSpanID
 			ulog.String("status_message", "everything is fine"),
 		)
 	}
-	g.telemetry.Info(demoContext, ulog.DataTrace, fields...)
+	g.telemetry.Info(ulog.DefaultDemoContext, ulog.DataTrace, fields...)
 }
 func (g *generator) run(ctx context.Context, rate int) {
 	if rate <= 0 {
