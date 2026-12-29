@@ -104,8 +104,7 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("http.url", "/api/users"),
 		ulog.Int("http.status_code", 200),
 	)
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// [INFO] type="log" namespace="exam-telemetry" message="test"
 	// [INFO] type="metric" namespace="exam-telemetry" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
@@ -125,8 +124,7 @@ func Example_core_constructors_newTelemetryLog() {
 	telemetryLogger.Println("this will be logged as ERROR")
 	telemetryLogger.Printf("user %s failed to login", "john")
 	telemetryLogger.Println("another error message")
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// [ERROR] type="log" message="this will be logged as ERROR"
 	// [ERROR] type="log" message="user john failed to login"
@@ -168,8 +166,7 @@ func Example_core_options_extractor() {
 		ulog.String("http.url", "/api/users"),
 		ulog.Int("http.status_code", 200),
 	)
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// {"level":"info","type":"metric","namespace":"exam-extractor","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 	// {"level":"info","type":"log","namespace":"exam-extractor","message":"test"}
@@ -192,8 +189,7 @@ func Example_core_options_format() {
 		ulog.String("namespace", "exam-format"),
 		ulog.String("message", "test-text"),
 	)
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// {"level":"info","type":"log","namespace":"exam-format","message":"test-json","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 	// [INFO] type="log" namespace="exam-format" message="test-text" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
@@ -223,8 +219,7 @@ func Example_core_options_level() {
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-info"),
 	)
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// {"level":"debug","type":"log","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 	// {"level":"error","type":"log","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
@@ -247,8 +242,7 @@ func Example_core_options_mode() {
 		ulog.String("namespace", "exam-mode"),
 		ulog.String("message", "test-sync"),
 	)
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// {"level":"info","type":"log","namespace":"exam-mode","message":"test-async","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 	// {"level":"info","type":"log","namespace":"exam-mode","message":"test-sync","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
@@ -329,8 +323,7 @@ func Example_core_options_theme() {
 		ulog.String("namespace", "exam-theme"),
 		ulog.String("message", "test-light"),
 	)
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// [INFO] type="log" namespace="exam-theme" message="test-dark" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
 	// [INFO] type="log" namespace="exam-theme" message="test-light" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
@@ -371,8 +364,7 @@ func Example_core_types_datas() {
 		ulog.String("http.url", "/api/users"),
 		ulog.Int("http.status_code", 200),
 	)
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// {"level":"info","type":"log","namespace":"exam-types","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 	// {"level":"info","type":"metric","namespace":"exam-types","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
@@ -434,8 +426,7 @@ func Example_core_types_fields() {
 	telemetry.InfoWithoutContext(ulog.DataLog,
 		ulog.Times("times", []time.Time{time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600)), time.Date(2025, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))}),
 	)
-	output := ulog.NormalizeOutput(buf.String())
-	fmt.Println(output)
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// {"level":"info","type":"log","bool":true}
 	// {"level":"info","type":"log","bools":[true,false]}
