@@ -44,7 +44,7 @@ const (
 	UlogAuthor   string = "Mikhail Dadaev"
 	UlogLanguage string = "go"
 	UlogName     string = "ulog"
-	UlogVersion  string = "2.2.0"
+	UlogVersion  string = "3.0.0"
 )
 const (
 	DataLog TypeData = iota
