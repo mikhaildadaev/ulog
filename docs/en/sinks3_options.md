@@ -113,6 +113,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkS3, errS3 := ulog.NewSinkS3("http://"+server.Listener.Addr().String(), "us-east-1", "test-bucket", "AKID", "SECRET",
+	ulog.WithS3Batch(5, 5*time.Second),
 	ulog.WithS3BatchMerger(func(batch [][]byte) ([]byte, error) {
 		// Custom merge logic
 		parts := make([][]byte, len(batch))

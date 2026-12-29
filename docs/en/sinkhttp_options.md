@@ -111,7 +111,7 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-	ulog.WithHttpBatch(1, 5*time.Second),
+	ulog.WithHttpBatch(5, 5*time.Second),
 	ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
 		// Custom merge logic
 		parts := make([][]byte, len(batch))
