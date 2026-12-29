@@ -433,9 +433,9 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields
 		}
 		sinkHttp.stats.incDedupMisses()
 	}
-	body, err := sinkHttp.formatter(attributes, fields)
+	body, err := formatRecord(sinkHttp.formatter, attributes, fields)
 	if err != nil {
-		return 0, fmt.Errorf("ulog: SinkHttp formatter error: %w", err)
+		return 0, err
 	}
 	return sinkHttp.writeBody(sinkHttp.ctx, body, false)
 }
@@ -776,6 +776,9 @@ func (sinkHttp *SinkHttp) flushLogged() {
 		return
 	}
 	fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp flush failed, %v \n", err)
+}
+func (sinkHttp *SinkHttp) formatEntry(attributes WriteAttributes, fields []Field) ([]byte, error) {
+	return formatRecord(sinkHttp.formatter, attributes, fields)
 }
 func (sinkHttp *SinkHttp) isDuplicate(typeData TypeData, typeLevel TypeLevel, fields []Field) bool {
 	if sinkHttp.dedupWindow <= 0 || len(fields) == 0 {

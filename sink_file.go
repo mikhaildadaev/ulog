@@ -20,7 +20,6 @@ package ulog
 
 import (
 	"bufio"
-	"bytes"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -223,20 +222,11 @@ func (sinkFile *SinkFile) WriteWithAttributes(attributes WriteAttributes, fields
 	if sinkFile.closed.Load() {
 		return 0, errSinkFileClosed
 	}
-	if sinkFile.formatter != nil {
-		body, err := sinkFile.formatter(attributes, fields)
-		if err != nil {
-			return 0, fmt.Errorf("ulog: SinkFile formatter error: %w", err)
-		}
-		return sinkFile.writeData(body)
-	}
-	bufData := dataPool.Get().(*bytes.Buffer)
-	bufData.Reset()
-	defer dataPool.Put(bufData)
-	if err := formatInto(bufData, attributes, fields); err != nil {
+	body, err := formatRecord(sinkFile.formatter, attributes, fields)
+	if err != nil {
 		return 0, err
 	}
-	return sinkFile.writeData(bufData.Bytes())
+	return sinkFile.writeData(body)
 }
 
 // Private variables
@@ -388,6 +378,9 @@ func (sinkFile *SinkFile) flushLoop() {
 			return
 		}
 	}
+}
+func (sinkFile *SinkFile) formatEntry(attributes WriteAttributes, fields []Field) ([]byte, error) {
+	return formatRecord(sinkFile.formatter, attributes, fields)
 }
 func (sinkFile *SinkFile) getBackupName(timestamp string) string {
 	ext := filepath.Ext(sinkFile.filename)

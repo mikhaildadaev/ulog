@@ -414,9 +414,9 @@ func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []F
 		sinkS3.stats.incFilteredData()
 		return 0, nil
 	}
-	body, err := sinkS3.formatter(attributes, fields)
+	body, err := formatRecord(sinkS3.formatter, attributes, fields)
 	if err != nil {
-		return 0, fmt.Errorf("ulog: SinkS3 formatter error: %w", err)
+		return 0, err
 	}
 	return sinkS3.writeBody(sinkS3.ctx, body, false)
 }
@@ -728,6 +728,9 @@ func (sinkS3 *SinkS3) flushLogged() {
 		return
 	}
 	fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 flush failed, %v \n", err)
+}
+func (sinkS3 *SinkS3) formatEntry(attributes WriteAttributes, fields []Field) ([]byte, error) {
+	return formatRecord(sinkS3.formatter, attributes, fields)
 }
 func (sinkS3 *SinkS3) isClosed() bool {
 	return sinkS3.closed.Load()

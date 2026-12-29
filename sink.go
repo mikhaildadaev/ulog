@@ -161,7 +161,7 @@ func (teeSink *TeeSink) WriteWithAttributes(attributes WriteAttributes, fields [
 		if _, ok := writer.(SinkWriter); !ok {
 			buf = dataPool.Get().(*bytes.Buffer)
 			buf.Reset()
-			if err := formatInto(buf, attributes, fields); err != nil {
+			if err := formatAttributes(buf, attributes, fields); err != nil {
 				dataPool.Put(buf)
 				return 0, fmt.Errorf("tee: %w", err)
 			}
@@ -221,7 +221,7 @@ func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error
 	buf := dataPool.Get().(*bytes.Buffer)
 	buf.Reset()
 	defer dataPool.Put(buf)
-	if err := formatInto(buf, attributes, fields); err != nil {
+	if err := formatAttributes(buf, attributes, fields); err != nil {
 		return nil, err
 	}
 	out := make([]byte, buf.Len())
