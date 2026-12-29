@@ -859,6 +859,11 @@ func (asyncWriter *asyncWriter) shutdown() {
 func (asyncWriter *asyncWriter) sync() error {
 	asyncWriter.draining.Store(true)
 	asyncWriter.wg.Wait()
+	asyncWriter.mutex.Lock()
+	if !asyncWriter.closed.Load() {
+		asyncWriter.draining.Store(false)
+	}
+	asyncWriter.mutex.Unlock()
 	return nil
 }
 func (asyncWriter *asyncWriter) writeBuffer(buf *bytes.Buffer) (n int, err error) {
