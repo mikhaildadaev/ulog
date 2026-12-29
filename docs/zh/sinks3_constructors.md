@@ -26,20 +26,15 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
-defer sinkS3.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkS3),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
