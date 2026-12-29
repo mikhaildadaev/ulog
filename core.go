@@ -498,6 +498,15 @@ func WithTheme(theme TypeTheme) universalTelemetryOptions {
 }
 
 // Public methods
+func (field Field) Key() string {
+	return field.nameKey
+}
+func (field Field) Value() any {
+	if extract, ok := fieldExtractor[field.typeValue]; ok {
+		return extract(field)
+	}
+	return nil
+}
 func (universalTelemetry *universalTelemetry) Close() error {
 	universalTelemetry.mutex.RLock()
 	statsRegistry := universalTelemetry.statsRegistry
