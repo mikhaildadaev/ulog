@@ -29,6 +29,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -37,25 +42,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3BatchBytes
@@ -80,6 +75,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -88,25 +88,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3BatchMerger
@@ -125,7 +115,11 @@ defer server.Close()
 sinkS3, errS3 := ulog.NewSinkS3("http://"+server.Listener.Addr().String(), "us-east-1", "test-bucket", "AKID", "SECRET",
 	ulog.WithS3BatchMerger(func(batch [][]byte) ([]byte, error) {
 		// Custom merge logic
-		return bytes.Join(batch, []byte("\n")), nil
+		parts := make([][]byte, len(batch))
+		for i, item := range batch {
+			parts[i] = bytes.TrimRight(item, "\n")
+		}
+		return bytes.Join(parts, []byte(",")), nil
 	}),
 	ulog.WithS3Gzip(false),
 )
@@ -133,7 +127,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
-defer server.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeSync, sinkS3),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -142,35 +140,19 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeSync, sinkS3),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
-	ulog.String("message", "refund test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	ulog.String("message", "test-repeat"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"refund test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","namespace":"exam-s3","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3CircuitBreaker
@@ -194,6 +176,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -202,30 +189,22 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3Context
 为 S3 上传请求使用给定的上下文。设置后，每次上传都会遵循其取消和超时限制。未设置时，使用 `context.Background()`。
 ```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
@@ -236,8 +215,6 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-defer cancel()
 sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 	ulog.WithS3Context(ctx),
 	ulog.WithS3Gzip(false),
@@ -246,8 +223,8 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
-defer sinkS3.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
@@ -260,19 +237,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3DisabledBatch
@@ -296,8 +268,8 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
-defer sinkS3.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
@@ -313,29 +285,19 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "retry test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"retry test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"retry test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3DisabledCircuit
@@ -359,6 +321,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -367,25 +334,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3DisabledKeepAlive
@@ -409,6 +366,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -417,25 +379,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3FilterLevel
@@ -459,6 +411,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -467,25 +424,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3FilterType
@@ -509,6 +456,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -517,25 +469,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3Formatter
@@ -554,7 +496,19 @@ defer server.Close()
 sinkS3, errS3 := ulog.NewSinkS3("http://"+server.Listener.Addr().String(), "us-east-1", "test-bucket", "AKID", "SECRET",
 	ulog.WithS3Formatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
 		// Custom formatting logic
-		return json.Marshal(fields)
+		var b strings.Builder
+		for i, field := range fields {
+			if i > 0 {
+				b.WriteString(" ")
+			}
+			b.WriteString("(")
+			b.WriteString(field.Key())
+			b.WriteString("=")
+			b.WriteString(fmt.Sprintf("%v", field.Value()))
+			b.WriteString(")")
+		}
+		b.WriteString("\n")
+		return []byte(b.String()), nil
 	}),
 	ulog.WithS3Gzip(false),
 )
@@ -562,7 +516,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
-defer server.Close()
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -571,25 +529,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
-```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+```text
+(namespace=exam-s3) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (service=service-name) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
 ```
 
 ## WithS3Gzip
@@ -625,6 +573,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -633,25 +586,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3Header
@@ -676,8 +619,8 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
-defer sinkS3.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 )
@@ -690,19 +633,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3PathStyle
@@ -726,6 +664,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -734,25 +677,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3Prefix
@@ -776,6 +709,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -784,25 +722,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3Retry
@@ -826,6 +754,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -834,25 +767,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3SessionToken
@@ -876,6 +799,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -884,25 +812,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3StatsInstance
@@ -928,6 +846,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -936,25 +859,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3StatsName
@@ -982,6 +895,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -990,25 +908,15 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithS3Timeout
@@ -1032,6 +940,11 @@ if errS3 != nil {
 	fmt.Println("skip:", errS3)
 	return
 }
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
 defer func() {
 	select {
 	case body := <-received:
@@ -1040,23 +953,13 @@ defer func() {
 		fmt.Println("skip: no request received")
 	}
 }()
-defer sinkS3.Close()
-telemetry := ulog.NewTelemetry(
-	ulog.WithFormat(ulog.FormatJson),
-	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
-)
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
