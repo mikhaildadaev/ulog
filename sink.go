@@ -218,11 +218,15 @@ type rateLimitError struct {
 
 // Private functions
 func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error) {
-	buf := &bytes.Buffer{}
+	buf := dataPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer dataPool.Put(buf)
 	if err := formatInto(buf, attributes, fields); err != nil {
 		return nil, err
 	}
-	return buf.Bytes(), nil
+	out := make([]byte, buf.Len())
+	copy(out, buf.Bytes())
+	return out, nil
 }
 func gzipCompress(data []byte) ([]byte, error) {
 	var buf bytes.Buffer
