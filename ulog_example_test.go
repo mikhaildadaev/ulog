@@ -942,7 +942,6 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 		defer telemetry.Close()
 		telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric, fields...)
 	}
-	// Counter
 	sendMetric(
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "http_requests_total"),
@@ -951,7 +950,6 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
 	)
-	// Gauge
 	sendMetric(
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "cpu_usage_ratio"),
@@ -960,7 +958,6 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
 	)
-	// Histogram
 	sendMetric(
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "http_request_duration_seconds"),

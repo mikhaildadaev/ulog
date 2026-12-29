@@ -19,20 +19,15 @@ sinkDiscord, errDiscord := ulog.NewSinkDiscord(webhookURL, "ULOG Test Bot", "", 
 if errDiscord != nil {
 	return
 }
-defer sinkDiscord.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkDiscord),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-discord"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
@@ -43,7 +38,7 @@ endPoint := os.Getenv("KAFKA_ENDPOINT")
 instance := os.Getenv("KAFKA_INSTANCE")
 token := os.Getenv("KAFKA_TOKEN")
 topic := os.Getenv("KAFKA_TOPIC")
-if endPoint == "" || instance == "" || token == "" || topic == ""  {
+if endPoint == "" || instance == "" || token == "" || topic == "" {
 	return
 }
 authorization := ulog.Base64Auth(instance, token)
@@ -54,20 +49,15 @@ sinkKafka, errKafka := ulog.NewSinkKafka(endPoint, topic,
 if errKafka != nil {
 	return
 }
-defer sinkKafka.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkKafka),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-kafka"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
@@ -77,7 +67,7 @@ telemetry.Error(ulog.DataLog,
 endPoint := os.Getenv("LOKI_ENDPOINT")
 instance := os.Getenv("LOKI_INSTANCE")
 token := os.Getenv("LOKI_TOKEN")
-if endPoint == "" || token == "" {
+if endPoint == "" || instance == "" || token == "" {
 	return
 }
 authorization := ulog.Base64Auth(instance, token)
@@ -88,20 +78,15 @@ sinkLoki, errLoki := ulog.NewSinkLoki(endPoint,
 if errLoki != nil {
 	return
 }
-defer sinkLoki.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkLoki),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-loki"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
@@ -111,7 +96,7 @@ telemetry.Error(ulog.DataLog,
 endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
 instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
 token := os.Getenv("OTLP_GRAFANA_TOKEN")
-if endPoint == "" || token == "" {
+if endPoint == "" || instance == "" || token == "" {
 	return
 }
 authorization := ulog.Base64Auth(instance, token)
@@ -122,49 +107,29 @@ sinkOTLP, errOTLP := ulog.NewSinkOTLP(endPoint,
 if errOTLP != nil {
 	return
 }
-defer sinkOTLP.Close()
-telemetryLog := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinkOTLP.Logs),
+teeSink := ulog.NewTeeSink(sinkOTLP)
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithMode(ulog.ModeSync, teeSink),
 	ulog.WithFormat(ulog.FormatJson),
 )
-defer telemetryLog.Close()
-telemetryMetric := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinkOTLP.Metrics),
-	ulog.WithFormat(ulog.FormatJson),
-)
-defer telemetryMetric.Close()
-telemetryTrace := ulog.NewTelemetry(
-	ulog.WithMode(ulog.ModeSync, sinkOTLP.Traces),
-	ulog.WithFormat(ulog.FormatJson),
-)
-defer telemetryTrace.Close()
-telemetryLog.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+defer telemetry.Close()
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-otlp"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetryMetric.Error(ulog.DataMetric,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
 	ulog.String("namespace", "exam-otlp"),
-	ulog.String("service", "payments"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
 	ulog.Float64("value", 42.0),
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
 )
-telemetryTrace.Error(ulog.DataTrace,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
 	ulog.String("namespace", "exam-otlp"),
-	ulog.String("service", "payments"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
 	ulog.Duration("duration", 150*time.Millisecond),
 	ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
@@ -185,7 +150,7 @@ telemetryTrace.Error(ulog.DataTrace,
 endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
 instance := os.Getenv("PROMETHEUS_INSTANCE")
 token := os.Getenv("PROMETHEUS_TOKEN")
-if endPoint == "" || token == "" {
+if endPoint == "" || instance == "" || token == "" {
 	return
 }
 authorization := ulog.Base64Auth(instance, token)
@@ -197,41 +162,32 @@ sendMetric := func(fields ...ulog.Field) {
 	if err != nil {
 		return
 	}
-	defer sinkPrometheus.Close()
 	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkPrometheus),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
-	telemetry.Error(ulog.DataMetric, fields...)
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric, fields...)
 }
-// Counter
 sendMetric(
-	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-prometheus"),
-	ulog.String("service", "payments"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
 	ulog.Float64("value", 42.0),
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
 )
-// Gauge
 sendMetric(
-	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-prometheus"),
-	ulog.String("service", "payments"),
 	ulog.String("name", "cpu_usage_ratio"),
 	ulog.String("type", "gauge"),
 	ulog.Float64("value", 0.75),
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
 )
-// Histogram
 sendMetric(
-	ulog.String("environment", "production"),
 	ulog.String("namespace", "exam-prometheus"),
-	ulog.String("service", "payments"),
 	ulog.String("name", "http_request_duration_seconds"),
 	ulog.String("type", "histogram"),
 	ulog.Int64("count", 150),
@@ -254,20 +210,15 @@ sink, errSlack := ulog.NewSinkSlack(webhookURL, "ULOG Test Bot", "", "", "#alert
 if errSlack != nil {
 	return
 }
-defer sink.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sink),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-slack"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
@@ -283,20 +234,15 @@ sinkTelegram, errTelegram := ulog.NewSinkTelegram(webhookURL, chatID)
 if errTelegram != nil {
 	return
 }
-defer sinkTelegram.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkTelegram),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-telegram"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 
@@ -306,7 +252,7 @@ telemetry.Error(ulog.DataLog,
 endPoint := os.Getenv("TEMPO_ENDPOINT")
 instance := os.Getenv("TEMPO_INSTANCE")
 token := os.Getenv("TEMPO_TOKEN")
-if endPoint == "" || token == "" {
+if endPoint == "" || instance == "" || token == "" {
 	return
 }
 authorization := ulog.Base64Auth(instance, token)
@@ -317,20 +263,16 @@ sinkTempo, errTempo := ulog.NewSinkTempo(endPoint,
 if errTempo != nil {
 	return
 }
-defer sinkTempo.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkTempo),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
-telemetry.Error(ulog.DataTrace,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
 	ulog.String("namespace", "exam-tempo"),
-	ulog.String("service", "payments"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
 	ulog.Duration("duration", 150*time.Millisecond),
 	ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
@@ -348,7 +290,7 @@ telemetry.Error(ulog.DataTrace,
 ## NewSinkWeCom
 Отправляет логи ошибок в WeCom через вебхук.
 ```go
-webhookURL := os.Getenv("WECHAT_WEBHOOK")
+webhookURL := os.Getenv("WECOM_WEBHOOK")
 if webhookURL == "" {
 	return
 }
@@ -356,19 +298,14 @@ sinkWeCom, errWeCom := ulog.NewSinkWeCom(webhookURL)
 if errWeCom != nil {
 	return
 }
-defer sinkWeCom.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkWeCom),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-wecom"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
