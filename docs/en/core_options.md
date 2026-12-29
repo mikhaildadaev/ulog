@@ -12,40 +12,28 @@ This page covers all configuration options: `Extractor`, `Format`, `Level`, `Mod
 Automatic context extraction. Fields from `context.Context` are added to every log, metric, and trace automatically
 ```go
 buf := &bytes.Buffer{}
-ctx := context.Background()
-ctx = context.WithValue(ctx, "node_id", "123-abc")
-ctx = context.WithValue(ctx, "trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700")
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("node_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
-telemetry.InfoWithContext(ctx, ulog.DataMetric,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 	ulog.String("namespace", "exam-extractor"),
-	ulog.String("service", "payments"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
 	ulog.Float64("value", 42.0),
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
 )
-telemetry.SetExtractor("trace_id")
-telemetry.InfoWithContext(ctx, ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.SetExtractor()
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-extractor"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.InfoWithContext(ctx, ulog.DataTrace,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
 	ulog.String("namespace", "exam-extractor"),
-	ulog.String("service", "payments"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
 	ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
 	ulog.Duration("duration", 150*time.Millisecond),
 	ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
@@ -62,9 +50,9 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"metric","environment":"production","namespace":"exam-extractor","service":"payments","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","node_id":"123-abc"}
-{"level":"info","type":"log","environment":"production","namespace":"exam-extractor","service":"payments","message":"test","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"info","type":"trace","environment":"production","namespace":"exam-extractor","service":"payments","name":"test","kind":2,"span_id":"EEE19B7E-C3C1-B100","parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"metric","namespace":"exam-extractor","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","namespace":"exam-extractor","message":"test"}
+{"level":"info","type":"trace","namespace":"exam-extractor","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
 ```
 
 ::: tip **Note**
@@ -76,37 +64,28 @@ Switch between Text and JSON output on the fly
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-format"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-json"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 telemetry.SetFormat(ulog.FormatText)
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-format"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-text"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","environment":"production","namespace":"exam-format","service":"payments","message":"test-json","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"info","type":"log","namespace":"exam-format","message":"test-json","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 ```text
-[INFO] type="log" environment="production" namespace="exam-format" service="payments" message="test-text" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+[INFO] type="log" namespace="exam-format" message="test-text" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
 ```
 
 ## WithLevel/SetLevel
@@ -114,55 +93,36 @@ Filter logs by severity. Only messages at or above the configured level are writ
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithLevel(ulog.LevelDebug),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
-telemetry.Debug(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Debug(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-level"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-debug"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-level"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-debug"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 telemetry.SetLevel(ulog.LevelInfo)
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-level"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-info"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.Warn(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Warn(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-level"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-info"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"debug","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-{"level":"error","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-debug","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-{"level":"info","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-info","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-{"level":"warn","type":"log","environment":"production","namespace":"exam-level","service":"payments","message":"test-info","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"debug","type":"log","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"warn","type":"log","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithMode/SetMode
@@ -170,34 +130,25 @@ Switch between synchronous and asynchronous writing on the fly
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeAsync, buf, 1000),
 )
 defer telemetry.Close()
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-mode"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-async"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 telemetry.SetMode(ulog.ModeSync, buf)
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-mode"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-sync"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","environment":"production","namespace":"exam-mode","service":"payments","message":"test-async","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-{"level":"info","type":"log","environment":"production","namespace":"exam-mode","service":"payments","message":"test-sync","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"info","type":"log","namespace":"exam-mode","message":"test-async","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","namespace":"exam-mode","message":"test-sync","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithStatsInstance/SetStatsInstance
@@ -209,28 +160,19 @@ stats2 := ulog.NewStats()
 // http.Handle("/stats1", ulog.StatsHandler(stats1))
 // http.Handle("/stats2", ulog.StatsHandler(stats2))
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithStatsInstance(stats1),
 )
 defer telemetry.Close()
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-statsInstance"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-stats1"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 telemetry.SetStatsInstance(stats2)
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-statsInstance"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-stats2"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 fmt.Println(stats1.SentTotal())
 fmt.Println(stats2.SentTotal())
@@ -249,29 +191,20 @@ reg := ulog.NewStatsRegistry()
 // http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
 stats := ulog.NewStats()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithStatsInstance(stats),
 	ulog.WithStatsName(reg, "oldName"),
 )
 defer telemetry.Close()
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-statsname"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-oldName"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 telemetry.SetStatsName(reg, "newName")
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-statsname"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-newName"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 fmt.Println(reg.Len())
 statsOld, okOld := reg.Get("oldName")
@@ -291,34 +224,25 @@ Switch between Dark and Light color themes for Text output.
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatText),
 	ulog.WithMode(ulog.ModeSync, buf),
 	ulog.WithTheme(ulog.ThemeDark),
 )
 defer telemetry.Close()
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-theme"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-dark"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 telemetry.SetTheme(ulog.ThemeLight)
-telemetry.Info(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-theme"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-light"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```text
-[INFO] type="log" environment="production" namespace="exam-theme" service="payments" message="test-dark" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
-[INFO] type="log" environment="production" namespace="exam-theme" service="payments" message="test-light" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700" span_id="EEE19B7E-C3C1-B100" user_id="019687278c7e800087cbbdba4f634d9f"
+[INFO] type="log" namespace="exam-theme" message="test-dark" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
+[INFO] type="log" namespace="exam-theme" message="test-light" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
 ```
