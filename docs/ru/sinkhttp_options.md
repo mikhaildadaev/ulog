@@ -28,8 +28,8 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -42,19 +42,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpBatchBytes
@@ -71,15 +66,15 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpBatch(100, 5*time.Second),
-    ulog.WithHttpBatchBytes(1024 * 1024),
+	ulog.WithHttpBatch(100, 5*time.Second),
+	ulog.WithHttpBatchBytes(1024*1024),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -92,19 +87,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpBatchMerger
@@ -121,11 +111,15 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpBatch(100, 5*time.Second),
-    ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
-        // Custom merge logic
-        return bytes.Join(batch, []byte("\n")), nil
-    }),
+	ulog.WithHttpBatch(1, 5*time.Second),
+	ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
+		// Custom merge logic
+		parts := make([][]byte, len(batch))
+		for i, item := range batch {
+			parts[i] = bytes.TrimRight(item, "\n")
+		}
+		return bytes.Join(parts, []byte(",")), nil
+	}),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
@@ -133,6 +127,7 @@ if errHttp != nil {
 }
 defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -145,19 +140,18 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+)
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("namespace", "exam-http"),
+	ulog.String("message", "test-repeat"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","namespace":"exam-http","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpCircuitBreaker
@@ -174,14 +168,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpCircuitBreaker(10, 10*time.Second),
+	ulog.WithHttpCircuitBreaker(10, 10*time.Second),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -194,24 +188,21 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpContext
 Использует переданный контекст для HTTP-запросов отправки. Когда задан, каждая отправка учитывает его отмену и дедлайн. Если не задан, используется `context.Background()`.
 ```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
 received := make(chan string, 1)
 server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
@@ -222,8 +213,6 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 	received <- string(body)
 }))
 defer server.Close()
-ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-defer cancel()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
 	ulog.WithHttpContext(ctx),
 )
@@ -231,8 +220,8 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -245,19 +234,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDedupWindow
@@ -274,14 +258,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpDedupWindow(5*time.Second),
+	ulog.WithHttpDedupWindow(5*time.Second),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -294,19 +278,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDedupWindowMaxSize
@@ -323,15 +302,15 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpDedupWindow(5*time.Second),
-    ulog.WithHttpDedupWindowMaxSize(50000),
+	ulog.WithHttpDedupWindow(5*time.Second),
+	ulog.WithHttpDedupWindowMaxSize(50000),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -344,19 +323,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDisabledBatch
@@ -373,49 +347,42 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpDisabledBatch(),
+	ulog.WithHttpDisabledBatch(),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
 defer func() {
-	select {
-	case body := <-received:
-		fmt.Println(ulog.NormalizeOutput(body))
-	case <-time.After(2 * time.Second):
-		fmt.Println("skip: no request received")
+	for i := 0; i < 2; i++ {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+			return
+		}
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test-retry"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test-retry","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test-retry","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDisabledCircuit
@@ -432,14 +399,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpDisabledCircuit(),
+	ulog.WithHttpDisabledCircuit(),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -452,19 +419,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDisabledKeepAlive
@@ -481,14 +443,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpDisabledKeepAlive(),
+	ulog.WithHttpDisabledKeepAlive(),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -501,19 +463,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpFilterLevel
@@ -530,14 +487,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpFilterLevel(ulog.LevelError),
+	ulog.WithHttpFilterLevel(ulog.LevelError),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -550,19 +507,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpFilterType
@@ -579,14 +531,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpFilterType(ulog.DataLog),
+	ulog.WithHttpFilterType(ulog.DataLog),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -599,19 +551,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpFormatter
@@ -628,17 +575,29 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpFormatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
-        // Custom formatting logic
-        return json.Marshal(fields)
-    }),
+	ulog.WithHttpFormatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
+		// Custom formatting logic
+		var b strings.Builder
+		for i, field := range fields {
+			if i > 0 {
+				b.WriteString(" ")
+			}
+			b.WriteString("(")
+			b.WriteString(field.Key())
+			b.WriteString("=")
+			b.WriteString(fmt.Sprintf("%v", field.Value()))
+			b.WriteString(")")
+		}
+		b.WriteString("\n")
+		return []byte(b.String()), nil
+	}),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -651,19 +610,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
-```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+```text
+(namespace=exam-http) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (service=service-name) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
 ```
 
 ## WithHttpGzip
@@ -699,8 +653,8 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -713,19 +667,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpHeader
@@ -742,15 +691,15 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpHeader("Authorization", "Bearer token"),
-    ulog.WithHttpHeader("X-Custom", "value"),
+	ulog.WithHttpHeader("Authorization", "Bearer token"),
+	ulog.WithHttpHeader("X-Custom", "value"),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -763,19 +712,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpMethod
@@ -792,14 +736,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpMethod("POST"),
+	ulog.WithHttpMethod("POST"),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -812,19 +756,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpRetry
@@ -841,14 +780,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpRetry(3, time.Second),
+	ulog.WithHttpRetry(3, time.Second),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -861,19 +800,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpSampleRate
@@ -890,14 +824,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpSampleRate(100),
+	ulog.WithHttpSampleRate(100),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -910,19 +844,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpSampleWindow
@@ -939,14 +868,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpSampleWindow(1*time.Minute),
+	ulog.WithHttpSampleWindow(1*time.Minute),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -959,19 +888,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpStatsInstance
@@ -989,14 +913,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 defer server.Close()
 stats := ulog.NewStats()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpStatsInstance(stats),
+	ulog.WithHttpStatsInstance(stats),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -1009,19 +933,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpStatsName
@@ -1040,15 +959,15 @@ defer server.Close()
 reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpStatsInstance(stats),
-    ulog.WithHttpStatsName(reg, "logs-sink"),
+	ulog.WithHttpStatsInstance(stats),
+	ulog.WithHttpStatsName(reg, "logs-sink"),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -1061,19 +980,14 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpTimeout
@@ -1090,14 +1004,14 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 }))
 defer server.Close()
 sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-    ulog.WithHttpTimeout(30*time.Second),
+	ulog.WithHttpTimeout(30*time.Second),
 )
 if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -1110,17 +1024,12 @@ defer func() {
 	}
 }()
 defer telemetry.Close()
-telemetry.Error(ulog.DataLog,
-	ulog.String("environment", "production"),
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
-	ulog.String("service", "payments"),
 	ulog.String("message", "test"),
-	ulog.String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-	ulog.String("span_id", "EEE19B7E-C3C1-B100"),
-	ulog.String("user_id", "019687278c7e800087cbbdba4f634d9f"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-http","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
