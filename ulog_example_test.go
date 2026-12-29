@@ -1219,10 +1219,14 @@ func Example_sinkhttp_options_batchMerger() {
 	}))
 	defer server.Close()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-		ulog.WithHttpBatch(100, 5*time.Second),
+		ulog.WithHttpBatch(1, 5*time.Second),
 		ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
 			// Custom merge logic
-			return bytes.Join(batch, []byte("\n")), nil
+			parts := make([][]byte, len(batch))
+			for i, item := range batch {
+				parts[i] = bytes.TrimRight(item, "\n")
+			}
+			return bytes.Join(parts, []byte(",")), nil
 		}),
 	)
 	if errHttp != nil {
@@ -1247,8 +1251,12 @@ func Example_sinkhttp_options_batchMerger() {
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("namespace", "exam-http"),
+		ulog.String("message", "test-repeat"),
+	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","namespace":"exam-http","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_circuitBreaker() {
 	received := make(chan string, 1)
@@ -2158,7 +2166,11 @@ func Example_sinks3_options_batchMerger() {
 	sinkS3, errS3 := ulog.NewSinkS3("http://"+server.Listener.Addr().String(), "us-east-1", "test-bucket", "AKID", "SECRET",
 		ulog.WithS3BatchMerger(func(batch [][]byte) ([]byte, error) {
 			// Custom merge logic
-			return bytes.Join(batch, []byte("\n")), nil
+			parts := make([][]byte, len(batch))
+			for i, item := range batch {
+				parts[i] = bytes.TrimRight(item, "\n")
+			}
+			return bytes.Join(parts, []byte(",")), nil
 		}),
 		ulog.WithS3Gzip(false),
 	)
@@ -2186,11 +2198,10 @@ func Example_sinks3_options_batchMerger() {
 	)
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 		ulog.String("namespace", "exam-s3"),
-		ulog.String("message", "refund test"),
+		ulog.String("message", "test-repeat"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"refund test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","namespace":"exam-s3","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_circuitBreaker() {
 	received := make(chan string, 1)
