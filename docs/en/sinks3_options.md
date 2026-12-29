@@ -554,7 +554,19 @@ defer server.Close()
 sinkS3, errS3 := ulog.NewSinkS3("http://"+server.Listener.Addr().String(), "us-east-1", "test-bucket", "AKID", "SECRET",
 	ulog.WithS3Formatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
 		// Custom formatting logic
-		return json.Marshal(fields)
+		var b strings.Builder
+		for i, field := range fields {
+			if i > 0 {
+				b.WriteString(" ")
+			}
+			b.WriteString("(")
+			b.WriteString(field.Key())
+			b.WriteString("=")
+			b.WriteString(fmt.Sprintf("%v", field.Value()))
+			b.WriteString(")")
+		}
+		b.WriteString("\n")
+		return []byte(b.String()), nil
 	}),
 	ulog.WithS3Gzip(false),
 )
@@ -588,8 +600,8 @@ telemetry.Error(ulog.DataLog,
 )
 ```
 **Result:**
-```json
-{"level":"error","type":"log","environment":"production","namespace":"exam-s3","service":"payments","message":"test","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700","span_id":"EEE19B7E-C3C1-B100","user_id":"019687278c7e800087cbbdba4f634d9f"}
+```text
+(namespace=exam-s3) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (service=service-name) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
 ```
 
 ## WithS3Gzip

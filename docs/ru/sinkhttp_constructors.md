@@ -37,7 +37,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```
 
 | Name                                                                                          | Description                                                                            | Default          |
-|----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|------------------|
+|-----------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|------------------|
 | [`WithHttpBatch(size, flushInterval)`](/ru/sinkhttp_options#withhttpbatch)                    | Batch messages: send up to `size` messages or every `flushInterval`                    | `100, 5s`        |
 | [`WithHttpBatchBytes(maxBytes)`](/ru/sinkhttp_options#withhttpbatchbytes)                     | Maximum batch payload size in bytes                                                    | `1MB`            |
 | [`WithHttpBatchMerger(fn)`](/ru/sinkhttp_options#withhttpbatchmerger)                         | Custom merger for combining formatted messages into one batch                          | (newline‑sep)    |

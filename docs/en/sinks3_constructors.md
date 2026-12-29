@@ -39,7 +39,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```
 
 | Name                                                                                    | Description                                                                             | Default          |
-|----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|------------------|
+|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|------------------|
 | [`WithS3Batch(size, flushInterval)`](/en/sinks3_options#withs3batch)                    | Batch messages: send up to `size` messages or every `flushInterval`                     | `1000, 5s`       |
 | [`WithS3BatchBytes(maxBytes)`](/en/sinks3_options#withs3batchbytes)                     | Maximum batch payload size in bytes                                                     | `4MB`            |
 | [`WithS3BatchMerger(fn)`](/en/sinks3_options#withs3batchmerger)                         | Custom merger for combining formatted messages into one batch                           | (newline‑sep)    |
