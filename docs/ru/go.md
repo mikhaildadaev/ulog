@@ -21,7 +21,7 @@ go test -race ./...
 
 ## Key Features
 - **Унифицированный API** — Единый API для логов, метрик и трейсов.
-- **Извлечение контекста** — Автоматическое извлечение `node_id`, `trace_id` и т.д. из `context.Context`.
+- **Извлечение контекста** — Автоматическое извлечение `environment`, `host_id`, `instance_id`, `service`, `version`, `trace_id` и т.д. из `context.Context`.
 - **Цветной вывод** — `Dark` и `Light` темы с автоопределением для TEXT формата.
 - **16 типов полей** — `Bool`, `Bools`, `Duration`, `Durations`, `Error`, `Errors`, `Float64`, `Floats64`, `Int`, `Ints`, `Int64`, `Ints64`, `String`, `Strings`, `Time`, `Times`.
 - **Запись в файл** — Неблокирующая атомарная ротация со сжатием `gzip`.

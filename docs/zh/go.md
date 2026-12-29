@@ -21,7 +21,7 @@ go test -race ./...
 
 ## Key Features
 - **统一 API** — 日志、指标和追踪的单一 API。
-- **上下文提取** — 从 `context.Context` 自动提取 `node_id`、`trace_id` 等。
+- **上下文提取** — 从 `context.Context` 自动提取 `environment`、`host_id`、`instance_id`、`service`、`version`、`trace_id` 等。
 - **彩色输出** — `Dark` 和 `Light` 主题，TEXT 格式支持自动检测。
 - **16 种字段类型** — `Bool`、`Bools`、`Duration`、`Durations`、`Error`、`Errors`、`Float64`、`Floats64`、`Int`、`Ints`、`Int64`、`Ints64`、`String`、`Strings`、`Time`、`Times`。
 - **文件写入** — 非阻塞原子轮转，支持 `gzip` 压缩。

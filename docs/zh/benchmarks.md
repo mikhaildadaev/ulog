@@ -75,14 +75,14 @@ Async 模式为每次调用增加队列开销；它的优势不在于降低单�
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 18.4K      | 54,264       | 7,993         | 83     |
-| Sync  | Error | 18.5K      | 54,012       | 31,152        | 92     |
+| Async | Error | 1.71M      | 583.9        | 291           | 1      |
+| Sync  | Error | 1.74M      | 575.3        | 289           | 1      |
 
 ### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 13.96K     | 71,637       | 8,330         | 84     |
-| Sync  | Error | 12.02K     | 83,217       | 7,832         | 83     |
+| Async | Error | 317.9K     | 3,146        | 297           | 1      |
+| Sync  | Error | 446.6K     | 2,239        | 289           | 1      |
 
 ::: tip **注**
 将结构化 JSON 日志写入**真实文件**。包含完整开销：字段格式化、JSON 编码、文件 I/O 和轮转检查。
@@ -98,14 +98,14 @@ Async 模式为每次调用增加队列开销；它的优势不在于降低单�
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 1.98M      | 506.4        | 648           | 2      |
-| Sync  | Error | 2.08M      | 481.4        | 628           | 2      |
+| Async | Error | 18.4K      | 54,264       | 7,993         | 83     |
+| Sync  | Error | 18.5K      | 54,012       | 31,152        | 92     |
 
 ### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 909.1K     | 1,100        | 776           | 2      |
-| Sync  | Error | 1.11M      | 902.7        | 750           | 2      |
+| Async | Error | 13.96K     | 71,637       | 8,330         | 84     |
+| Sync  | Error | 12.02K     | 83,217       | 7,832         | 83     |
 
 ::: tip **注**
 使用 `httptest.Server` 模拟 HTTP 端点。测量完整开销：JSON 格式化、上下文提取、HTTP 请求/响应。在真实环境中，延迟主要由网络 I/O 决定（通常高出 10–100 倍）。这些数字仅反映 `ulog` 的内部开销。*Multi* 基准测试使用 `b.RunParallel` 模拟真实并发负载。
