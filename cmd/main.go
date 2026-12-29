@@ -36,7 +36,7 @@ import (
 	"syscall"
 	"time"
 
-	ulog "github.com/mikhaildadaev/ulog/v2"
+	ulog "github.com/mikhaildadaev/ulog/v3"
 )
 
 // Private constants
