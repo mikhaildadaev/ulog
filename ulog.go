@@ -134,6 +134,11 @@ var (
 	timeStamp atomic.Pointer[timeCache]
 )
 
+// Private interfaces
+type sinkFormatter interface {
+	formatEntry(attributes WriteAttributes, fields []Field) ([]byte, error)
+}
+
 // Private structures
 type asyncWriter struct {
 	ch       chan *bytes.Buffer
@@ -286,30 +291,39 @@ func escapeJson(buf *bytes.Buffer, s string) {
 		buf.WriteString(s[start:])
 	}
 }
-func formatInto(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) error {
+func formatAttributes(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) error {
 	switch attributes.typeFormat {
 	case FormatJson:
-		formatJson(buf, attributes, fields)
+		formatBaseJson(buf, attributes, fields)
 		return nil
 	case FormatText:
-		formatText(buf, attributes, fields)
+		formatBaseText(buf, attributes, fields)
 		return nil
 	default:
 		return fmt.Errorf("ulog: unsupported format: %v", attributes.typeFormat)
 	}
 }
-func formatJson(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
+func formatBaseJson(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
 	timeNow := time.Now()
 	buf.Write(jsonHeadTime)
 	getTime(buf, timeNow)
 	buf.Write(jsonMidLevel)
-	formatJsonPrefix(buf, attributes.typeLevel, attributes.caller)
+	formatPrefixJson(buf, attributes.typeLevel, attributes.caller)
 	buf.Write(jsonMidType)
-	formatJsonData(buf, attributes.typeData, fields)
+	formatDataJson(buf, attributes.typeData, fields)
 	buf.WriteByte('}')
 	buf.WriteByte('\n')
 }
-func formatJsonData(buf *bytes.Buffer, typeData TypeData, fields []Field) {
+func formatBaseText(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
+	timeNow := time.Now()
+	getTime(buf, timeNow)
+	buf.WriteByte(' ')
+	formatPrefixText(buf, attributes.typeLevel, attributes.caller, attributes.theme)
+	buf.WriteByte(' ')
+	formatDataText(buf, attributes.typeData, fields, attributes.theme)
+	buf.WriteByte('\n')
+}
+func formatDataJson(buf *bytes.Buffer, typeData TypeData, fields []Field) {
 	getTypeData(buf, typeData)
 	buf.WriteByte('"')
 	if len(fields) != 0 {
@@ -321,11 +335,24 @@ func formatJsonData(buf *bytes.Buffer, typeData TypeData, fields []Field) {
 			buf.WriteByte('"')
 			escapeJson(buf, field.nameKey)
 			buf.WriteString(`":`)
-			formatFieldValue(buf, field)
+			formatValue(buf, field)
 		}
 	}
 }
-func formatJsonPrefix(buf *bytes.Buffer, level TypeLevel, caller string) {
+func formatDataText(buf *bytes.Buffer, typeData TypeData, fields []Field, theme colorTheme) {
+	buf.WriteString(theme.data)
+	buf.WriteString(`type="`)
+	getTypeData(buf, typeData)
+	buf.WriteByte('"')
+	for i := range fields {
+		buf.WriteByte(' ')
+		buf.WriteString(fields[i].nameKey)
+		buf.WriteByte('=')
+		formatValue(buf, fields[i])
+	}
+	buf.WriteString(theme.reset)
+}
+func formatPrefixJson(buf *bytes.Buffer, level TypeLevel, caller string) {
 	switch level {
 	case LevelDebug:
 		buf.Write(jsonLevelDebug)
@@ -347,29 +374,7 @@ func formatJsonPrefix(buf *bytes.Buffer, level TypeLevel, caller string) {
 		buf.WriteByte('"')
 	}
 }
-func formatText(buf *bytes.Buffer, attributes WriteAttributes, fields []Field) {
-	timeNow := time.Now()
-	getTime(buf, timeNow)
-	buf.WriteByte(' ')
-	formatTextPrefix(buf, attributes.typeLevel, attributes.caller, attributes.theme)
-	buf.WriteByte(' ')
-	formatTextData(buf, attributes.typeData, fields, attributes.theme)
-	buf.WriteByte('\n')
-}
-func formatTextData(buf *bytes.Buffer, typeData TypeData, fields []Field, theme colorTheme) {
-	buf.WriteString(theme.data)
-	buf.WriteString(`type="`)
-	getTypeData(buf, typeData)
-	buf.WriteByte('"')
-	for i := range fields {
-		buf.WriteByte(' ')
-		buf.WriteString(fields[i].nameKey)
-		buf.WriteByte('=')
-		formatFieldValue(buf, fields[i])
-	}
-	buf.WriteString(theme.reset)
-}
-func formatTextPrefix(buf *bytes.Buffer, level TypeLevel, caller string, theme colorTheme) {
+func formatPrefixText(buf *bytes.Buffer, level TypeLevel, caller string, theme colorTheme) {
 	switch level {
 	case LevelDebug:
 		buf.WriteString(theme.prefixDebug)
@@ -390,7 +395,23 @@ func formatTextPrefix(buf *bytes.Buffer, level TypeLevel, caller string, theme c
 		buf.WriteString(caller)
 	}
 }
-func formatFieldValue(buf *bytes.Buffer, field Field) {
+func formatRecord(formatter func(attributes WriteAttributes, fields []Field) ([]byte, error), attributes WriteAttributes, fields []Field) ([]byte, error) {
+	if formatter != nil {
+		body, err := formatter(attributes, fields)
+		if err != nil {
+			return nil, fmt.Errorf("ulog: formatter error: %w", err)
+		}
+		return body, nil
+	}
+	buf := dataPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer dataPool.Put(buf)
+	if err := formatAttributes(buf, attributes, fields); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+func formatValue(buf *bytes.Buffer, field Field) {
 	switch field.typeValue {
 	case FieldString:
 		formatValueString(buf, field.valueString)
@@ -866,7 +887,26 @@ func (asyncWriter *asyncWriter) sync() error {
 	asyncWriter.mutex.Unlock()
 	return nil
 }
-func (asyncWriter *asyncWriter) writeBuffer(buf *bytes.Buffer) (n int, err error) {
+func (asyncWriter *asyncWriter) writeAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
+	buf := dataPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	formatted := false
+	if sink, ok := asyncWriter.writer.(sinkFormatter); ok {
+		payload, ferr := sink.formatEntry(attributes, fields)
+		if ferr != nil {
+			dataPool.Put(buf)
+			asyncWriter.stats.incFailed()
+			return 0, ferr
+		}
+		buf.Write(payload)
+		formatted = true
+	}
+	if !formatted {
+		if ferr := formatAttributes(buf, attributes, fields); ferr != nil {
+			dataPool.Put(buf)
+			return 0, ferr
+		}
+	}
 	asyncWriter.mutex.RLock()
 	if asyncWriter.closed.Load() || asyncWriter.draining.Load() {
 		asyncWriter.mutex.RUnlock()
@@ -910,24 +950,6 @@ func (callerCache *callerCache) set(pc uintptr, s string) {
 	nm[pc] = s
 	callerCache.m.Store(&nm)
 }
-func (standardTelemetry *standardTelemetry) isIgnored(data []byte) bool {
-	ignored := standardTelemetry.ignored
-	if ignored == nil {
-		ignored = defaultIgnoredErrors
-	}
-	for _, pattern := range ignored {
-		if bytes.Equal(data, pattern) {
-			return true
-		}
-		if bytes.HasPrefix(data, pattern) {
-			return true
-		}
-		if len(data) > len(pattern)+2 && data[len(data)-len(pattern)-2] == ':' && data[len(data)-len(pattern)-1] == ' ' && bytes.Equal(data[len(data)-len(pattern):], pattern) {
-			return true
-		}
-	}
-	return false
-}
 func (universalTelemetry *universalTelemetry) getCaller() string {
 	var pcs [callerDepth + 8]uintptr
 	n := runtime.Callers(2, pcs[:])
@@ -958,6 +980,24 @@ func (universalTelemetry *universalTelemetry) getCaller() string {
 }
 func (universalTelemetry *universalTelemetry) getLevel() TypeLevel {
 	return TypeLevel(universalTelemetry.level.Load())
+}
+func (standardTelemetry *standardTelemetry) isIgnored(data []byte) bool {
+	ignored := standardTelemetry.ignored
+	if ignored == nil {
+		ignored = defaultIgnoredErrors
+	}
+	for _, pattern := range ignored {
+		if bytes.Equal(data, pattern) {
+			return true
+		}
+		if bytes.HasPrefix(data, pattern) {
+			return true
+		}
+		if len(data) > len(pattern)+2 && data[len(data)-len(pattern)-2] == ':' && data[len(data)-len(pattern)-1] == ' ' && bytes.Equal(data[len(data)-len(pattern):], pattern) {
+			return true
+		}
+	}
+	return false
 }
 func (universalTelemetry *universalTelemetry) route(ctx context.Context, attributes WriteAttributes, fields []Field) {
 	if universalTelemetry.getLevel() > attributes.typeLevel {
@@ -995,18 +1035,10 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 		}
 		return
 	}
-	buf := dataPool.Get().(*bytes.Buffer)
-	buf.Reset()
-	if err := formatInto(buf, attributes, fields); err != nil {
-		dataPool.Put(buf)
-		stats.incFailed()
-		fmt.Fprintf(DefaultWriterErr, "ulog: failed to format: %v\n", err)
-		return
-	}
 	if async, ok := writer.(interface {
-		writeBuffer(*bytes.Buffer) (int, error)
+		writeAttributes(WriteAttributes, []Field) (int, error)
 	}); ok {
-		n, err := async.writeBuffer(buf)
+		n, err := async.writeAttributes(attributes, fields)
 		if err != nil {
 			stats.incFailed()
 			fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
@@ -1015,7 +1047,14 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 		}
 		return
 	}
+	buf := dataPool.Get().(*bytes.Buffer)
+	buf.Reset()
 	defer dataPool.Put(buf)
+	if err := formatAttributes(buf, attributes, fields); err != nil {
+		stats.incFailed()
+		fmt.Fprintf(DefaultWriterErr, "ulog: failed to format: %v\n", err)
+		return
+	}
 	if _, err := writer.Write(buf.Bytes()); err != nil {
 		stats.incFailed()
 		fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
