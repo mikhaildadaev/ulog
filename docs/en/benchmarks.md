@@ -13,28 +13,28 @@ I recommend that you test `ulog` alongside other libraries and choose the tool t
 These benchmarks measure the **cost of formatting and extracting context** by writing to `io.Discard`.
 
 ### MultiThread
-| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-------|----------------------|------------|--------------|---------------|--------|
-| Async | **DebugWithContext** | 951.6K     | 1,272        | 2,236         | 7      |
-| Sync  | **DebugWithContext** | 1.3M       | 969.3        | 2,042         | 6      |
-| Async | **ErrorWithContext** | 1.3M       | 910.4        | 1,957         | 6      |
-| Sync  | **ErrorWithContext** | 1.7M       | 721.2        | 1,796         | 5      |
-| Async | **InfoWithContext**  | 1.0M       | 1,087        | 1,957         | 6      |
-| Sync  | **InfoWithContext**  | 1.5M       | 734.4        | 1,796         | 5      |
-| Async | **WarnWithContext**  | 1.0M       | 1,016        | 1,957         | 6      |
-| Sync  | **WarnWithContext**  | 1.6M       | 715.8        | 1,796         | 5      |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Debug | 2.46M      | 407.3        | 291           | 1      |
+| Sync  | Debug | 2.71M      | 368.8        | 291           | 1      |
+| Async | Error | 3.56M      | 281.3        | 290           | 1      |
+| Sync  | Error | 5.58M      | 179.1        | 291           | 1      |
+| Async | Info  | 4.24M      | 235.8        | 290           | 1      |
+| Sync  | Info  | 6.01M      | 166.5        | 291           | 1      |
+| Async | Warn  | 4.12M      | 242.7        | 290           | 1      |
+| Sync  | Warn  | 6.29M      | 159.0        | 291           | 1      |
 
 ### SingleThread
-| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-------|----------------------|------------|--------------|---------------|--------|
-| Async | **DebugWithContext** | 317.9K     | 3,407        | 2,228         | 7      |
-| Sync  | **DebugWithContext** | 410.8K     | 2,923        | 2,035         | 6      |
-| Async | **ErrorWithContext** | 1.0M       | 1,351        | 1,953         | 6      |
-| Sync  | **ErrorWithContext** | 1.0M       | 1,129        | 1,793         | 5      |
-| Async | **InfoWithContext**  | 1.0M       | 1,380        | 1,953         | 6      |
-| Sync  | **InfoWithContext**  | 1.0M       | 1,190        | 1,793         | 5      |
-| Async | **WarnWithContext**  | 1.0M       | 1,377        | 1,953         | 6      |
-| Sync  | **WarnWithContext**  | 1.0M       | 1,204        | 1,793         | 5      |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Debug | 485.7K     | 2,059        | 289           | 1      |
+| Sync  | Debug | 603.5K     | 1,657        | 288           | 1      |
+| Async | Error | 1.26M      | 796.2        | 289           | 1      |
+| Sync  | Error | 1.93M      | 517.9        | 288           | 1      |
+| Async | Info  | 1.26M      | 794.3        | 289           | 1      |
+| Sync  | Info  | 1.92M      | 520.0        | 288           | 1      |
+| Async | Warn  | 1.23M      | 811.2        | 289           | 1      |
+| Sync  | Warn  | 1.91M      | 523.9        | 288           | 1      |
 
 ::: tip **Note**
 All benchmarks write to `io.Discard` (equivalent to `/dev/null` on Unix or `NUL` on Windows). This measures only the logging overhead (field formatting, JSON encoding) without disk or network I/O. Real-world performance will depend on your output destination.
@@ -49,19 +49,19 @@ Async mode adds queue overhead per call; its benefit is not lower per-call laten
 These benchmarks measure the `TelemetryLogger` adapter — the bridge from the standard `log` package to `ulog`. Each call goes through `log.Print`-compatible entry, is filtered by the configured level (`LevelError`), and is written to `io.Discard`.
 
 ### MultiThread
-| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-----------|------------|--------------|---------------|--------|
-| Async     | 1.0M       | 1,066        | 417           | 3      |
-| Sync      | 1.5M       | 782.7        | 304           | 2      |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Error | 1.01M      | 1,066        | 305           | 2      |
+| Sync  | Error | 1.34M      | 747.0        | 304           | 2      |
 
 ### SingleThread
-| Mode      | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-----------|------------|--------------|---------------|--------|
-| Async     | 1.2M       | 931.4        | 417           | 3      |
-| Sync      | 1.7M       | 668.6        | 304           | 2      |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Error | 1.12M      | 896.8        | 305           | 2      |
+| Sync  | Error | 1.65M      | 606.5        | 304           | 2      |
 
 ::: tip **Note**
-This is the lightest path in `ulog`: no context extraction and no field formatting — the message is a plain string. Compared to `Telemetry` (~1,800–2,200 B/op), `TelemetryLogger` allocates 5–7 times less per call.
+This is the lightest path: no context extraction and no field formatting — the message is a plain string, at a cost of one extra allocation for the message copy.
 
 Drop-in compatibility with the standard `log` package is the point of this adapter: it is meant for gradual migration of existing codebases, where switching a logger must not change call sites.
 
@@ -72,19 +72,21 @@ Drop-in compatibility with the standard `log` package is the point of this adapt
 Benchmark data writes structured JSON logs to a **real file** with **atomic rotation** enabled.
 
 ### MultiThread
-| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** | 1.4M       | 838.5        | 1,963         | 6      |
-| Sync  | **AllSupportLevels** | 1.0M       | 1,073        | 1,805         | 5      |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Error | 18.4K      | 54,264       | 7,993         | 83     |
+| Sync  | Error | 18.5K      | 54,012       | 31,152        | 92     |
 
 ### SingleThread
-| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** | 919.8K     | 1,324        | 1,963         | 6      |
-| Sync  | **AllSupportLevels** | 1.0M       | 1,192        | 1,802         | 5      |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Error | 13.96K     | 71,637       | 8,330         | 84     |
+| Sync  | Error | 12.02K     | 83,217       | 7,832         | 83     |
 
 ::: tip **Note**
-Uses `WithExtractor("node_id", "trace_id")` to automatically extract from context. Writes structured JSON logs to a **real file** with **atomic rotation** enabled (`WithFileMaxSize(15)`). Includes full overhead: JSON formatting, context extraction, file I/O, and non-blocking rotation checks. 
+Writes structured JSON logs to a **real file**. Includes full overhead: field formatting, JSON encoding, file I/O, and rotation checks.
+
+Benchmarked at the Error level, which bypasses sampling and deduplication — other levels add a small constant cost (an atomic counter and a cache lookup). 
 
 *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 :::
@@ -93,23 +95,25 @@ Uses `WithExtractor("node_id", "trace_id")` to automatically extract from contex
 Benchmark data that measures the internal costs of the `ulog` HTTP receiver using `httptest.Server` without network latency.
 
 ### MultiThread
-| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** | 14.5K      | 70,053       | 8,956         | 82     |
-| Sync  | **AllSupportLevels** | 19.3K      | 65,842       | 31,332        | 91     |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Error | 1.98M      | 506.4        | 648           | 2      |
+| Sync  | Error | 2.08M      | 481.4        | 628           | 2      |
 
 ### SingleThread
-| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** | 14.5K      | 70,363       | 9,125         | 82     |
-| Sync  | **AllSupportLevels** | 14.1K      | 83,339       | 9,009         | 85     |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Error | 909.1K     | 1,100        | 776           | 2      |
+| Sync  | Error | 1.11M      | 902.7        | 750           | 2      |
 
 ::: tip **Note**
 Uses `httptest.Server` to simulate HTTP endpoint. Measures full overhead: JSON formatting, context extraction, HTTP request/response. In a real environment, the delay is mainly determined by network I/O (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`. *Multi* benchmarks use `b.RunParallel` to simulate real-world concurrent load. 
 
-The gap in memory between Sync MultiThread (~31,000 B/op) and Sync SingleThread (~9,000 B/op) is driven by TCP connection churn in `http.Transport` and per-connection buffers on the server side, not by `ulog` itself.
+The gap in memory between Sync MultiThread and Sync SingleThread is driven by TCP connection churn in `http.Transport` and per-connection buffers on the server side, not by `ulog` itself.
 
 Do not compare these numbers with the Core or SinkFile tables: those measure the cost of logging, this one measures the cost of the HTTP stack around it.
+
+Benchmarked at the Error level, which bypasses sampling and deduplication — other levels add a small constant cost (an atomic counter and a cache lookup).
 
 *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 :::
@@ -118,21 +122,23 @@ Do not compare these numbers with the Core or SinkFile tables: those measure the
 Benchmark data that measures the internal costs of `SinkS3` using `httptest.Server` without network latency.
 
 ### MultiThread
-| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** | 1.1M       | 1,114        | 2,246         | 6      |
-| Sync  | **AllSupportLevels** | 770.7K     | 1,525        | 2,550         | 8      |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Error | 1.98M      | 506.4        | 648           | 2      |
+| Sync  | Error | 2.08M      | 481.4        | 628           | 2      |
 
 ### SingleThread
-| Mode  | Level                | Operations | Time (ns/op) | Memory (B/op) | Allocs |
-|-------|----------------------|------------|--------------|---------------|--------|
-| Async | **AllSupportLevels** | 668.2K     | 1,690        | 2,295         | 6      |
-| Sync  | **AllSupportLevels** | 579.1K     | 2,090        | 2,574         | 8      |
+| Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
+|-------|-------|------------|--------------|---------------|--------|
+| Async | Error | 909.1K     | 1,100        | 776           | 2      |
+| Sync  | Error | 1.11M      | 902.7        | 750           | 2      |
 
 ::: tip **Note**
 Uses `httptest.Server` to simulate S3 endpoint. Measures full overhead: JSON formatting, context extraction, SigV4 signing, HTTP PUT, batch flush. In a real environment, the delay is mainly determined by network I/O and S3 provider latency (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`.
 
 S3 sink uses **batching** (`WithS3Batch(1000, 5s)` by default) — records are accumulated and sent in one PUT. This is why `SinkS3` is much faster than `SinkHttp` without batching.
+
+Benchmarked at the Error level, which bypasses sampling and deduplication — other levels add a small constant cost (an atomic counter and a cache lookup).
 
 *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 :::

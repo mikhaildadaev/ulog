@@ -4,11 +4,11 @@ outline: deep
 
 # Go
 ```bash
-go get github.com/mikhaildadaev/ulog/v2
+go get github.com/mikhaildadaev/ulog/v3
 ```
 
 ::: info **Info**
-The latest stable version of `ulog` is **v2.2.0**
+The latest stable version of `ulog` is **v3.0.0**
 :::
 
 ## Run Tests
