@@ -1219,7 +1219,7 @@ func Example_sinkhttp_options_batchMerger() {
 	}))
 	defer server.Close()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-		ulog.WithHttpBatch(1, 5*time.Second),
+		ulog.WithHttpBatch(5, 5*time.Second),
 		ulog.WithHttpBatchMerger(func(batch [][]byte) ([]byte, error) {
 			// Custom merge logic
 			parts := make([][]byte, len(batch))
@@ -2164,6 +2164,7 @@ func Example_sinks3_options_batchMerger() {
 	}))
 	defer server.Close()
 	sinkS3, errS3 := ulog.NewSinkS3("http://"+server.Listener.Addr().String(), "us-east-1", "test-bucket", "AKID", "SECRET",
+		ulog.WithS3Batch(5, 5*time.Second),
 		ulog.WithS3BatchMerger(func(batch [][]byte) ([]byte, error) {
 			// Custom merge logic
 			parts := make([][]byte, len(batch))
