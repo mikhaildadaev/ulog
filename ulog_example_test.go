@@ -32,7 +32,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mikhaildadaev/ulog/v2"
+	"github.com/mikhaildadaev/ulog/v3"
 )
 
 func Example_core_constructors_newTelemetry() {
