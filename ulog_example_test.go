@@ -44,10 +44,12 @@ func Example_core_constructors_newTelemetry() {
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -56,6 +58,7 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("path", "/api/users"),
 	)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -71,15 +74,17 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("http.url", "/api/users"),
 		ulog.Int("http.status_code", 200),
 	)
-	telemetry.SetExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id")
+	telemetry.SetExtractor("environment", "host_id", "instance_id", "version", "trace_id")
 	telemetry.SetFormat(ulog.FormatJson)
 	telemetry.SetLevel(ulog.LevelDebug)
 	telemetry.SetMode(ulog.ModeSync, buf)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -88,6 +93,7 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("path", "/api/users"),
 	)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -105,12 +111,12 @@ func Example_core_constructors_newTelemetry() {
 	)
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
-	// [INFO] type="log" namespace="exam-telemetry" message="test"
-	// [INFO] type="metric" namespace="exam-telemetry" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
-	// [INFO] type="trace" namespace="exam-telemetry" name="test" kind=2 parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
-	// {"level":"info","type":"log","namespace":"exam-telemetry","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"metric","namespace":"exam-telemetry","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"trace","namespace":"exam-telemetry","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// [INFO] type="log" service="exam-service" namespace="exam-telemetry" message="test"
+	// [INFO] type="metric" service="exam-service" namespace="exam-telemetry" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
+	// [INFO] type="trace" service="exam-service" namespace="exam-telemetry" name="test" kind=2 parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-telemetry","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-telemetry","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"trace","service":"exam-service","namespace":"exam-telemetry","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_core_constructors_newTelemetryLog() {
 	buf := &bytes.Buffer{}
@@ -132,11 +138,12 @@ func Example_core_constructors_newTelemetryLog() {
 func Example_core_options_extractor() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-extractor"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -146,10 +153,12 @@ func Example_core_options_extractor() {
 	)
 	telemetry.SetExtractor()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-extractor"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-extractor"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -167,84 +176,92 @@ func Example_core_options_extractor() {
 	)
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
-	// {"level":"info","type":"metric","namespace":"exam-extractor","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"log","namespace":"exam-extractor","message":"test"}
-	// {"level":"info","type":"trace","namespace":"exam-extractor","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
+	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-extractor","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-extractor","message":"test"}
+	// {"level":"info","type":"trace","service":"exam-service","namespace":"exam-extractor","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
 }
 func Example_core_options_format() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-format"),
 		ulog.String("message", "test-json"),
 	)
 	telemetry.SetFormat(ulog.FormatText)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-format"),
 		ulog.String("message", "test-text"),
 	)
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
-	// {"level":"info","type":"log","namespace":"exam-format","message":"test-json","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// [INFO] type="log" namespace="exam-format" message="test-text" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-format","message":"test-json","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// [INFO] type="log" service="exam-service" namespace="exam-format" message="test-text" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
 }
 func Example_core_options_level() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithLevel(ulog.LevelDebug),
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
 	telemetry.Debug(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-debug"),
 	)
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-debug"),
 	)
 	telemetry.SetLevel(ulog.LevelInfo)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-info"),
 	)
 	telemetry.Warn(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-level"),
 		ulog.String("message", "test-info"),
 	)
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
-	// {"level":"debug","type":"log","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"error","type":"log","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"log","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"warn","type":"log","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"debug","type":"log","service":"exam-service","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"warn","type":"log","service":"exam-service","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_core_options_mode() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeAsync, buf, 1000),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-mode"),
 		ulog.String("message", "test-async"),
 	)
 	telemetry.SetMode(ulog.ModeSync, buf)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-mode"),
 		ulog.String("message", "test-sync"),
 	)
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
-	// {"level":"info","type":"log","namespace":"exam-mode","message":"test-async","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"log","namespace":"exam-mode","message":"test-sync","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-mode","message":"test-async","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-mode","message":"test-sync","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_core_options_statsInstance() {
 	stats1 := ulog.NewStats()
@@ -253,17 +270,19 @@ func Example_core_options_statsInstance() {
 	// http.Handle("/stats1", ulog.StatsHandler(stats1))
 	// http.Handle("/stats2", ulog.StatsHandler(stats2))
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithStatsInstance(stats1),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-statsInstance"),
 		ulog.String("message", "test-stats1"),
 	)
 	telemetry.SetStatsInstance(stats2)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-statsInstance"),
 		ulog.String("message", "test-stats2"),
 	)
@@ -279,18 +298,20 @@ func Example_core_options_statsName() {
 	// http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
 	stats := ulog.NewStats()
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithStatsInstance(stats),
 		ulog.WithStatsName(reg, "oldName"),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-statsname"),
 		ulog.String("message", "test-oldName"),
 	)
 	telemetry.SetStatsName(reg, "newName")
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-statsname"),
 		ulog.String("message", "test-newName"),
 	)
@@ -307,39 +328,43 @@ func Example_core_options_statsName() {
 func Example_core_options_theme() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatText),
 		ulog.WithMode(ulog.ModeSync, buf),
 		ulog.WithTheme(ulog.ThemeDark),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-theme"),
 		ulog.String("message", "test-dark"),
 	)
 	telemetry.SetTheme(ulog.ThemeLight)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-theme"),
 		ulog.String("message", "test-light"),
 	)
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
-	// [INFO] type="log" namespace="exam-theme" message="test-dark" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
-	// [INFO] type="log" namespace="exam-theme" message="test-light" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
+	// [INFO] type="log" service="exam-service" namespace="exam-theme" message="test-dark" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
+	// [INFO] type="log" service="exam-service" namespace="exam-theme" message="test-light" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
 }
 func Example_core_types_datas() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
 	defer telemetry.Close()
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-types"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-types"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -348,6 +373,7 @@ func Example_core_types_datas() {
 		ulog.String("path", "/api/users"),
 	)
 	telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-types"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -365,14 +391,14 @@ func Example_core_types_datas() {
 	)
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
-	// {"level":"info","type":"log","namespace":"exam-types","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"metric","namespace":"exam-types","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"trace","namespace":"exam-types","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-types","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-types","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"trace","service":"exam-service","namespace":"exam-types","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_core_types_fields() {
 	buf := &bytes.Buffer{}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeSync, buf),
 	)
@@ -466,12 +492,13 @@ func Example_sinkfile_constructors_newSinkFile() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
@@ -499,7 +526,7 @@ func Example_sinkfile_options_context() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -513,11 +540,12 @@ func Example_sinkfile_options_context() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkfile_options_formatter() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -554,7 +582,7 @@ func Example_sinkfile_options_formatter() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -568,11 +596,12 @@ func Example_sinkfile_options_formatter() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// (namespace=exam-file) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (service=service-name) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
+	// (service=exam-service) (namespace=exam-file) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
 }
 func Example_sinkfile_options_flushInterval() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -594,7 +623,7 @@ func Example_sinkfile_options_flushInterval() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -608,11 +637,12 @@ func Example_sinkfile_options_flushInterval() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkfile_options_maxAge() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -634,7 +664,7 @@ func Example_sinkfile_options_maxAge() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -648,11 +678,12 @@ func Example_sinkfile_options_maxAge() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkfile_options_maxBackups() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -674,7 +705,7 @@ func Example_sinkfile_options_maxBackups() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -688,11 +719,12 @@ func Example_sinkfile_options_maxBackups() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkfile_options_maxSize() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
@@ -714,7 +746,7 @@ func Example_sinkfile_options_maxSize() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -728,11 +760,12 @@ func Example_sinkfile_options_maxSize() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkfile_options_statsInstance() {
 	stats := ulog.NewStats()
@@ -755,7 +788,7 @@ func Example_sinkfile_options_statsInstance() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -769,11 +802,12 @@ func Example_sinkfile_options_statsInstance() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkfile_options_statsName() {
 	reg := ulog.NewStatsRegistry()
@@ -798,7 +832,7 @@ func Example_sinkfile_options_statsName() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 	)
@@ -812,11 +846,12 @@ func Example_sinkfile_options_statsName() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-file"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_constructors_newSinkHttp() {
 	endPoint := os.Getenv("HOST_ENDPOINT")
@@ -833,12 +868,13 @@ func Example_sinkhttp_constructors_newSinkHttp() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
@@ -854,12 +890,13 @@ func Example_sinkhttp_factories_newSinkDiscord() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkDiscord),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-discord"),
 		ulog.String("message", "test"),
 	)
@@ -882,12 +919,13 @@ func Example_sinkhttp_factories_newSinkKafka() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkKafka),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-kafka"),
 		ulog.String("message", "test"),
 	)
@@ -909,12 +947,13 @@ func Example_sinkhttp_factories_newSinkLoki() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkLoki),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-loki"),
 		ulog.String("message", "test"),
 	)
@@ -937,16 +976,18 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 	}
 	teeSink := ulog.NewTeeSink(sinkOTLP)
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, teeSink),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -955,6 +996,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 		ulog.String("path", "/api/users"),
 	)
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -989,7 +1031,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 			return
 		}
 		telemetry := ulog.NewTelemetry(
-			ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+			ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
 			ulog.WithFormat(ulog.FormatJson),
 		)
@@ -997,6 +1039,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 		telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric, fields...)
 	}
 	sendMetric(
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "http_requests_total"),
 		ulog.String("type", "counter"),
@@ -1005,6 +1048,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 		ulog.String("path", "/api/users"),
 	)
 	sendMetric(
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "cpu_usage_ratio"),
 		ulog.String("type", "gauge"),
@@ -1013,6 +1057,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 		ulog.String("path", "/api/users"),
 	)
 	sendMetric(
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "http_request_duration_seconds"),
 		ulog.String("type", "histogram"),
@@ -1035,12 +1080,13 @@ func Example_sinkhttp_factories_newSinkSlack() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sink),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-slack"),
 		ulog.String("message", "test"),
 	)
@@ -1057,12 +1103,13 @@ func Example_sinkhttp_factories_newSinkTelegram() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkTelegram),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telegram"),
 		ulog.String("message", "test"),
 	)
@@ -1084,12 +1131,13 @@ func Example_sinkhttp_factories_newSinkTempo() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkTempo),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-tempo"),
 		ulog.String("name", "test"),
 		ulog.Kind(ulog.KindServer),
@@ -1117,12 +1165,13 @@ func Example_sinkhttp_factories_newSinkWeCom() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkWeCom),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-wecom"),
 		ulog.String("message", "test"),
 	)
@@ -1147,7 +1196,7 @@ func Example_sinkhttp_options_batch() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1161,11 +1210,12 @@ func Example_sinkhttp_options_batch() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_batchBytes() {
 	received := make(chan string, 1)
@@ -1187,7 +1237,7 @@ func Example_sinkhttp_options_batchBytes() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1201,11 +1251,12 @@ func Example_sinkhttp_options_batchBytes() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_batchMerger() {
 	received := make(chan string, 1)
@@ -1234,7 +1285,7 @@ func Example_sinkhttp_options_batchMerger() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1248,15 +1299,17 @@ func Example_sinkhttp_options_batchMerger() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test-repeat"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","namespace":"exam-http","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_circuitBreaker() {
 	received := make(chan string, 1)
@@ -1277,7 +1330,7 @@ func Example_sinkhttp_options_circuitBreaker() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1291,11 +1344,12 @@ func Example_sinkhttp_options_circuitBreaker() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_context() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -1318,7 +1372,7 @@ func Example_sinkhttp_options_context() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1332,11 +1386,12 @@ func Example_sinkhttp_options_context() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_dedupWindow() {
 	received := make(chan string, 1)
@@ -1357,7 +1412,7 @@ func Example_sinkhttp_options_dedupWindow() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1371,11 +1426,12 @@ func Example_sinkhttp_options_dedupWindow() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_dedupWindowMaxSize() {
 	received := make(chan string, 1)
@@ -1397,7 +1453,7 @@ func Example_sinkhttp_options_dedupWindowMaxSize() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1411,11 +1467,12 @@ func Example_sinkhttp_options_dedupWindowMaxSize() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_disabledBatch() {
 	received := make(chan string, 2)
@@ -1436,7 +1493,7 @@ func Example_sinkhttp_options_disabledBatch() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1453,16 +1510,18 @@ func Example_sinkhttp_options_disabledBatch() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test-retry"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test-retry","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test-retry","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_disabledCircuit() {
 	received := make(chan string, 1)
@@ -1483,7 +1542,7 @@ func Example_sinkhttp_options_disabledCircuit() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1497,11 +1556,12 @@ func Example_sinkhttp_options_disabledCircuit() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_disabledKeepAlive() {
 	received := make(chan string, 1)
@@ -1522,7 +1582,7 @@ func Example_sinkhttp_options_disabledKeepAlive() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1536,11 +1596,12 @@ func Example_sinkhttp_options_disabledKeepAlive() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_filterLevel() {
 	received := make(chan string, 1)
@@ -1561,7 +1622,7 @@ func Example_sinkhttp_options_filterLevel() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1575,11 +1636,12 @@ func Example_sinkhttp_options_filterLevel() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_filterType() {
 	received := make(chan string, 1)
@@ -1600,7 +1662,7 @@ func Example_sinkhttp_options_filterType() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1614,11 +1676,12 @@ func Example_sinkhttp_options_filterType() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_formatter() {
 	received := make(chan string, 1)
@@ -1654,7 +1717,7 @@ func Example_sinkhttp_options_formatter() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1668,11 +1731,12 @@ func Example_sinkhttp_options_formatter() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// (namespace=exam-http) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (service=service-name) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
+	// (service=exam-service) (namespace=exam-http) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
 }
 func Example_sinkhttp_options_gzip() {
 	received := make(chan string, 1)
@@ -1706,7 +1770,7 @@ func Example_sinkhttp_options_gzip() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1720,11 +1784,12 @@ func Example_sinkhttp_options_gzip() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_header() {
 	received := make(chan string, 1)
@@ -1746,7 +1811,7 @@ func Example_sinkhttp_options_header() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1760,11 +1825,12 @@ func Example_sinkhttp_options_header() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_method() {
 	received := make(chan string, 1)
@@ -1785,7 +1851,7 @@ func Example_sinkhttp_options_method() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1799,11 +1865,12 @@ func Example_sinkhttp_options_method() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_retry() {
 	received := make(chan string, 1)
@@ -1824,7 +1891,7 @@ func Example_sinkhttp_options_retry() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1838,11 +1905,12 @@ func Example_sinkhttp_options_retry() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_sampleRate() {
 	received := make(chan string, 1)
@@ -1863,7 +1931,7 @@ func Example_sinkhttp_options_sampleRate() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1877,11 +1945,12 @@ func Example_sinkhttp_options_sampleRate() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_sampleWindow() {
 	received := make(chan string, 1)
@@ -1902,7 +1971,7 @@ func Example_sinkhttp_options_sampleWindow() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1916,11 +1985,12 @@ func Example_sinkhttp_options_sampleWindow() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_statsInstance() {
 	received := make(chan string, 1)
@@ -1942,7 +2012,7 @@ func Example_sinkhttp_options_statsInstance() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1956,11 +2026,12 @@ func Example_sinkhttp_options_statsInstance() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_statsName() {
 	received := make(chan string, 1)
@@ -1984,7 +2055,7 @@ func Example_sinkhttp_options_statsName() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -1998,11 +2069,12 @@ func Example_sinkhttp_options_statsName() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinkhttp_options_timeout() {
 	received := make(chan string, 1)
@@ -2023,7 +2095,7 @@ func Example_sinkhttp_options_timeout() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 	)
@@ -2037,11 +2109,12 @@ func Example_sinkhttp_options_timeout() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-http"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_constructors_newSinkS3() {
 	bucket := os.Getenv("S3_SUPABASE_BUCKET")
@@ -2060,12 +2133,13 @@ func Example_sinks3_constructors_newSinkS3() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkS3),
 		ulog.WithFormat(ulog.FormatJson),
 	)
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
@@ -2091,7 +2165,7 @@ func Example_sinks3_options_batch() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2105,11 +2179,12 @@ func Example_sinks3_options_batch() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_batchBytes() {
 	received := make(chan string, 1)
@@ -2132,7 +2207,7 @@ func Example_sinks3_options_batchBytes() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2146,11 +2221,12 @@ func Example_sinks3_options_batchBytes() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_batchMerger() {
 	received := make(chan string, 1)
@@ -2180,7 +2256,7 @@ func Example_sinks3_options_batchMerger() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeSync, sinkS3),
 	)
@@ -2194,15 +2270,17 @@ func Example_sinks3_options_batchMerger() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test-repeat"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","namespace":"exam-s3","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_circuitBreaker() {
 	received := make(chan string, 1)
@@ -2224,7 +2302,7 @@ func Example_sinks3_options_circuitBreaker() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2238,11 +2316,12 @@ func Example_sinks3_options_circuitBreaker() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_context() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -2266,7 +2345,7 @@ func Example_sinks3_options_context() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2280,11 +2359,12 @@ func Example_sinks3_options_context() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_disabledBatch() {
 	received := make(chan string, 2)
@@ -2306,7 +2386,7 @@ func Example_sinks3_options_disabledBatch() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2323,16 +2403,18 @@ func Example_sinks3_options_disabledBatch() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "retry test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"retry test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"retry test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_disabledCircuit() {
 	received := make(chan string, 1)
@@ -2354,7 +2436,7 @@ func Example_sinks3_options_disabledCircuit() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2368,11 +2450,12 @@ func Example_sinks3_options_disabledCircuit() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_disabledKeepAlive() {
 	received := make(chan string, 1)
@@ -2394,7 +2477,7 @@ func Example_sinks3_options_disabledKeepAlive() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2408,11 +2491,12 @@ func Example_sinks3_options_disabledKeepAlive() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_filterLevel() {
 	received := make(chan string, 1)
@@ -2434,7 +2518,7 @@ func Example_sinks3_options_filterLevel() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2448,11 +2532,12 @@ func Example_sinks3_options_filterLevel() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_filterType() {
 	received := make(chan string, 1)
@@ -2474,7 +2559,7 @@ func Example_sinks3_options_filterType() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2488,11 +2573,12 @@ func Example_sinks3_options_filterType() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_formatter() {
 	received := make(chan string, 1)
@@ -2529,7 +2615,7 @@ func Example_sinks3_options_formatter() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2543,11 +2629,12 @@ func Example_sinks3_options_formatter() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// (namespace=exam-s3) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (service=service-name) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
+	// (service=exam-service) (namespace=exam-s3) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
 }
 func Example_sinks3_options_gzip() {
 	received := make(chan string, 1)
@@ -2581,7 +2668,7 @@ func Example_sinks3_options_gzip() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2595,11 +2682,12 @@ func Example_sinks3_options_gzip() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_header() {
 	received := make(chan string, 1)
@@ -2622,7 +2710,7 @@ func Example_sinks3_options_header() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2636,11 +2724,12 @@ func Example_sinks3_options_header() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_pathStyle() {
 	received := make(chan string, 1)
@@ -2662,7 +2751,7 @@ func Example_sinks3_options_pathStyle() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2676,11 +2765,12 @@ func Example_sinks3_options_pathStyle() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_prefix() {
 	received := make(chan string, 1)
@@ -2702,7 +2792,7 @@ func Example_sinks3_options_prefix() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2716,11 +2806,12 @@ func Example_sinks3_options_prefix() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 
 func Example_sinks3_options_retry() {
@@ -2743,7 +2834,7 @@ func Example_sinks3_options_retry() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2757,11 +2848,12 @@ func Example_sinks3_options_retry() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_sessionToken() {
 	received := make(chan string, 1)
@@ -2783,7 +2875,7 @@ func Example_sinks3_options_sessionToken() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2797,11 +2889,12 @@ func Example_sinks3_options_sessionToken() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_statsInstance() {
 	received := make(chan string, 1)
@@ -2825,7 +2918,7 @@ func Example_sinks3_options_statsInstance() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2839,11 +2932,12 @@ func Example_sinks3_options_statsInstance() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_statsName() {
 	received := make(chan string, 1)
@@ -2869,7 +2963,7 @@ func Example_sinks3_options_statsName() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2883,11 +2977,12 @@ func Example_sinks3_options_statsName() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_sinks3_options_timeout() {
 	received := make(chan string, 1)
@@ -2909,7 +3004,7 @@ func Example_sinks3_options_timeout() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
 	)
@@ -2923,9 +3018,10 @@ func Example_sinks3_options_timeout() {
 	}()
 	defer telemetry.Close()
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
 	)
 	// Output:
-	// {"level":"error","type":"log","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
