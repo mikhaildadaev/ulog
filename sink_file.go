@@ -20,6 +20,7 @@ package ulog
 
 import (
 	"bufio"
+	"bytes"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -81,7 +82,7 @@ func NewSinkFile(filename string, options ...fileOptions) (*SinkFile, error) {
 		file:          file,
 		filename:      filename,
 		flushInterval: 1 * time.Second,
-		formatter:     nil,
+		formatter:     defaultFormatter,
 		maxAge:        30,
 		maxBackups:    10,
 		maxSize:       100 * 1024 * 1024,
@@ -222,11 +223,20 @@ func (sinkFile *SinkFile) WriteWithAttributes(attributes WriteAttributes, fields
 	if sinkFile.closed.Load() {
 		return 0, errSinkFileClosed
 	}
-	body, err := formatRecord(sinkFile.formatter, attributes, fields)
-	if err != nil {
+	if sinkFile.formatter != nil {
+		body, err := sinkFile.formatter(attributes, fields)
+		if err != nil {
+			return 0, fmt.Errorf("ulog: formatter error: %w", err)
+		}
+		return sinkFile.writeData(body)
+	}
+	buf := dataPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer dataPool.Put(buf)
+	if err := formatAttributes(buf, attributes, fields); err != nil {
 		return 0, err
 	}
-	return sinkFile.writeData(body)
+	return sinkFile.writeData(buf.Bytes())
 }
 
 // Private variables
