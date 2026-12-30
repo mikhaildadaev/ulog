@@ -61,7 +61,8 @@ type Stats struct {
 	dedupHitsTotal      atomic.Int64
 	dedupMissesTotal    atomic.Int64
 	// Filtering
-	filteredDataTotal atomic.Int64
+	filteredLevelTotal atomic.Int64
+	filteredTypeTotal  atomic.Int64
 	// Formatting
 	formatterRejectedTotal atomic.Int64
 	// Sampling
@@ -100,7 +101,8 @@ type StatsSnapshot struct {
 	DedupHitsTotal      int64
 	DedupMissesTotal    int64
 	// Filtering
-	FilteredDataTotal int64
+	FilteredLevelTotal int64
+	FilteredTypeTotal  int64
 	// Formatting
 	FormatterRejectedTotal int64
 	// Sampling
@@ -171,7 +173,8 @@ func (stats *Stats) DedupCacheSize() int64            { return stats.dedupCacheS
 func (stats *Stats) DedupEvictionsTotal() int64       { return stats.dedupEvictionsTotal.Load() }
 func (stats *Stats) DedupHitsTotal() int64            { return stats.dedupHitsTotal.Load() }
 func (stats *Stats) DedupMissesTotal() int64          { return stats.dedupMissesTotal.Load() }
-func (stats *Stats) FilteredDataTotal() int64         { return stats.filteredDataTotal.Load() }
+func (stats *Stats) FilteredLevelTotal() int64        { return stats.filteredLevelTotal.Load() }
+func (stats *Stats) FilteredTypeTotal() int64         { return stats.filteredTypeTotal.Load() }
 func (stats *Stats) FormatterRejectedTotal() int64    { return stats.formatterRejectedTotal.Load() }
 func (stats *Stats) SampledOutTotal() int64           { return stats.sampledOutTotal.Load() }
 func (stats *Stats) SampledTotal() int64              { return stats.sampledTotal.Load() }
@@ -204,7 +207,8 @@ func (stats *Stats) Snapshot() StatsSnapshot {
 		DedupHitsTotal:      stats.dedupHitsTotal.Load(),
 		DedupMissesTotal:    stats.dedupMissesTotal.Load(),
 		// Filtering
-		FilteredDataTotal: stats.filteredDataTotal.Load(),
+		FilteredLevelTotal: stats.filteredLevelTotal.Load(),
+		FilteredTypeTotal:  stats.filteredTypeTotal.Load(),
 		// Formatting
 		FormatterRejectedTotal: stats.formatterRejectedTotal.Load(),
 		// Sampling
@@ -311,7 +315,7 @@ var statsDescriptions = []statsDescription{
 	{"ulog_rate_limited_total", "Total rate-limit responses.", "counter", func(stats *Stats) int64 { return stats.rateLimitedTotal.Load() }},
 	{"ulog_retried_total", "Total retries.", "counter", func(stats *Stats) int64 { return stats.retriedTotal.Load() }},
 	{"ulog_sent_bytes_total", "Total bytes sent.", "counter", func(stats *Stats) int64 { return stats.sentBytes.Load() }},
-	{"ulog_sent_total", "Total log entries sent.", "counter", func(stats *Stats) int64 { return stats.sentTotal.Load() }},
+	{"ulog_sent_total", "Total records sent.", "counter", func(stats *Stats) int64 { return stats.sentTotal.Load() }},
 	{"ulog_uptime_seconds", "Uptime in seconds.", "gauge", func(stats *Stats) int64 {
 		return int64(time.Since(time.Unix(0, stats.startTime.Load())).Seconds())
 	}},
@@ -319,10 +323,10 @@ var statsDescriptions = []statsDescription{
 	{"ulog_batch_buffer_size", "Current batch buffer size.", "gauge", func(stats *Stats) int64 { return stats.batchBufferSize.Load() }},
 	{"ulog_batch_flushes_total", "Total batch flushes.", "counter", func(stats *Stats) int64 { return stats.batchFlushesTotal.Load() }},
 	{"ulog_batch_merge_failed_total", "Total batch merge failures.", "counter", func(stats *Stats) int64 { return stats.batchMergeFailedTotal.Load() }},
-	{"ulog_batch_overflow_dropped_total", "Total log entries dropped due to batch buffer overflow.", "counter", func(stats *Stats) int64 { return stats.batchOverflowDroppedTotal.Load() }},
+	{"ulog_batch_overflow_dropped_total", "Total records dropped due to batch buffer overflow.", "counter", func(stats *Stats) int64 { return stats.batchOverflowDroppedTotal.Load() }},
 	{"ulog_batch_size_max", "Max batch size seen.", "gauge", func(stats *Stats) int64 { return stats.batchSizeMax.Load() }},
 	{"ulog_batch_size_min", "Min batch size seen.", "gauge", func(stats *Stats) int64 { return stats.batchSizeMinValue() }},
-	{"ulog_batch_size_total", "Total entries in batches.", "counter", func(stats *Stats) int64 { return stats.batchSizeTotal.Load() }},
+	{"ulog_batch_size_total", "Total records in batches.", "counter", func(stats *Stats) int64 { return stats.batchSizeTotal.Load() }},
 	// Circuit breaker
 	{"ulog_circuit_blocked_total", "Total blocked by circuit.", "counter", func(stats *Stats) int64 { return stats.circuitBlockedTotal.Load() }},
 	{"ulog_circuit_closes_total", "Total circuit closes.", "counter", func(stats *Stats) int64 { return stats.circuitClosesTotal.Load() }},
@@ -334,12 +338,13 @@ var statsDescriptions = []statsDescription{
 	{"ulog_dedup_hits_total", "Total dedup hits.", "counter", func(stats *Stats) int64 { return stats.dedupHitsTotal.Load() }},
 	{"ulog_dedup_misses_total", "Total dedup misses.", "counter", func(stats *Stats) int64 { return stats.dedupMissesTotal.Load() }},
 	// Filtering
-	{"ulog_filtered_data_total", "Total filtered by data type.", "counter", func(stats *Stats) int64 { return stats.filteredDataTotal.Load() }},
+	{"ulog_filtered_level_total", "Total records filtered by level.", "counter", func(stats *Stats) int64 { return stats.filteredLevelTotal.Load() }},
+	{"ulog_filtered_type_total", "Total records filtered by type.", "counter", func(stats *Stats) int64 { return stats.filteredTypeTotal.Load() }},
 	// Formatting
-	{"ulog_formatter_rejected_total", "Total fields rejected by field parsers", "counter", func(stats *Stats) int64 { return stats.formatterRejectedTotal.Load() }},
+	{"ulog_formatter_rejected_total", "Total fields rejected by field parsers.", "counter", func(stats *Stats) int64 { return stats.formatterRejectedTotal.Load() }},
 	// Sampling
-	{"ulog_sampled_out_total", "Total entries sampled out.", "counter", func(stats *Stats) int64 { return stats.sampledOutTotal.Load() }},
-	{"ulog_sampled_total", "Total entries sampled.", "counter", func(stats *Stats) int64 { return stats.sampledTotal.Load() }},
+	{"ulog_sampled_out_total", "Total records sampled out.", "counter", func(stats *Stats) int64 { return stats.sampledOutTotal.Load() }},
+	{"ulog_sampled_total", "Total records that passed the sampling stage (error and fatal records bypass sampling).", "counter", func(stats *Stats) int64 { return stats.sampledTotal.Load() }},
 }
 
 // Private structures
@@ -411,7 +416,8 @@ func (stats *Stats) incDedupEvictions()        { stats.dedupEvictionsTotal.Add(1
 func (stats *Stats) incDedupHits()             { stats.dedupHitsTotal.Add(1) }
 func (stats *Stats) incDedupMisses()           { stats.dedupMissesTotal.Add(1) }
 func (stats *Stats) incDedupMissesN(n int64)   { stats.dedupMissesTotal.Add(n) }
-func (stats *Stats) incFilteredData()          { stats.filteredDataTotal.Add(1) }
+func (stats *Stats) incFilteredLevel()         { stats.filteredLevelTotal.Add(1) }
+func (stats *Stats) incFilteredType()          { stats.filteredTypeTotal.Add(1) }
 func (stats *Stats) incFormatterRejected()     { stats.formatterRejectedTotal.Add(1) }
 func (stats *Stats) incSampledOut()            { stats.sampledOutTotal.Add(1) }
 func (stats *Stats) incSampled()               { stats.sampledTotal.Add(1) }
@@ -444,7 +450,8 @@ func (stats *Stats) reset() {
 	stats.dedupHitsTotal.Store(0)
 	stats.dedupMissesTotal.Store(0)
 	// Filtering
-	stats.filteredDataTotal.Store(0)
+	stats.filteredLevelTotal.Store(0)
+	stats.filteredTypeTotal.Store(0)
 	// Formatting
 	stats.formatterRejectedTotal.Store(0)
 	// Sampling
