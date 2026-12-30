@@ -563,6 +563,7 @@ func (g *generator) emit() {
 }
 func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 	fields := []ulog.Field{
+		ulog.String("namespace", "demo-telemetry"),
 		ulog.String("service", comp.name),
 		ulog.String("trace_id", traceID),
 		ulog.String("span_id", spanID),
@@ -590,6 +591,7 @@ func (g *generator) emitLog(comp *componentSpec, traceID, spanID string) {
 func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID string) {
 	name := comp.metricNames[rand.Intn(len(comp.metricNames))]
 	fields := []ulog.Field{
+		ulog.String("namespace", "demo-telemetry"),
 		ulog.String("service", comp.name),
 		ulog.String("name", name),
 		ulog.String("trace_id", traceID),
@@ -624,6 +626,7 @@ func (g *generator) emitTrace(comp *componentSpec, traceID, spanID, parentSpanID
 	isError := rand.Float64() < clamp01(comp.errorRate*g.errorRate)
 	duration := time.Duration(rand.Intn(300)+20) * time.Millisecond
 	fields := []ulog.Field{
+		ulog.String("namespace", "demo-telemetry"),
 		ulog.String("service", comp.name),
 		ulog.String("name", comp.spanNames[rand.Intn(len(comp.spanNames))]),
 		ulog.String("trace_id", traceID),
