@@ -310,9 +310,10 @@ func Test_Stats_Reset(t *testing.T) {
 	sta.dedupEvictionsTotal.Store(19)
 	sta.dedupHitsTotal.Store(20)
 	sta.dedupMissesTotal.Store(21)
-	sta.filteredDataTotal.Store(22)
-	sta.sampledOutTotal.Store(23)
-	sta.sampledTotal.Store(24)
+	sta.filteredLevelTotal.Store(22)
+	sta.filteredTypeTotal.Store(23)
+	sta.sampledOutTotal.Store(24)
+	sta.sampledTotal.Store(25)
 	sta.reset()
 	snap := sta.Snapshot()
 	checks := []struct {
@@ -339,7 +340,8 @@ func Test_Stats_Reset(t *testing.T) {
 		{"DedupEvictionsTotal", snap.DedupEvictionsTotal},
 		{"DedupHitsTotal", snap.DedupHitsTotal},
 		{"DedupMissesTotal", snap.DedupMissesTotal},
-		{"FilteredDataTotal", snap.FilteredDataTotal},
+		{"FilteredLevelTotal", snap.FilteredLevelTotal},
+		{"FilteredTypeTotal", snap.FilteredTypeTotal},
 		{"SampledOutTotal", snap.SampledOutTotal},
 		{"SampledTotal", snap.SampledTotal},
 	}
@@ -393,9 +395,10 @@ func Test_Stats_Snapshot(t *testing.T) {
 	sta.dedupEvictionsTotal.Store(19)
 	sta.dedupHitsTotal.Store(20)
 	sta.dedupMissesTotal.Store(21)
-	sta.filteredDataTotal.Store(22)
-	sta.sampledOutTotal.Store(23)
-	sta.sampledTotal.Store(24)
+	sta.filteredLevelTotal.Store(22)
+	sta.filteredTypeTotal.Store(23)
+	sta.sampledOutTotal.Store(24)
+	sta.sampledTotal.Store(25)
 	start := sta.StartTime()
 	snap := sta.Snapshot()
 	want := StatsSnapshot{
@@ -420,9 +423,10 @@ func Test_Stats_Snapshot(t *testing.T) {
 		DedupEvictionsTotal:       19,
 		DedupHitsTotal:            20,
 		DedupMissesTotal:          21,
-		FilteredDataTotal:         22,
-		SampledOutTotal:           23,
-		SampledTotal:              24,
+		FilteredLevelTotal:        22,
+		FilteredTypeTotal:         23,
+		SampledOutTotal:           24,
+		SampledTotal:              25,
 	}
 	if !snap.StartTime.Equal(start) {
 		t.Errorf("Snapshot StartTime mismatch:\n got: %v\nwant: %v", snap.StartTime, start)
@@ -456,9 +460,10 @@ func Test_Stats_Write_AllNames(t *testing.T) {
 	sta.dedupEvictionsTotal.Store(19)
 	sta.dedupHitsTotal.Store(20)
 	sta.dedupMissesTotal.Store(21)
-	sta.filteredDataTotal.Store(22)
-	sta.sampledOutTotal.Store(23)
-	sta.sampledTotal.Store(24)
+	sta.filteredLevelTotal.Store(22)
+	sta.filteredTypeTotal.Store(23)
+	sta.sampledOutTotal.Store(24)
+	sta.sampledTotal.Store(25)
 	var sb strings.Builder
 	sta.Write(&sb)
 	out := sb.String()
@@ -487,9 +492,10 @@ func Test_Stats_Write_AllNames(t *testing.T) {
 		{"ulog_dedup_evictions_total", 19},
 		{"ulog_dedup_hits_total", 20},
 		{"ulog_dedup_misses_total", 21},
-		{"ulog_filtered_data_total", 22},
-		{"ulog_sampled_out_total", 23},
-		{"ulog_sampled_total", 24},
+		{"ulog_filtered_level_total", 22},
+		{"ulog_filtered_type_total", 23},
+		{"ulog_sampled_out_total", 24},
+		{"ulog_sampled_total", 25},
 	}
 	for _, c := range checks {
 		expected := c.name + " " + strconv.FormatInt(c.want, 10) + "\n"
