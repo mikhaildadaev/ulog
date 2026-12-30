@@ -24,7 +24,6 @@ import (
 	"io"
 	"log"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -110,6 +109,7 @@ var (
 			"instance_id": "bench-instance-id",
 			"version":     "1.0.0",
 			// Dynamic values are simplified for the example
+			"span_id":  "EEE19B7EC3C1B101",
 			"trace_id": "5B8EFFF7-9803-8103-D269-B633813FC700",
 		} {
 			c = context.WithValue(c, key, value)
@@ -124,6 +124,7 @@ var (
 			"instance_id": "exam-instance-id",
 			"version":     "1.0.0",
 			// Dynamic values are simplified for the example
+			"span_id":  "EEE19B7E-C3C1-B101",
 			"trace_id": "5B8EFFF7-9803-8103-D269-B633813FC700",
 		} {
 			c = context.WithValue(c, key, value)
@@ -214,9 +215,6 @@ func NewTelemetry(options ...universalTelemetryOptions) Telemetry {
 	universalTelemetry.writer.Store(&writer)
 	for _, option := range options {
 		option(universalTelemetry)
-	}
-	if universalTelemetry.statsRegistry != nil && universalTelemetry.statsName != "" {
-		universalTelemetry.statsRegistry.Register(universalTelemetry.statsName, universalTelemetry.stats.Load())
 	}
 	return universalTelemetry
 }
@@ -374,15 +372,13 @@ func GetVersion() string {
 func NormalizeOutput(str string) string {
 	lines := strings.Split(str, "\n")
 	var result []string
-	ansiRegex := regexp.MustCompile(`\x1b\[[0-9;]*m`)
 	for _, line := range lines {
 		if line == "" {
 			continue
 		}
-		line = ansiRegex.ReplaceAllString(line, "")
+		line = ansiRegexp.ReplaceAllString(line, "")
 		if strings.HasPrefix(line, "{") {
-			re := regexp.MustCompile(`"(?:timestamp|caller)":"[^"]*",?`)
-			line = re.ReplaceAllString(line, "")
+			line = jsonStripRegexp.ReplaceAllString(line, "")
 			result = append(result, line)
 			continue
 		}
@@ -461,6 +457,8 @@ func WithStatsName(statsRegistry *StatsRegistry, name string) universalTelemetry
 		universalTelemetry.statsRegistry = statsRegistry
 		if stats, ok := statsRegistry.Get(name); ok {
 			universalTelemetry.setStatsInstance(stats)
+		} else {
+			statsRegistry.Register(name, universalTelemetry.stats.Load())
 		}
 	}
 }
@@ -507,14 +505,16 @@ func (field Field) Value() any {
 	return nil
 }
 func (universalTelemetry *universalTelemetry) Close() error {
-	universalTelemetry.mutex.RLock()
+	universalTelemetry.mutex.Lock()
 	statsRegistry := universalTelemetry.statsRegistry
 	statsName := universalTelemetry.statsName
 	mode := universalTelemetry.mode
-	universalTelemetry.mutex.RUnlock()
 	if statsRegistry != nil && statsName != "" {
 		statsRegistry.Unregister(statsName)
 	}
+	universalTelemetry.statsRegistry = nil
+	universalTelemetry.statsName = ""
+	universalTelemetry.mutex.Unlock()
 	writerPtr := universalTelemetry.writer.Load()
 	if writerPtr == nil {
 		return nil
@@ -560,52 +560,10 @@ func (universalTelemetry *universalTelemetry) ErrorWithoutContext(typeData TypeD
 	universalTelemetry.route(context.Background(), attributes, fields)
 }
 func (universalTelemetry *universalTelemetry) Fatal(ctx context.Context, typeData TypeData, fields ...Field) {
-	attributes := WriteAttributes{
-		typeData:   typeData,
-		typeFormat: TypeFormat(universalTelemetry.format.Load()),
-		typeLevel:  LevelFatal,
-	}
-	universalTelemetry.route(ctx, attributes, fields)
-	universalTelemetry.mutex.RLock()
-	mode := universalTelemetry.mode
-	universalTelemetry.mutex.RUnlock()
-	writerPtr := universalTelemetry.writer.Load()
-	if writerPtr != nil {
-		writer := *writerPtr
-		if mode == ModeAsync {
-			if asyncWriter, ok := writer.(*asyncWriter); ok {
-				asyncWriter.sync()
-			}
-		}
-		if flusher, ok := writer.(interface{ Flush() error }); ok {
-			_ = flusher.Flush()
-		}
-	}
-	osExit(1)
+	universalTelemetry.fatal(ctx, typeData, fields)
 }
 func (universalTelemetry *universalTelemetry) FatalWithoutContext(typeData TypeData, fields ...Field) {
-	attributes := WriteAttributes{
-		typeData:   typeData,
-		typeFormat: TypeFormat(universalTelemetry.format.Load()),
-		typeLevel:  LevelFatal,
-	}
-	universalTelemetry.route(context.Background(), attributes, fields)
-	universalTelemetry.mutex.RLock()
-	mode := universalTelemetry.mode
-	universalTelemetry.mutex.RUnlock()
-	writerPtr := universalTelemetry.writer.Load()
-	if writerPtr != nil {
-		writer := *writerPtr
-		if mode == ModeAsync {
-			if asyncWriter, ok := writer.(*asyncWriter); ok {
-				asyncWriter.sync()
-			}
-		}
-		if flusher, ok := writer.(interface{ Flush() error }); ok {
-			_ = flusher.Flush()
-		}
-	}
-	osExit(1)
+	universalTelemetry.fatal(context.Background(), typeData, fields)
 }
 func (universalTelemetry *universalTelemetry) Info(ctx context.Context, typeData TypeData, fields ...Field) {
 	attributes := WriteAttributes{
@@ -651,18 +609,16 @@ func (universalTelemetry *universalTelemetry) SetStatsName(statsRegistry *StatsR
 	}
 	universalTelemetry.statsName = statsName
 	universalTelemetry.statsRegistry = statsRegistry
-	statsRegistry.Register(statsName, universalTelemetry.stats.Load())
+	if stats, ok := statsRegistry.Get(statsName); ok {
+		universalTelemetry.setStatsInstance(stats)
+	} else {
+		statsRegistry.Register(statsName, universalTelemetry.stats.Load())
+	}
 }
 func (universalTelemetry *universalTelemetry) SetMode(mode TypeMode, writer io.Writer, bufferSize ...int) {
 	universalTelemetry.mutex.Lock()
-	defer universalTelemetry.mutex.Unlock()
 	oldMode := universalTelemetry.mode
 	oldWriterPtr := universalTelemetry.writer.Load()
-	if oldMode == ModeAsync && oldWriterPtr != nil {
-		if asyncWriter, ok := (*oldWriterPtr).(*asyncWriter); ok {
-			_ = asyncWriter.Close()
-		}
-	}
 	if writer == nil {
 		writer = io.Discard
 	}
@@ -679,6 +635,12 @@ func (universalTelemetry *universalTelemetry) SetMode(mode TypeMode, writer io.W
 		universalTelemetry.mode = ModeSync
 		w := io.Writer(writer)
 		universalTelemetry.writer.Store(&w)
+	}
+	universalTelemetry.mutex.Unlock()
+	if oldMode == ModeAsync && oldWriterPtr != nil {
+		if asyncWriter, ok := (*oldWriterPtr).(*asyncWriter); ok {
+			_ = asyncWriter.Close()
+		}
 	}
 }
 func (universalTelemetry *universalTelemetry) SetTheme(theme TypeTheme) {
