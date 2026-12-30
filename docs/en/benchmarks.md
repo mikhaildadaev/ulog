@@ -15,7 +15,7 @@ These benchmarks measure the **cost of formatting and extracting context** by wr
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Debug | 2.46M      | 407.3        | 291           | 1      |
+| Async | Debug | 2.46M      | 407.3        | 292           | 1      |
 | Sync  | Debug | 2.71M      | 368.8        | 291           | 1      |
 | Async | Error | 3.56M      | 281.3        | 290           | 1      |
 | Sync  | Error | 5.58M      | 179.1        | 291           | 1      |
@@ -74,14 +74,14 @@ Benchmark data writes structured JSON logs to a **real file** with **atomic rota
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 1.71M      | 583.9        | 291           | 1      |
-| Sync  | Error | 1.74M      | 575.3        | 289           | 1      |
+| Async | Error | 1.71M      | 583.9        | 453           | 2      |
+| Sync  | Error | 1.74M      | 575.3        | 450           | 2      |
 
 ### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 317.9K     | 3,146        | 297           | 1      |
-| Sync  | Error | 446.6K     | 2,239        | 289           | 1      |
+| Async | Error | 1.33M      | 906.4        | 454           | 2      |
+| Sync  | Error | 1.84M      | 653.1        | 448           | 2      |
 
 ::: tip **Note**
 Writes structured JSON logs to a **real file**. Includes full overhead: field formatting, JSON encoding, file I/O, and rotation checks.
@@ -97,14 +97,14 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 18.4K      | 54,264       | 7,993         | 83     |
-| Sync  | Error | 18.5K      | 54,012       | 31,152        | 92     |
+| Async | Error | 25.1K      | 42,212       | 8,147         | 84     |
+| Sync  | Error | 28.8K      | 42,047       | 31,050        | 92     |
 
 ### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 13.96K     | 71,637       | 8,330         | 84     |
-| Sync  | Error | 12.02K     | 83,217       | 7,832         | 83     |
+| Async | Error | 13.96K     | 71,637       | 8,593         | 85     |
+| Sync  | Error | 12.02K     | 83,217       | 7,790         | 83     |
 
 ::: tip **Note**
 Uses `httptest.Server` to simulate HTTP endpoint. Measures full overhead: JSON formatting, context extraction, HTTP request/response. In a real environment, the delay is mainly determined by network I/O (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`. *Multi* benchmarks use `b.RunParallel` to simulate real-world concurrent load. 
@@ -124,14 +124,14 @@ Benchmark data that measures the internal costs of `SinkS3` using `httptest.Serv
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 1.98M      | 506.4        | 648           | 2      |
-| Sync  | Error | 2.08M      | 481.4        | 628           | 2      |
+| Async | Error | 1.98M      | 506.4        | 825           | 3      |
+| Sync  | Error | 2.08M      | 481.4        | 643           | 2      |
 
 ### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 909.1K     | 1,100        | 776           | 2      |
-| Sync  | Error | 1.11M      | 902.7        | 750           | 2      |
+| Async | Error | 909.1K     | 1,100        | 950           | 3      |
+| Sync  | Error | 1.11M      | 902.7        | 762           | 2      |
 
 ::: tip **Note**
 Uses `httptest.Server` to simulate S3 endpoint. Measures full overhead: JSON formatting, context extraction, SigV4 signing, HTTP PUT, batch flush. In a real environment, the delay is mainly determined by network I/O and S3 provider latency (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`.

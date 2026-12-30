@@ -26,7 +26,7 @@ go test -race ./...
 - **16 типов полей** — `Bool`, `Bools`, `Duration`, `Durations`, `Error`, `Errors`, `Float64`, `Floats64`, `Int`, `Ints`, `Int64`, `Ints64`, `String`, `Strings`, `Time`, `Times`.
 - **Запись в файл** — Неблокирующая атомарная ротация со сжатием `gzip`.
 - **Запись по сети** — `Batching`, `Circuit Breaker`, `Deduplication`, `Retry`, `Sampling`.
-- **Запись в S3**: использует SigV4 (AWS Signature Version 4) — совместим с S3-совместимыми хранилищами (AWS, MinIO, R2, Supabase, Yandex, B2). Не совместим с не-S3 хранилищами (Azure Blob, GCS JSON API). По умолчанию используется path-style адресация.
+- **Запись в S3**: S3-совместимое объектное хранилище (`AWS S3`, `MinIO`, `Cloudflare R2`, `Supabase`, `Yandex Object Storage`, `Backblaze B2`): `Batching`, `Circuit Breaker`, `Deduplication`, `Gzip`, `Retry`, `Sampling`, `SigV4`.
 - **9 интеграций** — `Discord`, `Kafka`, `Loki`, `OTLP`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`.
 - **JSON** — читаемый человеком формат, удобен для отладки и передачи в произвольные приёмники.
 - **OTLP (protobuf)** — протокол `OpenTelemetry` для Loki, Prometheus и Tempo.

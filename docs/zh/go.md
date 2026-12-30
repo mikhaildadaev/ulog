@@ -26,7 +26,7 @@ go test -race ./...
 - **16 种字段类型** — `Bool`、`Bools`、`Duration`、`Durations`、`Error`、`Errors`、`Float64`、`Floats64`、`Int`、`Ints`、`Int64`、`Ints64`、`String`、`Strings`、`Time`、`Times`。
 - **文件写入** — 非阻塞原子轮转，支持 `gzip` 压缩。
 - **网络写入** — `Batching`、`Circuit Breaker`、`Deduplication`、`Retry`、`Sampling`。
-- **S3 sink**：使用 SigV4（AWS Signature Version 4）——兼容 S3 兼容存储（AWS、MinIO、R2、Supabase、Yandex、B2）。不兼容非 S3 存储（Azure Blob、GCS JSON API）。默认使用 path-style 寻址。
+- **S3 sink**：S3兼容的对象存储（`AWS`、`MinIO`、`Cloudflare R2`、`Supabase`、`Yandex`、`B2`）。: `Batching`、`Circuit Breaker`、`Deduplication`、`Gzip`、`Retry`、`Sampling`、`SigV4`.
 - **9 种集成** — `Discord`、`Kafka`、`Loki`、`OTLP`, `Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeCom`。
 - **JSON** — 人类可读的格式，便于调试和接入自定义接收端。
 - **OTLP (protobuf)** — 用于 Loki、Prometheus 和 Tempo 的 `OpenTelemetry` 协议。

@@ -26,7 +26,7 @@ go test -race ./...
 - **16 Field Types** — `Bool`, `Bools`, `Duration`, `Durations`, `Error`, `Errors`, `Float64`, `Floats64`, `Int`, `Ints`, `Int64`, `Ints64`, `String`, `Strings`, `Time`, `Times`.
 - **SinkFile** — Non-blocking atomic rotation with `gzip`.
 - **SinkHttp** — `Batching`, `Circuit Breaker`, `Deduplication`, `Retry`, `Sampling`.
-- **SinkS3** — S3-compatible object storage (`AWS S3`, `MinIO`, `Cloudflare R2`, `Supabase`, `Yandex Object Storage`, `Backblaze B2`): `Batching`, `Circuit Breaker`, `Gzip`, `Retry`, `SigV4`.
+- **SinkS3** — S3-compatible object storage (`AWS S3`, `MinIO`, `Cloudflare R2`, `Supabase`, `Yandex Object Storage`, `Backblaze B2`): `Batching`, `Circuit Breaker`, `Deduplication`, `Gzip`, `Retry`, `Sampling`, `SigV4`.
 - **TeeSink** — Fan-out: send the same record to multiple sinks (`SinkFile`, `SinkHttp`, `SinkS3`, ...) from a single `Telemetry`.
 - **9 Integrations** — `Discord`, `Kafka`, `Loki`, `OTLP`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`.
 - **JSON** — human-readable, handy for debugging and piping to custom sinks.

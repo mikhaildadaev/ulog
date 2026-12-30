@@ -16,7 +16,7 @@ outline: deep
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Debug | 2.46M      | 407.3        | 291           | 1      |
+| Async | Debug | 2.46M      | 407.3        | 292           | 1      |
 | Sync  | Debug | 2.71M      | 368.8        | 291           | 1      |
 | Async | Error | 3.56M      | 281.3        | 290           | 1      |
 | Sync  | Error | 5.58M      | 179.1        | 291           | 1      |
@@ -75,14 +75,14 @@ Async 模式为每次调用增加队列开销；它的优势不在于降低单�
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 1.71M      | 583.9        | 291           | 1      |
-| Sync  | Error | 1.74M      | 575.3        | 289           | 1      |
+| Async | Error | 1.71M      | 583.9        | 453           | 2      |
+| Sync  | Error | 1.74M      | 575.3        | 450           | 2      |
 
 ### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 317.9K     | 3,146        | 297           | 1      |
-| Sync  | Error | 446.6K     | 2,239        | 289           | 1      |
+| Async | Error | 1.33M      | 906.4        | 454           | 2      |
+| Sync  | Error | 1.84M      | 653.1        | 448           | 2      |
 
 ::: tip **注**
 将结构化 JSON 日志写入**真实文件**。包含完整开销：字段格式化、JSON 编码、文件 I/O 和轮转检查。
@@ -98,14 +98,14 @@ Async 模式为每次调用增加队列开销；它的优势不在于降低单�
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 18.4K      | 54,264       | 7,993         | 83     |
-| Sync  | Error | 18.5K      | 54,012       | 31,152        | 92     |
+| Async | Error | 25.1K      | 42,212       | 8,147         | 84     |
+| Sync  | Error | 28.8K      | 42,047       | 31,050        | 92     |
 
 ### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 13.96K     | 71,637       | 8,330         | 84     |
-| Sync  | Error | 12.02K     | 83,217       | 7,832         | 83     |
+| Async | Error | 13.96K     | 71,637       | 8,593         | 85     |
+| Sync  | Error | 12.02K     | 83,217       | 7,790         | 83     |
 
 ::: tip **注**
 使用 `httptest.Server` 模拟 HTTP 端点。测量完整开销：JSON 格式化、上下文提取、HTTP 请求/响应。在真实环境中，延迟主要由网络 I/O 决定（通常高出 10–100 倍）。这些数字仅反映 `ulog` 的内部开销。*Multi* 基准测试使用 `b.RunParallel` 模拟真实并发负载。
@@ -125,14 +125,14 @@ Sync 多线程与 Sync 单线程之间的内存差距由 `http.Transport` 中 TC
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 1.98M      | 506.4        | 648           | 2      |
-| Sync  | Error | 2.08M      | 481.4        | 628           | 2      |
+| Async | Error | 1.98M      | 506.4        | 825           | 3      |
+| Sync  | Error | 2.08M      | 481.4        | 643           | 2      |
 
 ### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 909.1K     | 1,100        | 776           | 2      |
-| Sync  | Error | 1.11M      | 902.7        | 750           | 2      |
+| Async | Error | 909.1K     | 1,100        | 950           | 3      |
+| Sync  | Error | 1.11M      | 902.7        | 762           | 2      |
 
 ::: tip **注**
 使用 `httptest.Server` 模拟 S3 端点。测量完整开销：JSON 格式化、上下文提取、SigV4 签名、HTTP PUT、批量刷新。在真实环境中，延迟主要由网络 I/O 和 S3 服务商的延迟决定（通常高出 10–100 倍）。这些数字仅反映 `ulog` 的内部开销。
