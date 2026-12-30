@@ -410,10 +410,12 @@ func (stats *Stats) setDedupCacheSize(n int64) { stats.dedupCacheSize.Store(n) }
 func (stats *Stats) incDedupEvictions()        { stats.dedupEvictionsTotal.Add(1) }
 func (stats *Stats) incDedupHits()             { stats.dedupHitsTotal.Add(1) }
 func (stats *Stats) incDedupMisses()           { stats.dedupMissesTotal.Add(1) }
+func (stats *Stats) incDedupMissesN(n int64)   { stats.dedupMissesTotal.Add(n) }
 func (stats *Stats) incFilteredData()          { stats.filteredDataTotal.Add(1) }
 func (stats *Stats) incFormatterRejected()     { stats.formatterRejectedTotal.Add(1) }
 func (stats *Stats) incSampledOut()            { stats.sampledOutTotal.Add(1) }
 func (stats *Stats) incSampled()               { stats.sampledTotal.Add(1) }
+func (stats *Stats) incSampledN(n int64)       { stats.sampledTotal.Add(n) }
 func (stats *Stats) reset() {
 	stats.asyncDroppedTotal.Store(0)
 	stats.asyncFallbackTotal.Store(0)
