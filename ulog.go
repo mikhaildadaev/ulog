@@ -215,31 +215,35 @@ func newExtractor(keys ...string) ContextExtractor {
 	if len(keys) == 0 {
 		return nil
 	}
+	keysAny := make([]any, len(keys))
+	for i, k := range keys {
+		keysAny[i] = k
+	}
 	return func(ctx context.Context, fields []Field) []Field {
 		if ctx == nil {
 			return fields
 		}
-		for _, key := range keys {
+		for _, key := range keysAny {
 			if val := ctx.Value(key); val != nil {
 				switch v := val.(type) {
 				case string:
-					fields = append(fields, String(key, v))
+					fields = append(fields, String(key.(string), v))
 				case int:
-					fields = append(fields, Int(key, v))
+					fields = append(fields, Int(key.(string), v))
 				case int64:
-					fields = append(fields, Int64(key, v))
+					fields = append(fields, Int64(key.(string), v))
 				case float32:
-					fields = append(fields, Float64(key, float64(v)))
+					fields = append(fields, Float64(key.(string), float64(v)))
 				case float64:
-					fields = append(fields, Float64(key, v))
+					fields = append(fields, Float64(key.(string), v))
 				case bool:
-					fields = append(fields, Bool(key, v))
+					fields = append(fields, Bool(key.(string), v))
 				case time.Time:
-					fields = append(fields, Time(key, v))
+					fields = append(fields, Time(key.(string), v))
 				case time.Duration:
-					fields = append(fields, Duration(key, v))
+					fields = append(fields, Duration(key.(string), v))
 				default:
-					fields = append(fields, String(key, fmt.Sprintf("%v", v)))
+					fields = append(fields, String(key.(string), fmt.Sprintf("%v", v)))
 				}
 			}
 		}
@@ -1055,26 +1059,18 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 	attributes.theme = theme
 	writer := *writerPtr
 	if sinks, ok := writer.(SinkWriter); ok {
-		n, err := sinks.WriteWithAttributes(attributes, fields)
-		if err != nil {
+		if _, err := sinks.WriteWithAttributes(attributes, fields); err != nil {
 			stats.incFailed()
 			fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
-		} else {
-			stats.incSent()
-			stats.addSentBytes(int64(n))
 		}
 		return
 	}
 	if async, ok := writer.(interface {
 		writeAttributes(WriteAttributes, []Field) (int, error)
 	}); ok {
-		n, err := async.writeAttributes(attributes, fields)
-		if err != nil {
+		if _, err := async.writeAttributes(attributes, fields); err != nil {
 			stats.incFailed()
 			fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
-		} else {
-			stats.incSent()
-			stats.addSentBytes(int64(n))
 		}
 		return
 	}
