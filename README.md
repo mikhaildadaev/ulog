@@ -47,7 +47,7 @@ go test -race ./...
 - **16 Field Types** — `Bool`, `Bools`, `Duration`, `Durations`, `Error`, `Errors`, `Float64`, `Floats64`, `Int`, `Ints`, `Int64`, `Ints64`, `String`, `Strings`, `Time`, `Times`.
 - **SinkFile** — Non-blocking atomic rotation with `gzip`.
 - **SinkHttp** — `Batching`, `Circuit Breaker`, `Deduplication`, `Retry`, `Sampling`.
-- **SinkS3** — S3-compatible object storage (`AWS S3`, `MinIO`, `Cloudflare R2`, `Supabase`, `Yandex Object Storage`, `Backblaze B2`): `Batching`, `Circuit Breaker`, `Gzip`, `Retry`, `SigV4`.
+- **SinkS3** — S3-compatible object storage (`AWS S3`, `MinIO`, `Cloudflare R2`, `Supabase`, `Yandex Object Storage`, `Backblaze B2`): `Batching`, `Circuit Breaker`, `Deduplication`, `Gzip`, `Retry`, `Sampling`, `SigV4`.
 - **TeeSink** — Fan-out: send the same record to multiple sinks (`SinkFile`, `SinkHttp`, `SinkS3`, ...) from a single `Telemetry`.
 - **9 Integrations** — `Discord`, `Kafka`, `Loki`, `OTLP`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`.
 - **JSON** — human-readable, handy for debugging and piping to custom sinks.
@@ -55,7 +55,7 @@ go test -race ./...
 
 ### Limits
 - **Async buffer**: if full, the record falls back to a synchronous write (no drops, brief blocking of the caller)
-- **Caller information**: only for `LevelDebug` (performance optimization)
+- **Caller information**: only for `LevelDebug` and `LevelFatal` (performance optimization)
 - **Time precision**: microseconds (6 digits) — sufficient for 99% of use cases, reduces allocations
 - **Deduplication cache**: in-memory only, cleared periodically (no persistence across restarts)
 - **Circuit Breaker**: resets on application restart (no persistent state)
@@ -80,7 +80,7 @@ These benchmarks measure the cost of formatting and extracting context by writin
 #### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Debug | 2.46M      | 407.3        | 291           | 1      |
+| Async | Debug | 2.46M      | 407.3        | 292           | 1      |
 | Sync  | Debug | 2.71M      | 368.8        | 291           | 1      |
 | Async | Error | 3.56M      | 281.3        | 290           | 1      |
 | Sync  | Error | 5.58M      | 179.1        | 291           | 1      |
@@ -139,14 +139,14 @@ Benchmark data writes structured JSON logs to a **real file** with **atomic rota
 #### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 1.71M      | 583.9        | 291           | 1      |
-| Sync  | Error | 1.74M      | 575.3        | 289           | 1      |
+| Async | Error | 1.71M      | 583.9        | 453           | 2      |
+| Sync  | Error | 1.74M      | 575.3        | 450           | 2      |
 
 #### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 317.9K     | 3,146        | 297           | 1      |
-| Sync  | Error | 446.6K     | 2,239        | 289           | 1      |
+| Async | Error | 1.33M      | 906.4        | 454           | 2      |
+| Sync  | Error | 1.84M      | 653.1        | 448           | 2      |
 
 > **Note**
 >
@@ -162,14 +162,14 @@ Benchmark data that measures the internal costs of the `ulog` HTTP receiver usin
 #### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 18.4K      | 54,264       | 7,993         | 83     |
-| Sync  | Error | 18.5K      | 54,012       | 31,152        | 92     |
+| Async | Error | 25.1K      | 42,212       | 8,147         | 84     |
+| Sync  | Error | 28.8K      | 42,047       | 31,050        | 92     |
 
 #### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 13.96K     | 71,637       | 8,330         | 84     |
-| Sync  | Error | 12.02K     | 83,217       | 7,832         | 83     |
+| Async | Error | 13.96K     | 71,637       | 8,593         | 85     |
+| Sync  | Error | 12.02K     | 83,217       | 7,790         | 83     |
 
 > **Note**
 >
@@ -189,14 +189,14 @@ Benchmark data that measures the internal costs of `SinkS3` using `httptest.Serv
 #### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 1.98M      | 506.4        | 648           | 2      |
-| Sync  | Error | 2.08M      | 481.4        | 628           | 2      |
+| Async | Error | 1.98M      | 506.4        | 825           | 3      |
+| Sync  | Error | 2.08M      | 481.4        | 643           | 2      |
 
 #### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
-| Async | Error | 909.1K     | 1,100        | 776           | 2      |
-| Sync  | Error | 1.11M      | 902.7        | 750           | 2      |
+| Async | Error | 909.1K     | 1,100        | 950           | 3      |
+| Sync  | Error | 1.11M      | 902.7        | 762           | 2      |
 
 > **Note**
 >
@@ -217,7 +217,7 @@ Benchmark data that measures the internal costs of `SinkS3` using `httptest.Serv
 - **Core** (`Telemetry`, `asyncWriter`) — counts async buffer drops (`ulog_async_dropped_total`).
 - **SinkHttp** — delivery: sent/failed/retried, batching, circuit breaker, dedup, filtering, sampling.
 - **SinkFile** — file writes: sent/failed, bytes written.
-- **SinkS3** — delivery: sent/failed/retried, batching, circuit breaker, filtering, bytes written.
+- **SinkS3** — delivery: sent/failed/retried, batching, circuit breaker, dedup, filtering, sampling, bytes written.
 
 By default all layers share one internal `Stats` object — the aggregate view. For per-layer statistics, create separate `Stats` explicitly.
 
