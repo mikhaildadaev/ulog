@@ -36,7 +36,7 @@ import (
 
 // Public structures
 type SinkHttp struct {
-	batchBuffer                  [][]byte
+	batchBuffer                  []batchEntry
 	batchBytes                   atomic.Int64
 	batchBytesCurrent            int
 	batchChan                    chan struct{}
@@ -55,6 +55,7 @@ type SinkHttp struct {
 	circuitMutex                 sync.Mutex
 	circuitState                 atomic.Int32
 	circuitTimeout               atomic.Int64
+	cfgHttp                      *httpData
 	client                       *http.Client
 	closed                       atomic.Bool
 	closeErr                     error
@@ -65,7 +66,6 @@ type SinkHttp struct {
 	dedupEvictMutex              sync.Mutex
 	dedupStopChan                chan struct{}
 	dedupWindow                  time.Duration
-	endPoint                     string
 	filterLevel                  TypeLevel
 	filterType                   TypeData
 	formatter                    func(attributes WriteAttributes, fields []Field) ([]byte, error)
@@ -88,12 +88,19 @@ type SinkHttp struct {
 }
 
 // Public constructors
-func NewSinkHttp(endPoint string, options ...httpOptions) (*SinkHttp, error) {
+func NewSinkHttp(endpoint string, options ...httpOptions) (*SinkHttp, error) {
+	if endpoint == "" {
+		return nil, fmt.Errorf("%w: endpoint is required", errSinkHttpConfig)
+	}
+	endpoint = strings.TrimRight(endpoint, "/")
 	sinkHttp := &SinkHttp{
 		batchChan:         make(chan struct{}),
 		batchFlushChan:    make(chan struct{}, 1),
 		batchTicker:       time.NewTicker(5 * time.Second),
 		batchTickerUpdate: make(chan *time.Ticker, 1),
+		cfgHttp: &httpData{
+			endpoint: endpoint,
+		},
 		client: &http.Client{
 			Timeout: 10 * time.Second,
 			Transport: &http.Transport{
@@ -106,13 +113,13 @@ func NewSinkHttp(endPoint string, options ...httpOptions) (*SinkHttp, error) {
 		ctx:               context.Background(),
 		dedupCacheMaxSize: 100000,
 		dedupStopChan:     make(chan struct{}),
-		endPoint:          endPoint,
 		filterLevel:       defaultLevel,
 		filterType:        defaultType,
 		formatter:         defaultFormatter,
+		gzipEnabled:       false,
 		headers:           make(map[string]string),
 		method:            http.MethodPost,
-		retryBackoff:      time.Second,
+		retryBackoff:      1 * time.Second,
 		retryMax:          3,
 		stats:             DefaultStats(),
 	}
@@ -411,7 +418,7 @@ func (sinkHttp *SinkHttp) Close() error {
 	return sinkHttp.closeErr
 }
 func (sinkHttp *SinkHttp) Write(body []byte) (n int, err error) {
-	return sinkHttp.writeBody(sinkHttp.ctx, body, true)
+	return sinkHttp.writeBody(sinkHttp.ctx, body, true, false, false)
 }
 func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkHttp.filterLevel {
@@ -421,35 +428,27 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields
 		sinkHttp.stats.incFilteredData()
 		return 0, nil
 	}
-	if attributes.typeLevel != LevelError && attributes.typeLevel != LevelFatal {
+	dedupMisses := false
+	sampled := attributes.typeLevel != LevelError && attributes.typeLevel != LevelFatal
+	if sampled {
 		if !sinkHttp.shouldSample() {
 			sinkHttp.stats.incSampledOut()
 			return 0, nil
 		}
-		sinkHttp.stats.incSampled()
-		if sinkHttp.isDuplicate(attributes.typeData, attributes.typeLevel, fields) {
-			sinkHttp.stats.incDedupHits()
-			return 0, nil
+		if sinkHttp.dedupWindow > 0 {
+			if sinkHttp.isDuplicate(attributes.typeData, attributes.typeLevel, fields) {
+				sinkHttp.stats.incDedupHits()
+				return 0, nil
+			}
+			dedupMisses = true
 		}
-		sinkHttp.stats.incDedupMisses()
 	}
 	body, err := formatRecord(sinkHttp.formatter, attributes, fields)
 	if err != nil {
 		return 0, err
 	}
-	return sinkHttp.writeBody(sinkHttp.ctx, body, false)
+	return sinkHttp.writeBody(sinkHttp.ctx, body, false, dedupMisses, sampled)
 }
-
-// Private constants
-const (
-	circuitStateClosed = iota
-	circuitStateOpen
-	circuitStateHalfOpen
-)
-const (
-	maxBackoffSleep    = 30 * time.Second
-	maxBatchBufferSize = 10000
-)
 
 // Private variables
 var (
@@ -458,40 +457,16 @@ var (
 var (
 	errSinkHttpCircuitBreakerOpen = errors.New("ulog: SinkHttp circuit breaker is open")
 	errSinkHttpClosed             = errors.New("ulog: SinkHttp is closed")
+	errSinkHttpConfig             = errors.New("ulog: SinkHttp invalid config")
 	errSinkHttpNotFound           = errors.New("ulog: SinkHttp not found")
 	errSinkHttpPermanent          = errors.New("ulog: SinkHttp permanent error")
 	errSinkHttpUnauthorized       = errors.New("ulog: SinkHttp unauthorized")
 )
-var fieldExtractor = map[TypeField]func(Field) any{
-	FieldString:   func(field Field) any { return field.valueString },
-	FieldInt:      func(field Field) any { return field.valueInt },
-	FieldInt64:    func(field Field) any { return field.valueInt64 },
-	FieldFloat64:  func(field Field) any { return field.valueFloat64 },
-	FieldBool:     func(field Field) any { return field.valueBool },
-	FieldDuration: func(field Field) any { return field.valueDuration.String() },
-	FieldTime:     func(field Field) any { return field.valueTime.Format(time.RFC3339Nano) },
-	FieldStrings:  func(field Field) any { return field.valueStrings },
-	FieldInts:     func(field Field) any { return field.valueInts },
-	FieldInts64:   func(field Field) any { return field.valueInts64 },
-	FieldFloats64: func(field Field) any { return field.valueFloats64 },
-	FieldBools:    func(field Field) any { return field.valueBools },
-	FieldDurations: func(field Field) any {
-		result := make([]string, len(field.valueDurations))
-		for i, d := range field.valueDurations {
-			result[i] = d.String()
-		}
-		return result
-	},
-	FieldTimes: func(field Field) any {
-		result := make([]string, len(field.valueTimes))
-		for i, t := range field.valueTimes {
-			result[i] = t.Format(time.RFC3339Nano)
-		}
-		return result
-	},
-}
 
 // Private structures
+type httpData struct {
+	endpoint string
+}
 type httpOptions func(*SinkHttp)
 
 // Private functions
@@ -741,7 +716,7 @@ func (sinkHttp *SinkHttp) flush(ctx context.Context) error {
 		sinkHttp.batchMutex.Unlock()
 		return nil
 	}
-	batch := make([][]byte, len(sinkHttp.batchBuffer))
+	batch := make([]batchEntry, len(sinkHttp.batchBuffer))
 	copy(batch, sinkHttp.batchBuffer)
 	sinkHttp.batchBuffer = sinkHttp.batchBuffer[:0]
 	sinkHttp.batchBytesCurrent = 0
@@ -766,6 +741,21 @@ func (sinkHttp *SinkHttp) flush(ctx context.Context) error {
 	atomicMaxInt64(&sinkHttp.stats.batchSizeMax, int64(len(batch)))
 	atomicMinInt64(&sinkHttp.stats.batchSizeMin, int64(len(batch)))
 	sinkHttp.stats.incSentN(int64(len(batch)))
+	var dedupMiss, sampled int64
+	for _, entry := range batch {
+		if entry.dedupMisses {
+			dedupMiss++
+		}
+		if entry.sampled {
+			sampled++
+		}
+	}
+	if dedupMiss > 0 {
+		sinkHttp.stats.incDedupMissesN(dedupMiss)
+	}
+	if sampled > 0 {
+		sinkHttp.stats.incSampledN(sampled)
+	}
 	sinkHttp.stats.addSentBytes(int64(sentBytes))
 	sinkHttp.stats.incBatchFlushes()
 	return nil
@@ -779,6 +769,9 @@ func (sinkHttp *SinkHttp) flushLogged() {
 }
 func (sinkHttp *SinkHttp) formatEntry(attributes WriteAttributes, fields []Field) ([]byte, error) {
 	return formatRecord(sinkHttp.formatter, attributes, fields)
+}
+func (sinkHttp *SinkHttp) isClosed() bool {
+	return sinkHttp.closed.Load()
 }
 func (sinkHttp *SinkHttp) isDuplicate(typeData TypeData, typeLevel TypeLevel, fields []Field) bool {
 	if sinkHttp.dedupWindow <= 0 || len(fields) == 0 {
@@ -876,39 +869,40 @@ func (sinkHttp *SinkHttp) hashFields(typeData TypeData, typeLevel TypeLevel, fie
 	}
 	return hash.Sum64()
 }
-func (sinkHttp *SinkHttp) isClosed() bool {
-	return sinkHttp.closed.Load()
-}
-func (sinkHttp *SinkHttp) rebuildBatchBody(batch [][]byte) (body []byte, transient bool, err error) {
+func (sinkHttp *SinkHttp) rebuildBatchBody(batch []batchEntry) (body []byte, transient bool, err error) {
 	if limit := sinkHttp.batchBytes.Load(); limit > 0 {
 		size := 0
-		for _, part := range batch {
-			size += len(part)
+		for _, entry := range batch {
+			size += len(entry.body)
 		}
 		if int64(size) > limit {
 			return nil, false, fmt.Errorf("batch size %d exceeds limit %d", size, limit)
 		}
 	}
 	if sinkHttp.batchMerger != nil {
-		merged, err := sinkHttp.batchMerger(batch)
+		bodies := make([][]byte, len(batch))
+		for i, entry := range batch {
+			bodies[i] = entry.body
+		}
+		merged, err := sinkHttp.batchMerger(bodies)
 		if err != nil {
 			return nil, false, fmt.Errorf("batch merge failed: %w", err)
 		}
 		return merged, false, nil
 	}
 	if len(batch) == 1 {
-		return bytes.TrimRight(batch[0], "\n"), true, nil
+		return bytes.TrimRight(batch[0].body, "\n"), true, nil
 	}
 	parts := make([][]byte, len(batch))
-	for i, b := range batch {
-		parts[i] = bytes.TrimRight(b, "\n")
+	for i, entry := range batch {
+		parts[i] = bytes.TrimRight(entry.body, "\n")
 	}
 	return bytes.Join(parts, []byte{'\n'}), true, nil
 }
-func (sinkHttp *SinkHttp) restoreBatch(batch [][]byte) {
+func (sinkHttp *SinkHttp) restoreBatch(batch []batchEntry) {
 	total := 0
-	for _, part := range batch {
-		total += len(part)
+	for _, entry := range batch {
+		total += len(entry.body)
 	}
 	sinkHttp.batchMutex.Lock()
 	defer sinkHttp.batchMutex.Unlock()
@@ -918,11 +912,11 @@ func (sinkHttp *SinkHttp) restoreBatch(batch [][]byte) {
 		sinkHttp.stats.incBatchOverflowDroppedTotalN(int64(overflow))
 		batch = batch[overflow:]
 		total = 0
-		for _, part := range batch {
-			total += len(part)
+		for _, entry := range batch {
+			total += len(entry.body)
 		}
 	}
-	merged := make([][]byte, 0, len(batch)+len(sinkHttp.batchBuffer))
+	merged := make([]batchEntry, 0, len(batch)+len(sinkHttp.batchBuffer))
 	merged = append(merged, batch...)
 	merged = append(merged, sinkHttp.batchBuffer...)
 	sinkHttp.batchBuffer = merged
@@ -930,7 +924,7 @@ func (sinkHttp *SinkHttp) restoreBatch(batch [][]byte) {
 	sinkHttp.stats.setBatchBufferSize(int64(len(sinkHttp.batchBuffer)))
 }
 func (sinkHttp *SinkHttp) send(ctx context.Context, body []byte) error {
-	req, err := http.NewRequestWithContext(ctx, sinkHttp.method, sinkHttp.endPoint, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, sinkHttp.method, sinkHttp.cfgHttp.endpoint, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -973,7 +967,7 @@ func (sinkHttp *SinkHttp) send(ctx context.Context, body []byte) error {
 		return errSinkHttpNotFound
 	case resp.StatusCode >= 400 && resp.StatusCode < 500:
 		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("%w: %s %s: %s", errSinkHttpPermanent, sinkHttp.endPoint, resp.Status, strings.TrimSpace(string(body)))
+		return fmt.Errorf("%w: %s %s: %s", errSinkHttpPermanent, sinkHttp.cfgHttp.endpoint, resp.Status, strings.TrimSpace(string(body)))
 	default:
 		return fmt.Errorf("ulog: SinkHttp HTTP error: %s", resp.Status)
 	}
@@ -1073,18 +1067,24 @@ func (sinkHttp *SinkHttp) tryStartProbe() bool {
 	}
 	return false
 }
-func (sinkHttp *SinkHttp) writeBody(ctx context.Context, body []byte, copyBody bool) (int, error) {
+func (sinkHttp *SinkHttp) writeBody(ctx context.Context, body []byte, copyBody, dedupMisses, sampled bool) (int, error) {
 	if sinkHttp.batchSize.Load() == 0 {
 		n, err := sinkHttp.sendWithRetry(ctx, body)
 		if err == nil {
 			sinkHttp.stats.incSentN(1)
 			sinkHttp.stats.addSentBytes(int64(n))
+			if dedupMisses {
+				sinkHttp.stats.incDedupMisses()
+			}
+			if sampled {
+				sinkHttp.stats.incSampled()
+			}
 		}
 		return n, err
 	}
 	sinkHttp.batchMutex.Lock()
 	if len(sinkHttp.batchBuffer) >= maxBatchBufferSize {
-		sinkHttp.batchBytesCurrent -= len(sinkHttp.batchBuffer[0])
+		sinkHttp.batchBytesCurrent -= len(sinkHttp.batchBuffer[0].body)
 		sinkHttp.batchBuffer = sinkHttp.batchBuffer[1:]
 		sinkHttp.stats.incBatchOverflowDroppedTotal()
 	}
@@ -1093,7 +1093,11 @@ func (sinkHttp *SinkHttp) writeBody(ctx context.Context, body []byte, copyBody b
 		copy(batchBody, body)
 		body = batchBody
 	}
-	sinkHttp.batchBuffer = append(sinkHttp.batchBuffer, body)
+	sinkHttp.batchBuffer = append(sinkHttp.batchBuffer, batchEntry{
+		body:        body,
+		dedupMisses: dedupMisses,
+		sampled:     sampled,
+	})
 	sinkHttp.batchBytesCurrent += len(body)
 	needFlush := false
 	if limit := sinkHttp.batchBytes.Load(); limit > 0 && int64(sinkHttp.batchBytesCurrent) >= limit {

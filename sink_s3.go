@@ -27,6 +27,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"net/http"
 	"net/url"
@@ -40,7 +41,7 @@ import (
 
 // Public structures
 type SinkS3 struct {
-	batchBuffer                  [][]byte
+	batchBuffer                  []batchEntry
 	batchBytes                   atomic.Int64
 	batchBytesCurrent            int
 	batchChan                    chan struct{}
@@ -59,21 +60,32 @@ type SinkS3 struct {
 	circuitMutex                 sync.Mutex
 	circuitState                 atomic.Int32
 	circuitTimeout               atomic.Int64
+	cfgS3                        *s3Data
 	client                       *http.Client
 	closed                       atomic.Bool
 	closeErr                     error
 	ctx                          context.Context
+	dedupCache                   sync.Map
+	dedupCacheCount              atomic.Int64
+	dedupCacheMaxSize            int64
+	dedupEvictMutex              sync.Mutex
+	dedupStopChan                chan struct{}
+	dedupWindow                  time.Duration
 	filterLevel                  TypeLevel
 	filterType                   TypeData
 	formatter                    func(attributes WriteAttributes, fields []Field) ([]byte, error)
 	gzipEnabled                  bool
 	headers                      map[string]string
 	method                       string
+	mutex                        sync.Mutex
 	once                         sync.Once
 	retryBackoff                 time.Duration
 	retryMax                     int
+	sampleCounter                atomic.Int64
+	sampleRate                   atomic.Int32
+	sampleWindow                 time.Duration
+	sampleWindowStart            atomic.Int64
 	started                      atomic.Bool
-	s3                           *s3Data
 	stats                        *Stats
 	statsName                    string
 	statsRegistry                *StatsRegistry
@@ -103,6 +115,14 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, options ..
 		batchFlushChan:    make(chan struct{}, 1),
 		batchTicker:       time.NewTicker(5 * time.Second),
 		batchTickerUpdate: make(chan *time.Ticker, 1),
+		cfgS3: &s3Data{
+			accessKey: accessKey,
+			bucket:    bucket,
+			endpoint:  endpoint,
+			pathStyle: true,
+			region:    region,
+			secretKey: secretKey,
+		},
 		client: &http.Client{
 			Timeout: 10 * time.Second,
 			Transport: &http.Transport{
@@ -113,24 +133,18 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, options ..
 				ResponseHeaderTimeout: 15 * time.Second,
 			},
 		},
-		ctx:          context.Background(),
-		filterLevel:  defaultLevel,
-		filterType:   defaultType,
-		formatter:    defaultFormatter,
-		gzipEnabled:  true,
-		headers:      make(map[string]string),
-		method:       http.MethodPut,
-		retryBackoff: 200 * time.Millisecond,
-		retryMax:     3,
-		s3: &s3Data{
-			accessKey: accessKey,
-			bucket:    bucket,
-			endpoint:  endpoint,
-			pathStyle: true,
-			region:    region,
-			secretKey: secretKey,
-		},
-		stats: DefaultStats(),
+		ctx:               context.Background(),
+		dedupCacheMaxSize: 100000,
+		dedupStopChan:     make(chan struct{}),
+		filterLevel:       defaultLevel,
+		filterType:        defaultType,
+		formatter:         defaultFormatter,
+		gzipEnabled:       true,
+		headers:           make(map[string]string),
+		method:            http.MethodPut,
+		retryBackoff:      200 * time.Millisecond,
+		retryMax:          3,
+		stats:             DefaultStats(),
 	}
 	sinkS3.batchBytes.Store(4 * 1024 * 1024)
 	sinkS3.batchSize.Store(1000)
@@ -141,6 +155,7 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, options ..
 	sinkS3.circuitHalfOpenProbeStart.Store(0)
 	sinkS3.circuitState.Store(circuitStateClosed)
 	sinkS3.circuitTimeout.Store(int64(30 * time.Second))
+	sinkS3.sampleRate.Store(1)
 	for _, option := range options {
 		option(sinkS3)
 	}
@@ -149,6 +164,14 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, options ..
 	}
 	if sinkS3.statsRegistry != nil && sinkS3.statsName != "" {
 		sinkS3.statsRegistry.Register(sinkS3.statsName, sinkS3.stats)
+	}
+	if sinkS3.dedupWindow > 0 {
+		sinkS3.wg.Add(1)
+		stopChan := sinkS3.dedupStopChan
+		go func() {
+			defer sinkS3.wg.Done()
+			sinkS3.cleanupDedupCache(stopChan)
+		}()
 	}
 	if sinkS3.circuitEnabled.Load() {
 		sinkS3.wg.Add(1)
@@ -234,6 +257,16 @@ func WithS3Context(ctx context.Context) s3Options {
 		}
 	}
 }
+func WithS3DedupWindow(window time.Duration) s3Options {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.dedupWindow = window
+	}
+}
+func WithS3DedupWindowMaxSize(size int64) s3Options {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.dedupCacheMaxSize = size
+	}
+}
 func WithS3DisabledBatch() s3Options {
 	return func(sinkS3 *SinkS3) {
 		sinkS3.batchMutex.Lock()
@@ -307,18 +340,18 @@ func WithS3Header(key, value string) s3Options {
 }
 func WithS3PathStyle(v bool) s3Options {
 	return func(sinkS3 *SinkS3) {
-		if sinkS3.s3 == nil {
-			sinkS3.s3 = &s3Data{}
+		if sinkS3.cfgS3 == nil {
+			sinkS3.cfgS3 = &s3Data{}
 		}
-		sinkS3.s3.pathStyle = v
+		sinkS3.cfgS3.pathStyle = v
 	}
 }
 func WithS3Prefix(prefix string) s3Options {
 	return func(sinkS3 *SinkS3) {
-		if sinkS3.s3 == nil {
-			sinkS3.s3 = &s3Data{}
+		if sinkS3.cfgS3 == nil {
+			sinkS3.cfgS3 = &s3Data{}
 		}
-		sinkS3.s3.prefix = strings.Trim(prefix, "/")
+		sinkS3.cfgS3.prefix = strings.Trim(prefix, "/")
 	}
 }
 func WithS3Retry(maxRetries int, backoff time.Duration) s3Options {
@@ -331,12 +364,30 @@ func WithS3Retry(maxRetries int, backoff time.Duration) s3Options {
 		}
 	}
 }
+func WithS3SampleRate(rate int32) s3Options {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.sampleCounter.Store(0)
+		sinkS3.sampleRate.Store(rate)
+		if sinkS3.sampleWindow > 0 {
+			sinkS3.sampleWindowStart.Store(time.Now().UnixNano())
+		}
+	}
+}
+func WithS3SampleWindow(window time.Duration) s3Options {
+	return func(sinkS3 *SinkS3) {
+		sinkS3.sampleWindow = window
+		if window > 0 {
+			sinkS3.sampleWindowStart.Store(time.Now().UnixNano())
+			sinkS3.sampleCounter.Store(0)
+		}
+	}
+}
 func WithS3SessionToken(token string) s3Options {
 	return func(sinkS3 *SinkS3) {
-		if sinkS3.s3 == nil {
-			sinkS3.s3 = &s3Data{}
+		if sinkS3.cfgS3 == nil {
+			sinkS3.cfgS3 = &s3Data{}
 		}
-		sinkS3.s3.sessionToken = token
+		sinkS3.cfgS3.sessionToken = token
 	}
 }
 func WithS3StatsInstance(stats *Stats) s3Options {
@@ -377,6 +428,13 @@ func (sinkS3 *SinkS3) Close() error {
 			fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 Close flush failed, %v \n", flushErr)
 		}
 		sinkS3.closed.Store(true)
+		sinkS3.mutex.Lock()
+		dedupStopChan := sinkS3.dedupStopChan
+		sinkS3.dedupStopChan = nil
+		sinkS3.mutex.Unlock()
+		if dedupStopChan != nil {
+			close(dedupStopChan)
+		}
 		sinkS3.batchMutex.Lock()
 		ticker := sinkS3.batchTicker
 		sinkS3.batchTicker = nil
@@ -404,7 +462,7 @@ func (sinkS3 *SinkS3) Close() error {
 	return sinkS3.closeErr
 }
 func (sinkS3 *SinkS3) Write(body []byte) (n int, err error) {
-	return sinkS3.writeBody(sinkS3.ctx, body, true)
+	return sinkS3.writeBody(sinkS3.ctx, body, true, false, false)
 }
 func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkS3.filterLevel {
@@ -414,11 +472,26 @@ func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []F
 		sinkS3.stats.incFilteredData()
 		return 0, nil
 	}
+	dedupMisses := false
+	sampled := attributes.typeLevel != LevelError && attributes.typeLevel != LevelFatal
+	if sampled {
+		if !sinkS3.shouldSample() {
+			sinkS3.stats.incSampledOut()
+			return 0, nil
+		}
+		if sinkS3.dedupWindow > 0 {
+			if sinkS3.isDuplicate(attributes.typeData, attributes.typeLevel, fields) {
+				sinkS3.stats.incDedupHits()
+				return 0, nil
+			}
+			dedupMisses = true
+		}
+	}
 	body, err := formatRecord(sinkS3.formatter, attributes, fields)
 	if err != nil {
 		return 0, err
 	}
-	return sinkS3.writeBody(sinkS3.ctx, body, false)
+	return sinkS3.writeBody(sinkS3.ctx, body, false, dedupMisses, sampled)
 }
 
 // Private variables
@@ -678,14 +751,81 @@ func (sinkS3 *SinkS3) circuitRecord(success bool) {
 			sinkS3.stats.incCircuitOpens()
 			sinkS3.stats.setCircuitState(circuitStateOpen)
 		}
+	case circuitStateOpen:
 	}
 }
-func (sinkS3 *SinkS3) tryStartProbe() bool {
-	if sinkS3.circuitHalfOpenProbeInFlight.CompareAndSwap(false, true) {
-		sinkS3.circuitHalfOpenProbeStart.Store(time.Now().UnixNano())
-		return true
+func (sinkS3 *SinkS3) cleanupDedupCache(stopChan chan struct{}) {
+	ttlInterval := sinkS3.dedupWindow / 10
+	if ttlInterval < 100*time.Millisecond {
+		ttlInterval = 100 * time.Millisecond
 	}
-	return false
+	sizeInterval := 1 * time.Second
+	if sizeInterval > ttlInterval {
+		sizeInterval = ttlInterval
+	}
+	ttlTicker := time.NewTicker(ttlInterval)
+	defer ttlTicker.Stop()
+	sizeTicker := time.NewTicker(sizeInterval)
+	defer sizeTicker.Stop()
+	for {
+		select {
+		case <-ttlTicker.C:
+			sinkS3.evictDedupTTL()
+		case <-sizeTicker.C:
+			sinkS3.evictDedupSize()
+		case <-stopChan:
+			return
+		}
+	}
+}
+func (sinkS3 *SinkS3) evictDedupTTL() {
+	sinkS3.dedupEvictMutex.Lock()
+	defer sinkS3.dedupEvictMutex.Unlock()
+	now := time.Now()
+	sinkS3.dedupCache.Range(func(key, value any) bool {
+		if now.Sub(value.(time.Time)) > sinkS3.dedupWindow {
+			if _, loaded := sinkS3.dedupCache.LoadAndDelete(key); loaded {
+				sinkS3.dedupCacheCount.Add(-1)
+				sinkS3.stats.incDedupEvictions()
+				sinkS3.stats.setDedupCacheSize(sinkS3.dedupCacheCount.Load())
+			}
+		}
+		return true
+	})
+}
+func (sinkS3 *SinkS3) evictDedupSize() {
+	sinkS3.dedupEvictMutex.Lock()
+	defer sinkS3.dedupEvictMutex.Unlock()
+	if sinkS3.dedupCacheMaxSize <= 0 {
+		return
+	}
+	count := sinkS3.dedupCacheCount.Load()
+	if count <= sinkS3.dedupCacheMaxSize {
+		return
+	}
+	type entry struct {
+		key      any
+		lastSeen time.Time
+	}
+	entries := make([]entry, 0, count)
+	sinkS3.dedupCache.Range(func(key, value any) bool {
+		entries = append(entries, entry{key: key, lastSeen: value.(time.Time)})
+		return true
+	})
+	sort.Slice(entries, func(i, j int) bool {
+		return entries[i].lastSeen.Before(entries[j].lastSeen)
+	})
+	remove := int64(len(entries)) - sinkS3.dedupCacheMaxSize
+	if remove <= 0 {
+		return
+	}
+	for i := int64(0); i < remove; i++ {
+		if _, loaded := sinkS3.dedupCache.LoadAndDelete(entries[i].key); loaded {
+			sinkS3.dedupCacheCount.Add(-1)
+			sinkS3.stats.incDedupEvictions()
+			sinkS3.stats.setDedupCacheSize(sinkS3.dedupCacheCount.Load())
+		}
+	}
 }
 func (sinkS3 *SinkS3) flush(ctx context.Context) error {
 	sinkS3.batchMutex.Lock()
@@ -693,7 +833,7 @@ func (sinkS3 *SinkS3) flush(ctx context.Context) error {
 		sinkS3.batchMutex.Unlock()
 		return nil
 	}
-	batch := make([][]byte, len(sinkS3.batchBuffer))
+	batch := make([]batchEntry, len(sinkS3.batchBuffer))
 	copy(batch, sinkS3.batchBuffer)
 	sinkS3.batchBuffer = sinkS3.batchBuffer[:0]
 	sinkS3.batchBytesCurrent = 0
@@ -718,6 +858,21 @@ func (sinkS3 *SinkS3) flush(ctx context.Context) error {
 	atomicMaxInt64(&sinkS3.stats.batchSizeMax, int64(len(batch)))
 	atomicMinInt64(&sinkS3.stats.batchSizeMin, int64(len(batch)))
 	sinkS3.stats.incSentN(int64(len(batch)))
+	var dedupMiss, sampled int64
+	for _, entry := range batch {
+		if entry.dedupMisses {
+			dedupMiss++
+		}
+		if entry.sampled {
+			sampled++
+		}
+	}
+	if dedupMiss > 0 {
+		sinkS3.stats.incDedupMissesN(dedupMiss)
+	}
+	if sampled > 0 {
+		sinkS3.stats.incSampledN(sampled)
+	}
 	sinkS3.stats.addSentBytes(int64(sentBytes))
 	sinkS3.stats.incBatchFlushes()
 	return nil
@@ -735,6 +890,102 @@ func (sinkS3 *SinkS3) formatEntry(attributes WriteAttributes, fields []Field) ([
 func (sinkS3 *SinkS3) isClosed() bool {
 	return sinkS3.closed.Load()
 }
+func (sinkS3 *SinkS3) isDuplicate(typeData TypeData, typeLevel TypeLevel, fields []Field) bool {
+	if sinkS3.dedupWindow <= 0 || len(fields) == 0 {
+		return false
+	}
+	hash := sinkS3.hashFields(typeData, typeLevel, fields)
+	now := time.Now()
+	if lastSeen, ok := sinkS3.dedupCache.Load(hash); ok {
+		if time.Since(lastSeen.(time.Time)) < sinkS3.dedupWindow {
+			sinkS3.dedupCache.Store(hash, now)
+			return true
+		}
+	}
+	if _, loaded := sinkS3.dedupCache.LoadOrStore(hash, time.Now()); !loaded {
+		sinkS3.dedupCacheCount.Add(1)
+		sinkS3.stats.setDedupCacheSize(sinkS3.dedupCacheCount.Load())
+	}
+	return false
+}
+func (sinkS3 *SinkS3) hashFields(typeData TypeData, typeLevel TypeLevel, fields []Field) uint64 {
+	sorted := make([]Field, len(fields))
+	copy(sorted, fields)
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].nameKey != sorted[j].nameKey {
+			return sorted[i].nameKey < sorted[j].nameKey
+		}
+		return sorted[i].typeValue < sorted[j].typeValue
+	})
+	hash := fnv.New64a()
+	hash.Write([]byte{byte(typeData), byte(typeLevel)})
+	var buf [32]byte
+	for _, v := range sorted {
+		hash.Write([]byte(v.nameKey))
+		hash.Write([]byte{0})
+		switch v.typeValue {
+		case FieldString:
+			hash.Write([]byte(v.valueString))
+		case FieldInt:
+			hash.Write(strconv.AppendInt(buf[:0], int64(v.valueInt), 10))
+		case FieldInt64:
+			hash.Write(strconv.AppendInt(buf[:0], v.valueInt64, 10))
+		case FieldFloat64:
+			hash.Write(strconv.AppendFloat(buf[:0], v.valueFloat64, 'f', -1, 64))
+		case FieldBool:
+			if v.valueBool {
+				hash.Write([]byte("1"))
+			} else {
+				hash.Write([]byte("0"))
+			}
+		case FieldDuration:
+			hash.Write(strconv.AppendInt(buf[:0], int64(v.valueDuration), 10))
+		case FieldTime:
+			hash.Write(strconv.AppendInt(buf[:0], v.valueTime.UnixNano(), 10))
+		case FieldStrings:
+			for _, s := range v.valueStrings {
+				hash.Write([]byte(s))
+				hash.Write([]byte{0})
+			}
+		case FieldInts:
+			for _, i := range v.valueInts {
+				hash.Write(strconv.AppendInt(buf[:0], int64(i), 10))
+				hash.Write([]byte{0})
+			}
+		case FieldInts64:
+			for _, i := range v.valueInts64 {
+				hash.Write(strconv.AppendInt(buf[:0], i, 10))
+				hash.Write([]byte{0})
+			}
+		case FieldFloats64:
+			for _, f := range v.valueFloats64 {
+				hash.Write(strconv.AppendFloat(buf[:0], f, 'f', -1, 64))
+				hash.Write([]byte{0})
+			}
+		case FieldBools:
+			for _, b := range v.valueBools {
+				if b {
+					hash.Write([]byte("1"))
+				} else {
+					hash.Write([]byte("0"))
+				}
+				hash.Write([]byte{0})
+			}
+		case FieldDurations:
+			for _, d := range v.valueDurations {
+				hash.Write(strconv.AppendInt(buf[:0], int64(d), 10))
+				hash.Write([]byte{0})
+			}
+		case FieldTimes:
+			for _, t := range v.valueTimes {
+				hash.Write(strconv.AppendInt(buf[:0], t.UnixNano(), 10))
+				hash.Write([]byte{0})
+			}
+		}
+		hash.Write([]byte{0})
+	}
+	return hash.Sum64()
+}
 func (sinkS3 *SinkS3) objectKey(entries int) string {
 	now := time.Now().UTC()
 	var rnd [4]byte
@@ -746,53 +997,57 @@ func (sinkS3 *SinkS3) objectKey(entries int) string {
 	base := fmt.Sprintf("%04d/%02d/%02d/%02d/%d-%d-%x%s",
 		now.Year(), now.Month(), now.Day(), now.Hour(),
 		now.UnixNano(), entries, rnd, ext)
-	if sinkS3.s3 != nil && sinkS3.s3.prefix != "" {
-		return sinkS3.s3.prefix + "/" + base
+	if sinkS3.cfgS3 != nil && sinkS3.cfgS3.prefix != "" {
+		return sinkS3.cfgS3.prefix + "/" + base
 	}
 	return base
 }
 func (sinkS3 *SinkS3) objectURL(key string) string {
 	escaped := escapeS3Key(key)
-	if sinkS3.s3 != nil && sinkS3.s3.pathStyle {
-		return fmt.Sprintf("%s/%s/%s", sinkS3.s3.endpoint, sinkS3.s3.bucket, escaped)
+	if sinkS3.cfgS3 != nil && sinkS3.cfgS3.pathStyle {
+		return fmt.Sprintf("%s/%s/%s", sinkS3.cfgS3.endpoint, sinkS3.cfgS3.bucket, escaped)
 	}
-	if sinkS3.s3 == nil {
+	if sinkS3.cfgS3 == nil {
 		return escaped
 	}
-	u, _ := url.Parse(sinkS3.s3.endpoint)
-	u.Host = sinkS3.s3.bucket + "." + u.Host
+	u, _ := url.Parse(sinkS3.cfgS3.endpoint)
+	u.Host = sinkS3.cfgS3.bucket + "." + u.Host
 	return fmt.Sprintf("%s/%s", strings.TrimRight(u.String(), "/"), escaped)
 }
-func (sinkS3 *SinkS3) rebuildBatchBody(batch [][]byte) (body []byte, transient bool, err error) {
+func (sinkS3 *SinkS3) rebuildBatchBody(batch []batchEntry) (body []byte, transient bool, err error) {
 	if limit := sinkS3.batchBytes.Load(); limit > 0 {
 		size := 0
-		for _, part := range batch {
-			size += len(part)
+		for _, entry := range batch {
+			size += len(entry.body)
 		}
 		if int64(size) > limit {
 			return nil, false, fmt.Errorf("batch size %d exceeds limit %d", size, limit)
 		}
 	}
 	if sinkS3.batchMerger != nil {
-		merged, err := sinkS3.batchMerger(batch)
+		bodies := make([][]byte, len(batch))
+		for i, entry := range batch {
+			bodies[i] = entry.body
+		}
+		merged, err := sinkS3.batchMerger(bodies)
 		if err != nil {
 			return nil, false, fmt.Errorf("batch merge failed: %w", err)
 		}
 		return merged, false, nil
 	}
 	if len(batch) == 1 {
-		return bytes.TrimRight(batch[0], "\n"), true, nil
+		return bytes.TrimRight(batch[0].body, "\n"), true, nil
 	}
 	parts := make([][]byte, len(batch))
-	for i, b := range batch {
-		parts[i] = bytes.TrimRight(b, "\n")
+	for i, entry := range batch {
+		parts[i] = bytes.TrimRight(entry.body, "\n")
 	}
 	return bytes.Join(parts, []byte{'\n'}), true, nil
 }
-func (sinkS3 *SinkS3) restoreBatch(batch [][]byte) {
+func (sinkS3 *SinkS3) restoreBatch(batch []batchEntry) {
 	total := 0
-	for _, part := range batch {
-		total += len(part)
+	for _, entry := range batch {
+		total += len(entry.body)
 	}
 	sinkS3.batchMutex.Lock()
 	defer sinkS3.batchMutex.Unlock()
@@ -802,11 +1057,11 @@ func (sinkS3 *SinkS3) restoreBatch(batch [][]byte) {
 		sinkS3.stats.incBatchOverflowDroppedTotalN(int64(overflow))
 		batch = batch[overflow:]
 		total = 0
-		for _, part := range batch {
-			total += len(part)
+		for _, entry := range batch {
+			total += len(entry.body)
 		}
 	}
-	merged := make([][]byte, 0, len(batch)+len(sinkS3.batchBuffer))
+	merged := make([]batchEntry, 0, len(batch)+len(sinkS3.batchBuffer))
 	merged = append(merged, batch...)
 	merged = append(merged, sinkS3.batchBuffer...)
 	sinkS3.batchBuffer = merged
@@ -827,7 +1082,7 @@ func (sinkS3 *SinkS3) send(ctx context.Context, key string, body []byte) error {
 	if sinkS3.gzipEnabled {
 		req.Header.Set("Content-Encoding", "gzip")
 	}
-	signS3Request(req, body, sinkS3.s3)
+	signS3Request(req, body, sinkS3.cfgS3)
 	resp, err := sinkS3.client.Do(req)
 	if err != nil {
 		return err
@@ -858,7 +1113,7 @@ func (sinkS3 *SinkS3) send(ctx context.Context, key string, body []byte) error {
 		return errSinkS3NotFound
 	case resp.StatusCode >= 400 && resp.StatusCode < 500:
 		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("%w: %s %s: %s", errSinkS3Permanent, sinkS3.s3.endpoint, resp.Status, strings.TrimSpace(string(body)))
+		return fmt.Errorf("%w: %s %s: %s", errSinkS3Permanent, sinkS3.cfgS3.endpoint, resp.Status, strings.TrimSpace(string(body)))
 	default:
 		return fmt.Errorf("ulog: SinkS3 HTTP error: %s", resp.Status)
 	}
@@ -938,18 +1193,48 @@ func (sinkS3 *SinkS3) sendWithRetry(ctx context.Context, key string, body []byte
 	}
 	return 0, fmt.Errorf("ulog: SinkS3 send failed after %d attempts (%d retries): %w", sinkS3.retryMax+1, sinkS3.retryMax, lastErr)
 }
-func (sinkS3 *SinkS3) writeBody(ctx context.Context, body []byte, copyBody bool) (int, error) {
+func (sinkS3 *SinkS3) shouldSample() bool {
+	rate := sinkS3.sampleRate.Load()
+	if rate <= 1 {
+		return true
+	}
+	if sinkS3.sampleWindow > 0 {
+		now := time.Now().UnixNano()
+		start := sinkS3.sampleWindowStart.Load()
+		if start == 0 || now-start >= sinkS3.sampleWindow.Nanoseconds() {
+			if sinkS3.sampleWindowStart.CompareAndSwap(start, now) {
+				sinkS3.sampleCounter.Store(0)
+			}
+		}
+	}
+	counter := sinkS3.sampleCounter.Add(1)
+	return counter%int64(rate) == 0
+}
+func (sinkS3 *SinkS3) tryStartProbe() bool {
+	if sinkS3.circuitHalfOpenProbeInFlight.CompareAndSwap(false, true) {
+		sinkS3.circuitHalfOpenProbeStart.Store(time.Now().UnixNano())
+		return true
+	}
+	return false
+}
+func (sinkS3 *SinkS3) writeBody(ctx context.Context, body []byte, copyBody, dedupMisses, sampled bool) (int, error) {
 	if sinkS3.batchSize.Load() == 0 {
 		n, err := sinkS3.put(ctx, 1, body)
 		if err == nil {
 			sinkS3.stats.incSentN(1)
 			sinkS3.stats.addSentBytes(int64(n))
+			if dedupMisses {
+				sinkS3.stats.incDedupMisses()
+			}
+			if sampled {
+				sinkS3.stats.incSampled()
+			}
 		}
 		return n, err
 	}
 	sinkS3.batchMutex.Lock()
 	if len(sinkS3.batchBuffer) >= maxBatchBufferSize {
-		sinkS3.batchBytesCurrent -= len(sinkS3.batchBuffer[0])
+		sinkS3.batchBytesCurrent -= len(sinkS3.batchBuffer[0].body)
 		sinkS3.batchBuffer = sinkS3.batchBuffer[1:]
 		sinkS3.stats.incBatchOverflowDroppedTotal()
 	}
@@ -958,7 +1243,11 @@ func (sinkS3 *SinkS3) writeBody(ctx context.Context, body []byte, copyBody bool)
 		copy(batchBody, body)
 		body = batchBody
 	}
-	sinkS3.batchBuffer = append(sinkS3.batchBuffer, body)
+	sinkS3.batchBuffer = append(sinkS3.batchBuffer, batchEntry{
+		body:        body,
+		dedupMisses: dedupMisses,
+		sampled:     sampled,
+	})
 	sinkS3.batchBytesCurrent += len(body)
 	needFlush := false
 	if limit := sinkS3.batchBytes.Load(); limit > 0 && int64(sinkS3.batchBytesCurrent) >= limit {

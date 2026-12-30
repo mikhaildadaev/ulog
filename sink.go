@@ -200,6 +200,17 @@ func (teeSink *TeeSink) WriteWithAttributes(attributes WriteAttributes, fields [
 	return total, nil
 }
 
+// Private constants
+const (
+	circuitStateClosed = iota
+	circuitStateOpen
+	circuitStateHalfOpen
+)
+const (
+	maxBackoffSleep    = 30 * time.Second
+	maxBatchBufferSize = 10000
+)
+
 // Private variables
 var (
 	_ SinkWriter = (*TeeSink)(nil)
@@ -210,8 +221,41 @@ var (
 	errTeeSinkIndex = errors.New("ulog: TeeSink index out of range")
 	errTeeSinkWrite = errors.New("ulog: TeeSink write errors")
 )
+var fieldExtractor = map[TypeField]func(Field) any{
+	FieldString:   func(field Field) any { return field.valueString },
+	FieldInt:      func(field Field) any { return field.valueInt },
+	FieldInt64:    func(field Field) any { return field.valueInt64 },
+	FieldFloat64:  func(field Field) any { return field.valueFloat64 },
+	FieldBool:     func(field Field) any { return field.valueBool },
+	FieldDuration: func(field Field) any { return field.valueDuration.String() },
+	FieldTime:     func(field Field) any { return field.valueTime.Format(time.RFC3339Nano) },
+	FieldStrings:  func(field Field) any { return field.valueStrings },
+	FieldInts:     func(field Field) any { return field.valueInts },
+	FieldInts64:   func(field Field) any { return field.valueInts64 },
+	FieldFloats64: func(field Field) any { return field.valueFloats64 },
+	FieldBools:    func(field Field) any { return field.valueBools },
+	FieldDurations: func(field Field) any {
+		result := make([]string, len(field.valueDurations))
+		for i, d := range field.valueDurations {
+			result[i] = d.String()
+		}
+		return result
+	},
+	FieldTimes: func(field Field) any {
+		result := make([]string, len(field.valueTimes))
+		for i, t := range field.valueTimes {
+			result[i] = t.Format(time.RFC3339Nano)
+		}
+		return result
+	},
+}
 
 // Private structures
+type batchEntry struct {
+	body        []byte
+	dedupMisses bool
+	sampled     bool
+}
 type rateLimitError struct {
 	retryAfter time.Duration
 }
