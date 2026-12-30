@@ -27,12 +27,13 @@ if errS3 != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkS3),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("message", "test"),
 )

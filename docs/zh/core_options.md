@@ -13,11 +13,12 @@ outline: deep
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-extractor"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
@@ -27,10 +28,12 @@ telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 )
 telemetry.SetExtractor()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-extractor"),
 	ulog.String("message", "test"),
 )
 telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-extractor"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
@@ -50,9 +53,9 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"metric","namespace":"exam-extractor","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"info","type":"log","namespace":"exam-extractor","message":"test"}
-{"level":"info","type":"trace","namespace":"exam-extractor","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
+{"level":"info","type":"metric","service":"exam-service","namespace":"exam-extractor","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","service":"exam-service","namespace":"exam-extractor","message":"test"}
+{"level":"info","type":"trace","service":"exam-service","namespace":"exam-extractor","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
 ```
 
 ::: tip **注意**
@@ -64,17 +67,19 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-format"),
 	ulog.String("message", "test-json"),
 )
 telemetry.SetFormat(ulog.FormatText)
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-format"),
 	ulog.String("message", "test-text"),
 )
@@ -82,10 +87,10 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","namespace":"exam-format","message":"test-json","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","service":"exam-service","namespace":"exam-format","message":"test-json","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 ```text
-[INFO] type="log" namespace="exam-format" message="test-text" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
+[INFO] type="log" service="exam-service" namespace="exam-format" message="test-text" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
 ```
 
 ## WithLevel/SetLevel
@@ -93,25 +98,29 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithLevel(ulog.LevelDebug),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
 telemetry.Debug(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-level"),
 	ulog.String("message", "test-debug"),
 )
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-level"),
 	ulog.String("message", "test-debug"),
 )
 telemetry.SetLevel(ulog.LevelInfo)
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-level"),
 	ulog.String("message", "test-info"),
 )
 telemetry.Warn(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-level"),
 	ulog.String("message", "test-info"),
 )
@@ -119,10 +128,10 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"debug","type":"log","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"error","type":"log","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"info","type":"log","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"warn","type":"log","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"debug","type":"log","service":"exam-service","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-level","message":"test-debug","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","service":"exam-service","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"warn","type":"log","service":"exam-service","namespace":"exam-level","message":"test-info","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithMode/SetMode
@@ -130,16 +139,18 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeAsync, buf, 1000),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-mode"),
 	ulog.String("message", "test-async"),
 )
 telemetry.SetMode(ulog.ModeSync, buf)
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-mode"),
 	ulog.String("message", "test-sync"),
 )
@@ -147,8 +158,8 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","namespace":"exam-mode","message":"test-async","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"info","type":"log","namespace":"exam-mode","message":"test-sync","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","service":"exam-service","namespace":"exam-mode","message":"test-async","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","service":"exam-service","namespace":"exam-mode","message":"test-sync","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithStatsInstance/SetStatsInstance
@@ -160,17 +171,19 @@ stats2 := ulog.NewStats()
 // http.Handle("/stats1", ulog.StatsHandler(stats1))
 // http.Handle("/stats2", ulog.StatsHandler(stats2))
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithStatsInstance(stats1),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-statsInstance"),
 	ulog.String("message", "test-stats1"),
 )
 telemetry.SetStatsInstance(stats2)
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-statsInstance"),
 	ulog.String("message", "test-stats2"),
 )
@@ -191,18 +204,20 @@ reg := ulog.NewStatsRegistry()
 // http.Handle("/appStats", ulog.StatsRegistryHandler(reg))
 stats := ulog.NewStats()
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithStatsInstance(stats),
 	ulog.WithStatsName(reg, "oldName"),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-statsname"),
 	ulog.String("message", "test-oldName"),
 )
 telemetry.SetStatsName(reg, "newName")
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-statsname"),
 	ulog.String("message", "test-newName"),
 )
@@ -224,18 +239,20 @@ true
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatText),
 	ulog.WithMode(ulog.ModeSync, buf),
 	ulog.WithTheme(ulog.ThemeDark),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-theme"),
 	ulog.String("message", "test-dark"),
 )
 telemetry.SetTheme(ulog.ThemeLight)
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-theme"),
 	ulog.String("message", "test-light"),
 )
@@ -243,6 +260,6 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```text
-[INFO] type="log" namespace="exam-theme" message="test-dark" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
-[INFO] type="log" namespace="exam-theme" message="test-light" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" service="service-name" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
+[INFO] type="log" service="exam-service" namespace="exam-theme" message="test-dark" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
+[INFO] type="log" service="exam-service" namespace="exam-theme" message="test-light" environment="production" host_id="exam-host-1" instance_id="exam-instance-id" version="1.0.0" trace_id="5B8EFFF7-9803-8103-D269-B633813FC700"
 ```

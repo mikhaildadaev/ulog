@@ -17,20 +17,21 @@ outline: deep
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
-		ulog.String("namespace", "exam-types"),
-		ulog.String("message", "test"),
-	)
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-types"),
+	ulog.String("message", "test"),
+)
 fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"log","namespace":"exam-types","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","service":"exam-service","namespace":"exam-types","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ### Metric
@@ -38,12 +39,13 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-types"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
@@ -55,7 +57,7 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"metric","namespace":"exam-types","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"metric","service":"exam-service","namespace":"exam-types","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ### Trace
@@ -63,12 +65,13 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-types"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
@@ -88,7 +91,7 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"trace","namespace":"exam-types","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"trace","service":"exam-service","namespace":"exam-types","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## Field
@@ -99,7 +102,7 @@ Boolean 字段
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -119,7 +122,7 @@ Boolean 切片
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -139,7 +142,7 @@ Duration 字段
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -159,7 +162,7 @@ Duration 切片
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -179,7 +182,7 @@ Error 字段
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -199,7 +202,7 @@ Errors 切片
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -219,7 +222,7 @@ Float64 字段
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -239,7 +242,7 @@ Float64 切片
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -259,7 +262,7 @@ Int 字段
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -279,7 +282,7 @@ Int 切片
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -299,7 +302,7 @@ Int64 字段
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -319,7 +322,7 @@ Int64 切片
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -339,7 +342,7 @@ String 字段
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -359,7 +362,7 @@ String 切片
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -379,7 +382,7 @@ Time 字段
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )
@@ -399,7 +402,7 @@ Time 切片
 ```go
 buf := &bytes.Buffer{}
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeSync, buf),
 )

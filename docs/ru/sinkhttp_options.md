@@ -29,7 +29,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -43,13 +43,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpBatchBytes
@@ -74,7 +75,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -88,13 +89,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpBatchMerger
@@ -127,7 +129,7 @@ if errHttp != nil {
 }
 defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -141,17 +143,19 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test-repeat"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","namespace":"exam-http","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"},{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test-repeat","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpCircuitBreaker
@@ -175,7 +179,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -189,13 +193,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpContext
@@ -221,7 +226,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -235,13 +240,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDedupWindow
@@ -265,7 +271,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -279,13 +285,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDedupWindowMaxSize
@@ -310,7 +317,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -324,13 +331,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDisabledBatch
@@ -354,7 +362,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -371,18 +379,20 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test-retry"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"error","type":"log","namespace":"exam-http","message":"test-retry","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test-retry","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDisabledCircuit
@@ -406,7 +416,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -420,13 +430,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpDisabledKeepAlive
@@ -450,7 +461,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -464,13 +475,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpFilterLevel
@@ -494,7 +506,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -508,13 +520,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpFilterType
@@ -538,7 +551,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -552,13 +565,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpFormatter
@@ -597,7 +611,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -611,13 +625,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```text
-(namespace=exam-http) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (service=service-name) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
+(service=exam-service) (namespace=exam-http) (message=test) (environment=production) (host_id=exam-host-1) (instance_id=exam-instance-id) (version=1.0.0) (trace_id=5B8EFFF7-9803-8103-D269-B633813FC700)
 ```
 
 ## WithHttpGzip
@@ -654,7 +669,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -668,13 +683,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpHeader
@@ -699,7 +715,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -713,13 +729,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpMethod
@@ -743,7 +760,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -757,13 +774,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpRetry
@@ -787,7 +805,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -801,13 +819,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpSampleRate
@@ -831,7 +850,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -845,13 +864,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpSampleWindow
@@ -875,7 +895,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -889,13 +909,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpStatsInstance
@@ -920,7 +941,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -934,13 +955,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpStatsName
@@ -967,7 +989,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -981,13 +1003,14 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ## WithHttpTimeout
@@ -1011,7 +1034,7 @@ if errHttp != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkHttp, 1000),
 )
@@ -1025,11 +1048,12 @@ defer func() {
 }()
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
 ```
 **Result:**
 ```json
-{"level":"error","type":"log","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-http","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```

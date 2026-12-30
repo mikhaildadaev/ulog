@@ -32,12 +32,13 @@ if errFile != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-file"),
 	ulog.String("message", "test"),
 )

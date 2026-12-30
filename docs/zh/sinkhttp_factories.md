@@ -20,12 +20,13 @@ if errDiscord != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkDiscord),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-discord"),
 	ulog.String("message", "test"),
 )
@@ -50,12 +51,13 @@ if errKafka != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkKafka),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-kafka"),
 	ulog.String("message", "test"),
 )
@@ -79,12 +81,13 @@ if errLoki != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkLoki),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-loki"),
 	ulog.String("message", "test"),
 )
@@ -109,16 +112,18 @@ if errOTLP != nil {
 }
 teeSink := ulog.NewTeeSink(sinkOTLP)
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, teeSink),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-otlp"),
 	ulog.String("message", "test"),
 )
 telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-otlp"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
@@ -127,6 +132,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
 	ulog.String("path", "/api/users"),
 )
 telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-otlp"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
@@ -163,7 +169,7 @@ sendMetric := func(fields ...ulog.Field) {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkPrometheus),
 		ulog.WithFormat(ulog.FormatJson),
 	)
@@ -171,6 +177,7 @@ sendMetric := func(fields ...ulog.Field) {
 	telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric, fields...)
 }
 sendMetric(
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-prometheus"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
@@ -179,6 +186,7 @@ sendMetric(
 	ulog.String("path", "/api/users"),
 )
 sendMetric(
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-prometheus"),
 	ulog.String("name", "cpu_usage_ratio"),
 	ulog.String("type", "gauge"),
@@ -187,6 +195,7 @@ sendMetric(
 	ulog.String("path", "/api/users"),
 )
 sendMetric(
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-prometheus"),
 	ulog.String("name", "http_request_duration_seconds"),
 	ulog.String("type", "histogram"),
@@ -211,12 +220,13 @@ if errSlack != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sink),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-slack"),
 	ulog.String("message", "test"),
 )
@@ -235,12 +245,13 @@ if errTelegram != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkTelegram),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-telegram"),
 	ulog.String("message", "test"),
 )
@@ -264,12 +275,13 @@ if errTempo != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkTempo),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-tempo"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
@@ -299,12 +311,13 @@ if errWeCom != nil {
 	return
 }
 telemetry := ulog.NewTelemetry(
-	ulog.WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithMode(ulog.ModeSync, sinkWeCom),
 	ulog.WithFormat(ulog.FormatJson),
 )
 defer telemetry.Close()
 telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-wecom"),
 	ulog.String("message", "test"),
 )

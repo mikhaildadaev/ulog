@@ -20,10 +20,12 @@ telemetry := ulog.NewTelemetry(
 )
 defer telemetry.Close()
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-telemetry"),
 	ulog.String("message", "test"),
 )
 telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-telemetry"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
@@ -32,6 +34,7 @@ telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 	ulog.String("path", "/api/users"),
 )
 telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-telemetry"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
@@ -47,15 +50,17 @@ telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
 	ulog.String("http.url", "/api/users"),
 	ulog.Int("http.status_code", 200),
 )
-telemetry.SetExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id")
+telemetry.SetExtractor("environment", "host_id", "instance_id", "version", "trace_id")
 telemetry.SetFormat(ulog.FormatJson)
 telemetry.SetLevel(ulog.LevelDebug)
 telemetry.SetMode(ulog.ModeSync, buf)
 telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-telemetry"),
 	ulog.String("message", "test"),
 )
 telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-telemetry"),
 	ulog.String("name", "http_requests_total"),
 	ulog.String("type", "counter"),
@@ -64,6 +69,7 @@ telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 	ulog.String("path", "/api/users"),
 )
 telemetry.Info(ulog.DefaultExamContext, ulog.DataTrace,
+	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-telemetry"),
 	ulog.String("name", "test"),
 	ulog.Kind(ulog.KindServer),
@@ -83,14 +89,14 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```text
-[INFO] type="log" namespace="exam-telemetry" message="test"
-[INFO] type="metric" namespace="exam-telemetry" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
-[INFO] type="trace" namespace="exam-telemetry" name="test" kind=2 parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
+[INFO] type="log" service="exam-service" namespace="exam-telemetry" message="test"
+[INFO] type="metric" service="exam-service" namespace="exam-telemetry" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
+[INFO] type="trace" service="exam-service" namespace="exam-telemetry" name="test" kind=2 parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
 ```
 ```json
-{"level":"info","type":"log","namespace":"exam-telemetry","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"info","type":"metric","namespace":"exam-telemetry","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-{"level":"info","type":"trace","namespace":"exam-telemetry","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","service":"service-name","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"log","service":"exam-service","namespace":"exam-telemetry","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"metric","service":"exam-service","namespace":"exam-telemetry","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"trace","service":"exam-service","namespace":"exam-telemetry","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ::: tip **Примечание**
