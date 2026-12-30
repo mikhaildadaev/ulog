@@ -254,6 +254,99 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
+## WithS3DedupWindow
+Игнорирование повторяющихся сообщений в течение `window`.
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+	ulog.WithS3DedupWindow(5*time.Second),
+	ulog.WithS3Gzip(false),
+)
+if errS3 != nil {
+	fmt.Println("skip:", errS3)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("message", "test"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+```
+
+## WithS3DedupWindowMaxSize
+Максимальное количество записей в кэше дедупликации.
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+	ulog.WithS3DedupWindow(5*time.Second),
+	ulog.WithS3DedupWindowMaxSize(50000),
+	ulog.WithS3Gzip(false),
+)
+if errS3 != nil {
+	fmt.Println("skip:", errS3)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("message", "test"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+```
+
 ## WithS3DisabledBatch
 Отключение пакетной отправки (отправлять немедленно).
 ```go
@@ -796,6 +889,98 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```json
 {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
+## WithS3SampleRate
+Семплирование 1 из `rate` сообщений для не-ошибочных уровней.
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+	ulog.WithS3Gzip(false),
+	ulog.WithS3SampleRate(100),
+)
+if errS3 != nil {
+	fmt.Println("skip:", errS3)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("message", "test"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+```
+
+## WithS3SampleWindow
+Сброс счётчика семплирования каждые `window`.
+```go
+received := make(chan string, 1)
+server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	received <- string(body)
+}))
+defer server.Close()
+sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+	ulog.WithS3Gzip(false),
+	ulog.WithS3SampleWindow(1*time.Minute),
+)
+if errS3 != nil {
+	fmt.Println("skip:", errS3)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+)
+defer func() {
+	select {
+	case body := <-received:
+		fmt.Println(ulog.NormalizeOutput(body))
+	case <-time.After(2 * time.Second):
+		fmt.Println("skip: no request received")
+	}
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("message", "test"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+```
+
 
 ## WithS3SessionToken
 Токен сессии для временных учётных данных (STS). Добавляется в каждый запрос как заголовок `X-Amz-Security-Token` и включается в подписанные заголовки AWS SigV4, поэтому работает с временными учётными данными (AWS STS, IRSA, MinIO STS), требующими все три части: access key, secret key и session token.

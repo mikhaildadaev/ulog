@@ -46,6 +46,8 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 | [`WithS3BatchMerger(fn)`](/zh/sinks3_options#withs3batchmerger)                         | Custom merger for combining formatted messages into one batch                           | (newline‑sep)    |
 | [`WithS3CircuitBreaker(maxFailures, timeout)`](/zh/sinks3_options#withs3circuitbreaker) | Open circuit after `maxFailures` errors, wait `timeout` before recovery                 | `5, 30s`         |
 | [`WithS3Context(ctx)`](/zh/sinks3_options#withs3context)                                | Use the given context for S3 upload requests                                            | (not set)        |
+| [`WithS3DedupWindow(window)`](/zh/sinks3_options#withs3dedupwindow)                     | Ignore duplicate messages within `window` time                                          | `0`              |
+| [`WithS3DedupWindowMaxSize(size)`](/zh/sinks3_options#withs3dedupwindowmaxsize)         | Maximum number of entries kept in the deduplication cache                               | `100000`         |
 | [`WithS3DisabledBatch()`](/zh/sinks3_options#withs3disabledbatch)                       | Disable message batching (send immediately)                                             | `false`          |
 | [`WithS3DisabledCircuit()`](/zh/sinks3_options#withs3disabledcircuit)                   | Disable Circuit Breaker                                                                 | `false`          |
 | [`WithS3DisabledKeepAlive()`](/zh/sinks3_options#withs3disabledkeepalive)               | Disable HTTP Keep-Alive connections                                                     | `false`          |
@@ -57,6 +59,8 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 | [`WithS3PathStyle(bool)`](/zh/sinks3_options#withs3pathstyle)                           | Use path-style addressing (endpoint/bucket) instead of virtual-hosted (bucket.endpoint) | `true`           |
 | [`WithS3Prefix(prefix)`](/zh/sinks3_options#withs3prefix)                               | Prefix for object keys (slashes trimmed)                                                | (empty)          |
 | [`WithS3Retry(maxRetries, backoff)`](/zh/sinks3_options#withs3retry)                    | Retry failed requests up to `maxRetries` times with exponential `backoff`               | `3, 200ms`       |
+| [`WithS3SampleRate(rate)`](/zh/sinks3_options#withs3samplerate)                         | Sample 1 out of `rate` messages for non-error levels                                    | `1`              |
+| [`WithS3SampleWindow(window)`](/zh/sinks3_options#withs3samplewindow)                   | Reset sample counter every `window`                                                     | `0`              |
 | [`WithS3SessionToken(token)`](/zh/sinks3_options#withs3sessiontoken)                    | Temporary credentials session token (STS), added as X-Amz-Security-Token                | (empty)          |
 | [`WithS3StatsInstance(stats)`](/zh/sinks3_options#withs3statsinstance)                  | Attach custom stats to the sink                                                         | (global)         | 
 | [`WithS3StatsName(statsRegistry, name)`](/zh/sinks3_options#withs3statsname)            | Register the sink under a named entry in a stats registry                               | (not registered) |
