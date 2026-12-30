@@ -422,15 +422,16 @@ func (sinkHttp *SinkHttp) Write(body []byte) (n int, err error) {
 }
 func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkHttp.filterLevel {
+		sinkHttp.stats.incFilteredLevel()
 		return 0, nil
 	}
 	if attributes.typeData != sinkHttp.filterType {
-		sinkHttp.stats.incFilteredData()
+		sinkHttp.stats.incFilteredType()
 		return 0, nil
 	}
 	dedupMisses := false
-	sampled := attributes.typeLevel != LevelError && attributes.typeLevel != LevelFatal
-	if sampled {
+	sampled := true
+	if attributes.typeLevel != LevelError && attributes.typeLevel != LevelFatal {
 		if !sinkHttp.shouldSample() {
 			sinkHttp.stats.incSampledOut()
 			return 0, nil

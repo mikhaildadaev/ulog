@@ -466,15 +466,16 @@ func (sinkS3 *SinkS3) Write(body []byte) (n int, err error) {
 }
 func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	if attributes.typeLevel < sinkS3.filterLevel {
+		sinkS3.stats.incFilteredLevel()
 		return 0, nil
 	}
 	if attributes.typeData != sinkS3.filterType {
-		sinkS3.stats.incFilteredData()
+		sinkS3.stats.incFilteredType()
 		return 0, nil
 	}
 	dedupMisses := false
-	sampled := attributes.typeLevel != LevelError && attributes.typeLevel != LevelFatal
-	if sampled {
+	sampled := true
+	if attributes.typeLevel != LevelError && attributes.typeLevel != LevelFatal {
 		if !sinkS3.shouldSample() {
 			sinkS3.stats.incSampledOut()
 			return 0, nil
