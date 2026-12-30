@@ -2366,6 +2366,89 @@ func Example_sinks3_options_context() {
 	// Output:
 	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
+func Example_sinks3_options_dedupWindow() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3DedupWindow(5*time.Second),
+		ulog.WithS3Gzip(false),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-s3"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
+func Example_sins3_options_dedupWindowMaxSize() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3DedupWindow(5*time.Second),
+		ulog.WithS3DedupWindowMaxSize(50000),
+		ulog.WithS3Gzip(false),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-s3"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
 func Example_sinks3_options_disabledBatch() {
 	received := make(chan string, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -2828,6 +2911,88 @@ func Example_sinks3_options_retry() {
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 		ulog.WithS3Gzip(false),
 		ulog.WithS3Retry(3, time.Second),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-s3"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
+func Example_sinks3_options_sampleRate() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3Gzip(false),
+		ulog.WithS3SampleRate(100),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer func() {
+		select {
+		case body := <-received:
+			fmt.Println(ulog.NormalizeOutput(body))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-s3"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
+func Example_sinks3_options_sampleWindow() {
+	received := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- string(body)
+	}))
+	defer server.Close()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3Gzip(false),
+		ulog.WithS3SampleWindow(1*time.Minute),
 	)
 	if errS3 != nil {
 		fmt.Println("skip:", errS3)
