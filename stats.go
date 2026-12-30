@@ -34,13 +34,14 @@ import (
 // Public structures
 type Stats struct {
 	noCopy
-	asyncDroppedTotal atomic.Int64
-	failedTotal       atomic.Int64
-	rateLimitedTotal  atomic.Int64
-	retriedTotal      atomic.Int64
-	sentBytes         atomic.Int64
-	sentTotal         atomic.Int64
-	startTime         atomic.Int64
+	asyncDroppedTotal  atomic.Int64
+	asyncFallbackTotal atomic.Int64
+	failedTotal        atomic.Int64
+	rateLimitedTotal   atomic.Int64
+	retriedTotal       atomic.Int64
+	sentBytes          atomic.Int64
+	sentTotal          atomic.Int64
+	startTime          atomic.Int64
 	// Batch
 	batchBufferSize           atomic.Int64
 	batchFlushesTotal         atomic.Int64
@@ -72,13 +73,14 @@ type StatsRegistry struct {
 	stats map[string]*Stats
 }
 type StatsSnapshot struct {
-	AsyncDroppedTotal int64
-	FailedTotal       int64
-	RateLimitedTotal  int64
-	RetriedTotal      int64
-	SentBytes         int64
-	SentTotal         int64
-	StartTime         time.Time
+	AsyncDroppedTotal  int64
+	AsyncFallbackTotal int64
+	FailedTotal        int64
+	RateLimitedTotal   int64
+	RetriedTotal       int64
+	SentBytes          int64
+	SentTotal          int64
+	StartTime          time.Time
 	// Batch
 	BatchBufferSize           int64
 	BatchFlushesTotal         int64
@@ -147,6 +149,7 @@ func StatsRegistryHandler(statsRegistry *StatsRegistry) http.Handler {
 
 // Public methods
 func (stats *Stats) AsyncDroppedTotal() int64         { return stats.asyncDroppedTotal.Load() }
+func (stats *Stats) AsyncFallbackTotal() int64        { return stats.asyncFallbackTotal.Load() }
 func (stats *Stats) FailedTotal() int64               { return stats.failedTotal.Load() }
 func (stats *Stats) RateLimitedTotal() int64          { return stats.rateLimitedTotal.Load() }
 func (stats *Stats) RetriedTotal() int64              { return stats.retriedTotal.Load() }
@@ -174,13 +177,14 @@ func (stats *Stats) SampledOutTotal() int64           { return stats.sampledOutT
 func (stats *Stats) SampledTotal() int64              { return stats.sampledTotal.Load() }
 func (stats *Stats) Snapshot() StatsSnapshot {
 	return StatsSnapshot{
-		AsyncDroppedTotal: stats.asyncDroppedTotal.Load(),
-		FailedTotal:       stats.failedTotal.Load(),
-		RateLimitedTotal:  stats.rateLimitedTotal.Load(),
-		RetriedTotal:      stats.retriedTotal.Load(),
-		SentBytes:         stats.sentBytes.Load(),
-		SentTotal:         stats.sentTotal.Load(),
-		StartTime:         stats.StartTime(),
+		AsyncDroppedTotal:  stats.asyncDroppedTotal.Load(),
+		AsyncFallbackTotal: stats.asyncFallbackTotal.Load(),
+		FailedTotal:        stats.failedTotal.Load(),
+		RateLimitedTotal:   stats.rateLimitedTotal.Load(),
+		RetriedTotal:       stats.retriedTotal.Load(),
+		SentBytes:          stats.sentBytes.Load(),
+		SentTotal:          stats.sentTotal.Load(),
+		StartTime:          stats.StartTime(),
 		// Batch
 		BatchBufferSize:           stats.batchBufferSize.Load(),
 		BatchFlushesTotal:         stats.batchFlushesTotal.Load(),
@@ -299,8 +303,10 @@ const batchSizeMinInit int64 = math.MaxInt64
 // Private variables
 var defaultStats = NewStats()
 var defaultStatsRegistry = NewStatsRegistry()
+var labelValueReplacer = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`)
 var statsDescriptions = []statsDescription{
-	{"ulog_async_dropped_total", "Total drops in async writer (buffer full or writer closed).", "counter", func(stats *Stats) int64 { return stats.asyncDroppedTotal.Load() }},
+	{"ulog_async_dropped_total", "Total records irreversibly lost in async writer (writer closed, fallback unavailable).", "counter", func(stats *Stats) int64 { return stats.asyncDroppedTotal.Load() }},
+	{"ulog_async_fallback_total", "Total records rerouted to synchronous delivery (async buffer full).", "counter", func(stats *Stats) int64 { return stats.asyncFallbackTotal.Load() }},
 	{"ulog_failed_total", "Total send failures.", "counter", func(stats *Stats) int64 { return stats.failedTotal.Load() }},
 	{"ulog_rate_limited_total", "Total rate-limit responses.", "counter", func(stats *Stats) int64 { return stats.rateLimitedTotal.Load() }},
 	{"ulog_retried_total", "Total retries.", "counter", func(stats *Stats) int64 { return stats.retriedTotal.Load() }},
@@ -369,13 +375,14 @@ func atomicMinInt64(target *atomic.Int64, value int64) int64 {
 	}
 }
 func escapeLabelValue(v string) string {
-	return strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`).Replace(v)
+	return labelValueReplacer.Replace(v)
 }
 
 // Private methods
 func (*noCopy) Lock()                                      {}
 func (*noCopy) Unlock()                                    {}
 func (stats *Stats) incAsyncDropped()                      { stats.asyncDroppedTotal.Add(1) }
+func (stats *Stats) incAsyncFallback()                     { stats.asyncFallbackTotal.Add(1) }
 func (stats *Stats) incFailed()                            { stats.failedTotal.Add(1) }
 func (stats *Stats) incRateLimited()                       { stats.rateLimitedTotal.Add(1) }
 func (stats *Stats) incRetried()                           { stats.retriedTotal.Add(1) }
@@ -409,6 +416,7 @@ func (stats *Stats) incSampledOut()            { stats.sampledOutTotal.Add(1) }
 func (stats *Stats) incSampled()               { stats.sampledTotal.Add(1) }
 func (stats *Stats) reset() {
 	stats.asyncDroppedTotal.Store(0)
+	stats.asyncFallbackTotal.Store(0)
 	stats.failedTotal.Store(0)
 	stats.rateLimitedTotal.Store(0)
 	stats.retriedTotal.Store(0)
