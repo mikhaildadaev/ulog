@@ -947,7 +947,7 @@ func Example_sinkhttp_factories_newSinkLoki() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "span_id", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkLoki),
 		ulog.WithFormat(ulog.FormatJson),
 	)
@@ -976,7 +976,7 @@ func Example_sinkhttp_factories_newSinkOTLP() {
 	}
 	teeSink := ulog.NewTeeSink(sinkOTLP)
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "span_id", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, teeSink),
 		ulog.WithFormat(ulog.FormatJson),
 	)
@@ -1031,7 +1031,7 @@ func Example_sinkhttp_factories_newSinkPrometheus() {
 			return
 		}
 		telemetry := ulog.NewTelemetry(
-			ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+			ulog.WithExtractor("environment", "host_id", "instance_id", "version", "span_id", "trace_id"),
 			ulog.WithMode(ulog.ModeSync, sinkPrometheus),
 			ulog.WithFormat(ulog.FormatJson),
 		)
@@ -1131,7 +1131,7 @@ func Example_sinkhttp_factories_newSinkTempo() {
 		return
 	}
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "span_id", "trace_id"),
 		ulog.WithMode(ulog.ModeSync, sinkTempo),
 		ulog.WithFormat(ulog.FormatJson),
 	)
