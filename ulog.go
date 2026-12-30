@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -76,9 +77,13 @@ var defaultIgnoredErrors = [][]byte{
 	[]byte("i/o timeout"),
 	[]byte("no such host"),
 }
-var hexEscape = [32]string{
-	`\u0000`, `\u0001`, `\u0002`, `\u0003`, `\u0004`, `\u0005`, `\u0006`, `\u0007`, `\b`, `\t`, `\n`, `\u000b`, `\f`, `\r`, `\u000e`, `\u000f`, `\u0010`, `\u0011`, `\u0012`, `\u0013`, `\u0014`, `\u0015`, `\u0016`, `\u0017`, `\u0018`, `\u0019`, `\u001a`, `\u001b`, `\u001c`, `\u001d`, `\u001e`, `\u001f`,
-}
+var (
+	ansiRegexp = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+	hexEscape  = [32]string{
+		`\u0000`, `\u0001`, `\u0002`, `\u0003`, `\u0004`, `\u0005`, `\u0006`, `\u0007`, `\b`, `\t`, `\n`, `\u000b`, `\f`, `\r`, `\u000e`, `\u000f`, `\u0010`, `\u0011`, `\u0012`, `\u0013`, `\u0014`, `\u0015`, `\u0016`, `\u0017`, `\u0018`, `\u0019`, `\u001a`, `\u001b`, `\u001c`, `\u001d`, `\u001e`, `\u001f`,
+	}
+	jsonStripRegexp = regexp.MustCompile(`"(?:timestamp|caller)":"[^"]*",?`)
+)
 var (
 	jsonHeadTime     = []byte(`{"timestamp":"`)
 	jsonLevelDebug   = []byte(`debug`)
@@ -210,35 +215,31 @@ func newExtractor(keys ...string) ContextExtractor {
 	if len(keys) == 0 {
 		return nil
 	}
-	keyAnys := make([]any, len(keys))
-	for i, k := range keys {
-		keyAnys[i] = k
-	}
 	return func(ctx context.Context, fields []Field) []Field {
 		if ctx == nil {
 			return fields
 		}
-		for _, key := range keyAnys {
+		for _, key := range keys {
 			if val := ctx.Value(key); val != nil {
 				switch v := val.(type) {
 				case string:
-					fields = append(fields, String(key.(string), v))
+					fields = append(fields, String(key, v))
 				case int:
-					fields = append(fields, Int(key.(string), v))
+					fields = append(fields, Int(key, v))
 				case int64:
-					fields = append(fields, Int64(key.(string), v))
+					fields = append(fields, Int64(key, v))
 				case float32:
-					fields = append(fields, Float64(key.(string), float64(v)))
+					fields = append(fields, Float64(key, float64(v)))
 				case float64:
-					fields = append(fields, Float64(key.(string), v))
+					fields = append(fields, Float64(key, v))
 				case bool:
-					fields = append(fields, Bool(key.(string), v))
+					fields = append(fields, Bool(key, v))
 				case time.Time:
-					fields = append(fields, Time(key.(string), v))
+					fields = append(fields, Time(key, v))
 				case time.Duration:
-					fields = append(fields, Duration(key.(string), v))
+					fields = append(fields, Duration(key, v))
 				default:
-					fields = append(fields, String(key.(string), fmt.Sprintf("%v", v)))
+					fields = append(fields, String(key, fmt.Sprintf("%v", v)))
 				}
 			}
 		}
@@ -409,7 +410,9 @@ func formatRecord(formatter func(attributes WriteAttributes, fields []Field) ([]
 	if err := formatAttributes(buf, attributes, fields); err != nil {
 		return nil, err
 	}
-	return buf.Bytes(), nil
+	out := make([]byte, buf.Len())
+	copy(out, buf.Bytes())
+	return out, nil
 }
 func formatValue(buf *bytes.Buffer, field Field) {
 	switch field.typeValue {
@@ -475,7 +478,7 @@ func formatValueDurations(buf *bytes.Buffer, v []time.Duration) {
 }
 func formatValueFloat64(buf *bytes.Buffer, v float64) {
 	start := buf.Len()
-	buf.Write(strconv.AppendFloat(buf.AvailableBuffer()[:0], v, 'g', -1, 64))
+	buf.Write(strconv.AppendFloat(buf.AvailableBuffer(), v, 'g', -1, 64))
 	for _, c := range buf.Bytes()[start:] {
 		if c == '.' || c == 'e' || c == 'E' {
 			return
@@ -494,7 +497,7 @@ func formatValueFloats64(buf *bytes.Buffer, v []float64) {
 	buf.WriteByte(']')
 }
 func formatValueInt(buf *bytes.Buffer, v int) {
-	buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], int64(v), 10))
+	buf.Write(strconv.AppendInt(buf.AvailableBuffer(), int64(v), 10))
 }
 func formatValueInts(buf *bytes.Buffer, v []int) {
 	buf.WriteByte('[')
@@ -502,12 +505,12 @@ func formatValueInts(buf *bytes.Buffer, v []int) {
 		if i > 0 {
 			buf.WriteByte(',')
 		}
-		buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], int64(n), 10))
+		buf.Write(strconv.AppendInt(buf.AvailableBuffer(), int64(n), 10))
 	}
 	buf.WriteByte(']')
 }
 func formatValueInt64(buf *bytes.Buffer, v int64) {
-	buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], v, 10))
+	buf.Write(strconv.AppendInt(buf.AvailableBuffer(), v, 10))
 }
 func formatValueInts64(buf *bytes.Buffer, v []int64) {
 	buf.WriteByte('[')
@@ -515,7 +518,7 @@ func formatValueInts64(buf *bytes.Buffer, v []int64) {
 		if i > 0 {
 			buf.WriteByte(',')
 		}
-		buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], n, 10))
+		buf.Write(strconv.AppendInt(buf.AvailableBuffer(), n, 10))
 	}
 	buf.WriteByte(']')
 }
@@ -538,7 +541,7 @@ func formatValueStrings(buf *bytes.Buffer, v []string) {
 }
 func formatValueTime(buf *bytes.Buffer, v time.Time) {
 	buf.WriteByte('"')
-	buf.Write(v.AppendFormat(buf.AvailableBuffer()[:0], "2006-01-02T15:04:05.000000-07:00"))
+	buf.Write(v.AppendFormat(buf.AvailableBuffer(), "2006-01-02T15:04:05.000000-07:00"))
 	buf.WriteByte('"')
 }
 func formatValueTimes(buf *bytes.Buffer, v []time.Time) {
@@ -548,7 +551,7 @@ func formatValueTimes(buf *bytes.Buffer, v []time.Time) {
 			buf.WriteByte(',')
 		}
 		buf.WriteByte('"')
-		buf.Write(t.AppendFormat(buf.AvailableBuffer()[:0], "2006-01-02T15:04:05.000000-07:00"))
+		buf.Write(t.AppendFormat(buf.AvailableBuffer(), "2006-01-02T15:04:05.000000-07:00"))
 		buf.WriteByte('"')
 	}
 	buf.WriteByte(']')
@@ -702,7 +705,11 @@ func isInternalFrame(fn, file string) bool {
 	if strings.HasSuffix(file, "_test.go") {
 		return false
 	}
-	if packagePathDot != "." && strings.HasPrefix(fn, packagePathDot) {
+	if packagePathDot != "." {
+		if strings.HasPrefix(fn, packagePathDot) {
+			return true
+		}
+	} else if strings.Contains(fn, "/ulog.") || strings.HasPrefix(fn, "ulog.") {
 		return true
 	}
 	return strings.HasPrefix(fn, "runtime.") || strings.HasPrefix(fn, "log.") || strings.HasPrefix(fn, "log/slog.") || strings.HasPrefix(fn, "testing.")
@@ -710,10 +717,10 @@ func isInternalFrame(fn, file string) bool {
 func writeDuration(buf *bytes.Buffer, v time.Duration) {
 	switch {
 	case v >= 0 && v%time.Second == 0 && v/time.Second < 1000:
-		buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], int64(v/time.Second), 10))
+		buf.Write(strconv.AppendInt(buf.AvailableBuffer(), int64(v/time.Second), 10))
 		buf.WriteString("s")
 	case v >= 0 && v%time.Millisecond == 0 && v/time.Millisecond < 1000:
-		buf.Write(strconv.AppendInt(buf.AvailableBuffer()[:0], int64(v/time.Millisecond), 10))
+		buf.Write(strconv.AppendInt(buf.AvailableBuffer(), int64(v/time.Millisecond), 10))
 		buf.WriteString("ms")
 	default:
 		buf.WriteString(v.String())
@@ -736,22 +743,14 @@ func (asyncWriter *asyncWriter) Close() error {
 	return asyncWriter.closeErr
 }
 func (asyncWriter *asyncWriter) Flush() error {
+	asyncWriter.sync()
 	asyncWriter.mutex.Lock()
 	if asyncWriter.closed.Load() {
 		asyncWriter.mutex.Unlock()
 		return nil
 	}
-	asyncWriter.draining.Store(true)
-	asyncWriter.mutex.Unlock()
-	asyncWriter.wg.Wait()
-	asyncWriter.mutex.Lock()
-	if !asyncWriter.closed.Load() {
-		asyncWriter.draining.Store(false)
-	}
-	asyncWriter.mutex.Unlock()
-	asyncWriter.mutex.RLock()
 	writer := asyncWriter.writer
-	asyncWriter.mutex.RUnlock()
+	asyncWriter.mutex.Unlock()
 	if flusher, ok := writer.(interface{ Flush() error }); ok {
 		return flusher.Flush()
 	}
@@ -775,9 +774,13 @@ func (asyncWriter *asyncWriter) Write(p []byte) (n int, err error) {
 		return len(p), nil
 	default:
 		asyncWriter.wg.Done()
-		n, err = asyncWriter.fallbackWriteLocked(buf.Bytes())
+		n, err = asyncWriter.fallbackWrite(buf.Bytes())
 		asyncWriter.mutex.RUnlock()
-		asyncWriter.stats.incAsyncDropped()
+		if err != nil {
+			asyncWriter.stats.incAsyncDropped()
+		} else {
+			asyncWriter.stats.incAsyncFallback()
+		}
 		dataPool.Put(buf)
 		return n, err
 	}
@@ -826,16 +829,16 @@ func (standardTelemetry *standardTelemetry) Write(p []byte) (n int, err error) {
 func (universalTelemetry *universalTelemetry) Write(p []byte) (n int, err error) {
 	writer := universalTelemetry.writer.Load()
 	if writer == nil {
-		return 0, nil
+		return len(p), nil
 	}
 	return (*writer).Write(p)
 }
 
 // Private methods
-func (asyncWriter *asyncWriter) fallbackWriteLocked(buf []byte) (int, error) {
+func (asyncWriter *asyncWriter) fallbackWrite(buf []byte) (int, error) {
 	if asyncWriter.writer == nil {
 		fmt.Fprintf(DefaultWriterErr, "ulog: asyncWriter.writer is nil, dropping log message\n")
-		return 0, nil
+		return 0, fmt.Errorf("ulog: asyncWriter.writer is nil")
 	}
 	n, err := asyncWriter.writer.Write(buf)
 	if err != nil {
@@ -858,8 +861,10 @@ func (asyncWriter *asyncWriter) run() {
 			}()
 			if asyncWriter.writer == nil {
 				fmt.Fprintf(DefaultWriterErr, "ulog: asyncWriter.writer is nil, dropping log message\n")
+				asyncWriter.stats.incAsyncDropped()
 			} else if _, err := asyncWriter.writer.Write(buf.Bytes()); err != nil {
 				fmt.Fprintf(DefaultWriterErr, "ulog: asyncWriter.write error: %v\n", err)
+				asyncWriter.stats.incFailed()
 			}
 			dataPool.Put(buf)
 		}()
@@ -877,15 +882,20 @@ func (asyncWriter *asyncWriter) shutdown() {
 	asyncWriter.mutex.Unlock()
 	asyncWriter.wg.Wait()
 }
-func (asyncWriter *asyncWriter) sync() error {
+func (asyncWriter *asyncWriter) sync() {
+	asyncWriter.mutex.Lock()
+	if asyncWriter.closed.Load() {
+		asyncWriter.mutex.Unlock()
+		return
+	}
 	asyncWriter.draining.Store(true)
+	asyncWriter.mutex.Unlock()
 	asyncWriter.wg.Wait()
 	asyncWriter.mutex.Lock()
 	if !asyncWriter.closed.Load() {
 		asyncWriter.draining.Store(false)
 	}
 	asyncWriter.mutex.Unlock()
-	return nil
 }
 func (asyncWriter *asyncWriter) writeAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
 	buf := dataPool.Get().(*bytes.Buffer)
@@ -895,7 +905,6 @@ func (asyncWriter *asyncWriter) writeAttributes(attributes WriteAttributes, fiel
 		payload, ferr := sink.formatEntry(attributes, fields)
 		if ferr != nil {
 			dataPool.Put(buf)
-			asyncWriter.stats.incFailed()
 			return 0, ferr
 		}
 		buf.Write(payload)
@@ -910,20 +919,26 @@ func (asyncWriter *asyncWriter) writeAttributes(attributes WriteAttributes, fiel
 	asyncWriter.mutex.RLock()
 	if asyncWriter.closed.Load() || asyncWriter.draining.Load() {
 		asyncWriter.mutex.RUnlock()
+		n := buf.Len()
 		dataPool.Put(buf)
 		asyncWriter.stats.incAsyncDropped()
-		return buf.Len(), nil
+		return n, nil
 	}
 	asyncWriter.wg.Add(1)
 	select {
 	case asyncWriter.ch <- buf:
+		n := buf.Len()
 		asyncWriter.mutex.RUnlock()
-		return buf.Len(), nil
+		return n, nil
 	default:
 		asyncWriter.wg.Done()
+		n, err = asyncWriter.fallbackWrite(buf.Bytes())
 		asyncWriter.mutex.RUnlock()
-		n, err = asyncWriter.fallbackWriteLocked(buf.Bytes())
-		asyncWriter.stats.incAsyncDropped()
+		if err != nil {
+			asyncWriter.stats.incAsyncDropped()
+		} else {
+			asyncWriter.stats.incAsyncFallback()
+		}
 		dataPool.Put(buf)
 		return n, err
 	}
@@ -949,6 +964,21 @@ func (callerCache *callerCache) set(pc uintptr, s string) {
 	}
 	nm[pc] = s
 	callerCache.m.Store(&nm)
+}
+func (universalTelemetry *universalTelemetry) fatal(ctx context.Context, typeData TypeData, fields []Field) {
+	attributes := WriteAttributes{
+		typeData:   typeData,
+		typeFormat: TypeFormat(universalTelemetry.format.Load()),
+		typeLevel:  LevelFatal,
+	}
+	universalTelemetry.route(ctx, attributes, fields)
+	writerPtr := universalTelemetry.writer.Load()
+	if writerPtr != nil {
+		if flusher, ok := (*writerPtr).(interface{ Flush() error }); ok {
+			_ = flusher.Flush()
+		}
+	}
+	osExit(1)
 }
 func (universalTelemetry *universalTelemetry) getCaller() string {
 	var pcs [callerDepth + 8]uintptr
@@ -993,7 +1023,7 @@ func (standardTelemetry *standardTelemetry) isIgnored(data []byte) bool {
 		if bytes.HasPrefix(data, pattern) {
 			return true
 		}
-		if len(data) > len(pattern)+2 && data[len(data)-len(pattern)-2] == ':' && data[len(data)-len(pattern)-1] == ' ' && bytes.Equal(data[len(data)-len(pattern):], pattern) {
+		if len(data) >= len(pattern)+2 && data[len(data)-len(pattern)-2] == ':' && data[len(data)-len(pattern)-1] == ' ' && bytes.Equal(data[len(data)-len(pattern):], pattern) {
 			return true
 		}
 	}
@@ -1003,7 +1033,12 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 	if universalTelemetry.getLevel() > attributes.typeLevel {
 		return
 	}
-	if attributes.typeLevel == LevelDebug {
+	stats := universalTelemetry.stats.Load()
+	writerPtr := universalTelemetry.writer.Load()
+	if writerPtr == nil || stats == nil {
+		return
+	}
+	if attributes.typeLevel == LevelDebug || attributes.typeLevel == LevelFatal {
 		attributes.caller = universalTelemetry.getCaller()
 	}
 	if ctx != nil && ctx != context.Background() {
@@ -1017,20 +1052,15 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 		}
 	}
 	theme, _ := universalTelemetry.theme.Load().(colorTheme)
-	stats := universalTelemetry.stats.Load()
-	writerPtr := universalTelemetry.writer.Load()
-	if writerPtr == nil || stats == nil {
-		return
-	}
 	attributes.theme = theme
 	writer := *writerPtr
-	stats.incSent()
 	if sinks, ok := writer.(SinkWriter); ok {
 		n, err := sinks.WriteWithAttributes(attributes, fields)
 		if err != nil {
 			stats.incFailed()
 			fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
 		} else {
+			stats.incSent()
 			stats.addSentBytes(int64(n))
 		}
 		return
@@ -1043,6 +1073,7 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 			stats.incFailed()
 			fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
 		} else {
+			stats.incSent()
 			stats.addSentBytes(int64(n))
 		}
 		return
@@ -1059,6 +1090,7 @@ func (universalTelemetry *universalTelemetry) route(ctx context.Context, attribu
 		stats.incFailed()
 		fmt.Fprintf(DefaultWriterErr, "ulog: failed to write: %v\n", err)
 	} else {
+		stats.incSent()
 		stats.addSentBytes(int64(buf.Len()))
 	}
 }
