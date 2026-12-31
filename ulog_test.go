@@ -4368,18 +4368,21 @@ func Test_teesink_constructors_newTeeSink(t *testing.T) {
 	defer srv.Close()
 	sinkLogs, err := NewSinkHttp(srv.URL+"/v1/logs",
 		WithHttpDisabledBatch(),
+		WithHttpFilterType(DataLog),
 	)
 	if err != nil {
 		t.Fatalf("NewSinkHttp(logs): %v", err)
 	}
 	sinkMetrics, err := NewSinkHttp(srv.URL+"/v1/metrics",
 		WithHttpDisabledBatch(),
+		WithHttpFilterType(DataMetric),
 	)
 	if err != nil {
 		t.Fatalf("NewSinkHttp(metrics): %v", err)
 	}
 	sinkTraces, err := NewSinkHttp(srv.URL+"/v1/traces",
 		WithHttpDisabledBatch(),
+		WithHttpFilterType(DataTrace),
 	)
 	if err != nil {
 		t.Fatalf("NewSinkHttp(traces): %v", err)
