@@ -345,7 +345,6 @@ func Example_core_factories_newSinkS3_logsCSV() {
 		}),
 		ulog.WithS3FileExtension("csv"),
 		ulog.WithS3FilterLevel(ulog.LevelError),
-		ulog.WithS3FilterType(ulog.DataLog),
 		ulog.WithS3Formatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
 			escape := func(s string) string {
 				if !strings.ContainsAny(s, ",\"\n\r") {
@@ -380,6 +379,32 @@ func Example_core_factories_newSinkS3_logsCSV() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("message", "test"),
+	)
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-otlp"),
+		ulog.String("name", "http_requests_total"),
+		ulog.String("type", "counter"),
+		ulog.Float64("value", 42.0),
+		ulog.String("method", "GET"),
+		ulog.String("path", "/api/users"),
+	)
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-otlp"),
+		ulog.String("name", "test"),
+		ulog.Kind(ulog.KindServer),
+		ulog.String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		ulog.Duration("duration", 150*time.Millisecond),
+		ulog.Time("start_time", time.Date(2026, 12, 25, 13, 15, 0, 0, time.FixedZone("MSK", 3*3600))),
+		ulog.String("status", "OK"),
+		ulog.String("status_message", "everything is fine"),
+		ulog.Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		ulog.String("http.method", "GET"),
+		ulog.String("http.url", "/api/users"),
+		ulog.Int("http.status_code", 200),
 	)
 	// Output:
 }
