@@ -482,7 +482,7 @@ func (sinkS3 *SinkS3) WriteWithAttributes(attributes WriteAttributes, fields []F
 		sinkS3.stats.incFilteredLevel()
 		return 0, nil
 	}
-	if attributes.typeData != sinkS3.filterType {
+	if attributes.typeData != sinkS3.filterType && defaultType != sinkS3.filterType {
 		sinkS3.stats.incFilteredType()
 		return 0, nil
 	}
@@ -1014,13 +1014,23 @@ func (sinkS3 *SinkS3) objectFileName(entries int) string {
 	if sinkS3.gzipEnabled {
 		ext += ".gz"
 	}
-	base := fmt.Sprintf("%04d/%02d/%02d/%02d/%d-%d-%x%s",
-		now.Year(), now.Month(), now.Day(), now.Hour(),
-		now.UnixNano(), entries, rnd, ext)
+	base := fmt.Sprintf("%s/%04d/%02d/%02d/%02d/%d-%d-%x%s", sinkS3.objectFolderName(), now.Year(), now.Month(), now.Day(), now.Hour(), now.UnixNano(), entries, rnd, ext)
 	if sinkS3.cfgS3 != nil && sinkS3.cfgS3.prefix != "" {
 		return sinkS3.cfgS3.prefix + "/" + base
 	}
 	return base
+}
+func (sinkS3 *SinkS3) objectFolderName() string {
+	switch sinkS3.filterType {
+	case DataLog:
+		return "logs"
+	case DataMetric:
+		return "metrics"
+	case DataTrace:
+		return "traces"
+	default:
+		return "observability"
+	}
 }
 func (sinkS3 *SinkS3) objectFileURL(fileName string) string {
 	escapedFileName := escapeS3FileName(fileName)

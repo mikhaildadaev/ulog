@@ -425,7 +425,7 @@ func (sinkHttp *SinkHttp) WriteWithAttributes(attributes WriteAttributes, fields
 		sinkHttp.stats.incFilteredLevel()
 		return 0, nil
 	}
-	if attributes.typeData != sinkHttp.filterType {
+	if attributes.typeData != sinkHttp.filterType && defaultType != sinkHttp.filterType {
 		sinkHttp.stats.incFilteredType()
 		return 0, nil
 	}
