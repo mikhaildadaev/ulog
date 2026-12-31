@@ -25,7 +25,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 )
 
 func Benchmark_Telemetry_Debug_Multi(b *testing.B) {
@@ -329,7 +328,7 @@ func Benchmark_SinkFile_Multi(b *testing.B) {
 			b.ReportAllocs()
 			logFile := filepath.Join(tmpDir, "bench_"+format.name+".log")
 			sinkFile, err := NewSinkFile(logFile,
-				WithFileMaxSize(1024),
+				WithFileMaxSize(10),
 			)
 			if err != nil {
 				b.Fatal(err)
@@ -373,7 +372,7 @@ func Benchmark_SinkFile_Single(b *testing.B) {
 			b.ReportAllocs()
 			logFile := filepath.Join(tmpDir, "bench_"+format.name+".log")
 			sinkFile, err := NewSinkFile(logFile,
-				WithFileMaxSize(1024),
+				WithFileMaxSize(10),
 			)
 			if err != nil {
 				b.Fatal(err)
@@ -488,7 +487,6 @@ func Benchmark_SinkS3_Multi(b *testing.B) {
 			b.ReportAllocs()
 			sinkS3, err := NewSinkS3(
 				server.URL, "us-east-1", "my-bucket", "AKID", "SECRET",
-				WithS3Batch(1000, 5*time.Second),
 				WithS3Gzip(false),
 			)
 			if err != nil {
@@ -530,7 +528,6 @@ func Benchmark_SinkS3_Single(b *testing.B) {
 			b.ReportAllocs()
 			sinkS3, err := NewSinkS3(
 				server.URL, "us-east-1", "my-bucket", "AKID", "SECRET",
-				WithS3Batch(1000, 5*time.Second),
 				WithS3Gzip(false),
 			)
 			if err != nil {
