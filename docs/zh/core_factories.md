@@ -5,7 +5,7 @@ outline: deep
 # API / Core / 工厂
 
 ::: info **关于**
-本页记录了 `Discord`、`Kafka`、`Loki`、`Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeCom` 工厂。每个工厂都是一个预配置的 `SinkHttp`，具有正确的格式化器、请求头和过滤器。另提供工厂函数 NewSinkOTLP：它会创建一组三个 sink（`Logs`、`Metrics`、`Traces`），以 OTLP JSON 格式通过 OTLP/HTTP 协议向兼容的后端发送数据。
+本页记录了 `Discord`、`Kafka`、`Loki`、`Prometheus`、`Slack`、`Telegram`、`Tempo`、`WeCom` 工厂。每个工厂都是一个预配置的 `SinkHttp`，具有正确的格式化器、请求头和过滤器。另提供工厂函数 NewSinkOTLP：它会创建一组三个 sink（`Logs`、`Metrics`、`Traces`），通过 OTLP/HTTP 协议以 protobuf 编码的 OTLP 格式向兼容的后端发送数据。
 :::
 
 ## NewSinkDiscord

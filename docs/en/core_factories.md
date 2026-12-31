@@ -5,7 +5,7 @@ outline: deep
 # API / Core / Factories
 
 ::: info **Info**
-This page documents ready-to-use factories for `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`. Each factory is a pre-configured `SinkHttp` with the right formatter, headers, and filters. A separate factory `NewSinkOTLP` is available: it creates a set of three sinks (`Logs`, `Metrics`, `Traces`) to send data in OTLP JSON format over the OTLP/HTTP protocol to a compatible backend.
+This page documents ready-to-use factories for `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`. Each factory is a pre-configured `SinkHttp` with the right formatter, headers, and filters. A separate factory `NewSinkOTLP` is available: it creates a set of three sinks (`Logs`, `Metrics`, `Traces`) to send data in OTLP format over the OTLP/HTTP protocol to a compatible backend.
 :::
 
 ## NewSinkDiscord
