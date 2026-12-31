@@ -27,6 +27,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -322,6 +323,63 @@ func Example_core_factories_newSinkPrometheus() {
 		ulog.Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
+	)
+	// Output:
+}
+func Example_core_factories_newSinkS3_logsCSV() {
+	bucket := os.Getenv("S3_SUPABASE_BUCKET")
+	endPoint := os.Getenv("S3_SUPABASE_ENDPOINT")
+	region := os.Getenv("S3_SUPABASE_REGION")
+	accessKey := os.Getenv("S3_SUPABASE_ACCESSKEY")
+	secretKey := os.Getenv("S3_SUPABASE_SECRETKEY")
+	if endPoint == "" || bucket == "" || accessKey == "" || secretKey == "" || region == "" {
+		return
+	}
+	sinkS3, errS3 := ulog.NewSinkS3(endPoint, region, bucket, accessKey, secretKey,
+		ulog.WithS3BatchMerger(func(batch [][]byte) ([]byte, error) {
+			parts := make([][]byte, len(batch))
+			for i, item := range batch {
+				parts[i] = bytes.TrimRight(item, "\n")
+			}
+			return bytes.Join(parts, []byte("\n")), nil
+		}),
+		ulog.WithS3FileExtension("csv"),
+		ulog.WithS3FilterLevel(ulog.LevelError),
+		ulog.WithS3FilterType(ulog.DataLog),
+		ulog.WithS3Formatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
+			escape := func(s string) string {
+				if !strings.ContainsAny(s, ",\"\n\r") {
+					return s
+				}
+				return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+			}
+			var b strings.Builder
+			for i, field := range fields {
+				if i > 0 {
+					b.WriteString(",")
+				}
+				b.WriteString(escape(field.Key()))
+				b.WriteString(",")
+				b.WriteString(escape(fmt.Sprintf("%v", field.Value())))
+			}
+			b.WriteString("\n")
+			return []byte(b.String()), nil
+		}),
+		ulog.WithS3Gzip(false),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithMode(ulog.ModeSync, sinkS3),
+	)
+	defer telemetry.Close()
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-s3"),
+		ulog.String("message", "test"),
 	)
 	// Output:
 }
@@ -2407,7 +2465,7 @@ func Example_sinks3_options_dedupWindow() {
 	// Output:
 	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
-func Example_sins3_options_dedupWindowMaxSize() {
+func Example_sinks3_options_dedupWindowMaxSize() {
 	received := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
@@ -2580,6 +2638,79 @@ func Example_sinks3_options_disabledKeepAlive() {
 	)
 	// Output:
 	// {"level":"error","type":"log","service":"exam-service","namespace":"exam-s3","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
+func Example_sinks3_options_fileExtension() {
+	type request struct {
+		body string
+		path string
+	}
+	received := make(chan request, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		received <- request{body: string(body), path: r.URL.Path}
+	}))
+	defer server.Close()
+	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
+		ulog.WithS3BatchMerger(func(batch [][]byte) ([]byte, error) {
+			parts := make([][]byte, len(batch))
+			for i, item := range batch {
+				parts[i] = bytes.TrimRight(item, "\n")
+			}
+			return bytes.Join(parts, []byte("\n")), nil
+		}),
+		ulog.WithS3FileExtension("csv"),
+		ulog.WithS3FilterLevel(ulog.LevelError),
+		ulog.WithS3Formatter(func(attributes ulog.WriteAttributes, fields []ulog.Field) ([]byte, error) {
+			escape := func(s string) string {
+				if !strings.ContainsAny(s, ",\"\n\r") {
+					return s
+				}
+				return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+			}
+			var b strings.Builder
+			for i, field := range fields {
+				if i > 0 {
+					b.WriteString(",")
+				}
+				b.WriteString(escape(field.Key()))
+				b.WriteString(",")
+				b.WriteString(escape(fmt.Sprintf("%v", field.Value())))
+			}
+			b.WriteString("\n")
+			return []byte(b.String()), nil
+		}),
+		ulog.WithS3Gzip(false),
+	)
+	if errS3 != nil {
+		fmt.Println("skip:", errS3)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithMode(ulog.ModeAsync, sinkS3, 1000),
+	)
+	defer func() {
+		select {
+		case req := <-received:
+			fmt.Println(ulog.NormalizeOutput(req.body))
+			fmt.Println("file extension:", path.Ext(req.path))
+		case <-time.After(2 * time.Second):
+			fmt.Println("skip: no request received")
+		}
+	}()
+	defer telemetry.Close()
+	telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-s3"),
+		ulog.String("message", "test"),
+	)
+	// Output:
+	// service,exam-service,namespace,exam-s3,message,test,environment,production,host_id,exam-host-1,instance_id,exam-instance-id,version,1.0.0,trace_id,5B8EFFF7-9803-8103-D269-B633813FC700
+	// file extension: .csv
 }
 func Example_sinks3_options_filterLevel() {
 	received := make(chan string, 1)
