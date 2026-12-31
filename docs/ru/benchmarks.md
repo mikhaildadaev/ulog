@@ -11,9 +11,11 @@ outline: deep
 :::
 
 ## Core Performance
-Данные бенчмарки измеряют **затраты на форматирование и извлечение контекста** путем записи в `io.Discard`.
 
-### MultiThread
+### Telemetry
+Бенчмарки измеряют ядро `Telemetry`: затраты на форматирование и извлечение контекста при записи в `io.Discard`.
+
+#### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Debug | 2.46M      | 407.3        | 292           | 1      |
@@ -25,7 +27,7 @@ outline: deep
 | Async | Warn  | 4.12M      | 242.7        | 290           | 1      |
 | Sync  | Warn  | 6.29M      | 159.0        | 291           | 1      |
 
-### SingleThread
+#### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Debug | 485.7K     | 2,059        | 289           | 1      |
@@ -47,15 +49,16 @@ outline: deep
 *Протестировано на Intel Core i9-9880H (2.30 ГГц).*
 :::
 
-Данные бенчмарки измеряют адаптер `TelemetryLogger` — мост между стандартным пакетом `log` и `ulog`. Каждый вызов проходит через совместимый с `log.Print` вход, фильтруется по настроенному уровню (`LevelError`) и пишется в `io.Discard`.
+### TelemetryLogger adapter
+Мост между стандартным пакетом `log` и `ulog`. Каждый вызов проходит через совместимый с `log.Print` вход, фильтруется по настроенному уровню (`LevelError`) и пишется в `io.Discard`.
 
-### MultiThread
+#### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Error | 1.01M      | 1,066        | 305           | 2      |
 | Sync  | Error | 1.34M      | 747.0        | 304           | 2      |
 
-### SingleThread
+#### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Error | 1.12M      | 896.8        | 305           | 2      |

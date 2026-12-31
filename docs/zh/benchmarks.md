@@ -11,9 +11,11 @@ outline: deep
 :::
 
 ## Core Performance
-这些基准测试通过写入 `io.Discard` 来测量**格式化和上下文提取的成本**。
 
-### MultiThread
+### Telemetry
+这些基准测试测量核心 `Telemetry`：通过写入 `io.Discard` 测量格式化和上下文提取的成本。
+
+#### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Debug | 2.46M      | 407.3        | 292           | 1      |
@@ -25,7 +27,7 @@ outline: deep
 | Async | Warn  | 4.12M      | 242.7        | 290           | 1      |
 | Sync  | Warn  | 6.29M      | 159.0        | 291           | 1      |
 
-### SingleThread
+#### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Debug | 485.7K     | 2,059        | 289           | 1      |
@@ -47,15 +49,16 @@ Async 模式为每次调用增加队列开销；它的优势不在于降低单�
 *在 Intel Core i9-9880H (2.30 GHz) 上测试。*
 :::
 
-这些基准测试衡量 `TelemetryLogger` 适配器 —— 标准库 `log` 包与 `ulog` 之间的桥梁。每次调用都经过与 `log.Print` 兼容的入口，按配置的级别（`LevelError`）过滤后写入 `io.Discard`。
+### TelemetryLogger adapter
+标准库 `log` 包与 `ulog` 之间的桥梁。每次调用都经过与 `log.Print` 兼容的入口，按配置的级别（`LevelError`）过滤后写入 `io.Discard`。
 
-### MultiThread
+#### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Error | 1.01M      | 1,066        | 305           | 2      |
 | Sync  | Error | 1.34M      | 747.0        | 304           | 2      |
 
-### SingleThread
+#### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Error | 1.12M      | 896.8        | 305           | 2      |

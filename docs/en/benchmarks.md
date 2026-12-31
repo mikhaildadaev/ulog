@@ -10,9 +10,11 @@ I recommend that you test `ulog` alongside other libraries and choose the tool t
 :::
 
 ## Core Performance
-These benchmarks measure the **cost of formatting and extracting context** by writing to `io.Discard`.
 
-### MultiThread
+### Telemetry
+These benchmarks measure the core `Telemetry`: the cost of formatting and extracting context by writing to `io.Discard`.
+
+#### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Debug | 2.46M      | 407.3        | 292           | 1      |
@@ -24,7 +26,7 @@ These benchmarks measure the **cost of formatting and extracting context** by wr
 | Async | Warn  | 4.12M      | 242.7        | 290           | 1      |
 | Sync  | Warn  | 6.29M      | 159.0        | 291           | 1      |
 
-### SingleThread
+#### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Debug | 485.7K     | 2,059        | 289           | 1      |
@@ -46,15 +48,16 @@ Async mode adds queue overhead per call; its benefit is not lower per-call laten
 *Benchmarked on Intel Core i9-9880H (2.30 GHz).*
 :::
 
-These benchmarks measure the `TelemetryLogger` adapter — the bridge from the standard `log` package to `ulog`. Each call goes through `log.Print`-compatible entry, is filtered by the configured level (`LevelError`), and is written to `io.Discard`.
+### TelemetryLogger adapter
+A bridge from the standard `log` package to `ulog`. Each call goes through a `log.Print`-compatible entry, is filtered by the configured level (`LevelError`), and is written to `io.Discard`.
 
-### MultiThread
+#### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Error | 1.01M      | 1,066        | 305           | 2      |
 | Sync  | Error | 1.34M      | 747.0        | 304           | 2      |
 
-### SingleThread
+#### SingleThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
 |-------|-------|------------|--------------|---------------|--------|
 | Async | Error | 1.12M      | 896.8        | 305           | 2      |
