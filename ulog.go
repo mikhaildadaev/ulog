@@ -66,7 +66,7 @@ var (
 	defaultFormat     = FormatJson
 	defaultLevel      = LevelInfo
 	defaultMode       = ModeSync
-	defaultType       = DataLog
+	defaultType       = DataAll
 )
 var defaultIgnoredErrors = [][]byte{
 	[]byte("EOF"),
