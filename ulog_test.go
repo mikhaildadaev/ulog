@@ -75,6 +75,1438 @@ func Test_core_constructors_newTelemetryLog(t *testing.T) {
 		t.Errorf("Expected 'test text', got %q", buf.String())
 	}
 }
+func Test_core_factories_newSinkDiscord(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("expected POST, got %s", r.Method)
+		}
+		var data DiscordData
+		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+			t.Errorf("failed to decode JSON: %v", err)
+		}
+		if data.UserName != "ULOG Test Bot" {
+			t.Errorf("expected username 'ULOG Test Bot', got '%s'", data.UserName)
+		}
+		if data.Content != "test" {
+			t.Errorf("expected content 'test', got '%s'", data.Content)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	sinkDiscord, errDiscord := NewSinkDiscord(server.URL, "ULOG Test Bot", "", true)
+	if errDiscord != nil {
+		t.Fatalf("NewSinkDiscord: %v", errDiscord)
+	}
+	defer sinkDiscord.Close()
+	fields := []Field{
+		String("environment", "production"),
+		String("message", "test"),
+	}
+	_, err := sinkDiscord.WriteWithAttributes(
+		WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		},
+		fields,
+	)
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+}
+func Test_core_factories_newSinkKafka(t *testing.T) {
+	t.Run("all_invalid_keys_leave_empty_key", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var records struct {
+				Records []KafkaData `json:"records"`
+			}
+			json.NewDecoder(r.Body).Decode(&records)
+			if len(records.Records) != 1 {
+				t.Fatal("expected 1 record")
+			}
+			if records.Records[0].Key != "" {
+				t.Errorf("key = %q, want empty: invalid key must not be written raw", records.Records[0].Key)
+			}
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
+		if errKafka != nil {
+			t.Fatalf("NewSinkKafka: %v", errKafka)
+		}
+		defer sinkKafka.Close()
+		fields := []Field{
+			String("trace_id", "bad"),
+			String("span_id", "also-bad"),
+		}
+		_, err := sinkKafka.WriteWithAttributes(
+			WriteAttributes{
+				typeLevel: LevelError,
+				typeData:  DataLog,
+			},
+			fields,
+		)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+	})
+	t.Run("batch_byte_drop", func(t *testing.T) {
+		var received atomic.Int64
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			received.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
+		if errKafka != nil {
+			t.Fatalf("NewSinkKafka: %v", errKafka)
+		}
+		defer sinkKafka.Close()
+		for i := 0; i < 100; i++ {
+			_, err := sinkKafka.WriteWithAttributes(
+				WriteAttributes{
+					typeLevel: LevelInfo,
+					typeData:  DataLog,
+				},
+				[]Field{String("message", "x")},
+			)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		}
+		time.Sleep(100 * time.Millisecond)
+		if got := received.Load(); got < 1 {
+			t.Error("expected flushed batch on count (100 light records), got none")
+		}
+		big := strings.Repeat("x", 900*1024)
+		_, err := sinkKafka.WriteWithAttributes(
+			WriteAttributes{
+				typeLevel: LevelInfo,
+				typeData:  DataLog,
+			},
+			[]Field{String("message", big)},
+		)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		time.Sleep(100 * time.Millisecond)
+		if got := received.Load(); got != 1 {
+			t.Errorf("expected 1 batch (count-flush), got %d: 900KB record must be dropped before send, not 413-retry", got)
+		}
+	})
+	t.Run("happy_path", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodPost {
+				t.Errorf("expected POST, got %s", r.Method)
+			}
+			if r.Header.Get("Content-Type") != "application/vnd.kafka.json.v2+json" {
+				t.Errorf("expected Content-Type 'application/vnd.kafka.json.v2+json', got '%s'", r.Header.Get("Content-Type"))
+			}
+			var records struct {
+				Records []KafkaData `json:"records"`
+			}
+			json.NewDecoder(r.Body).Decode(&records)
+			if len(records.Records) != 1 {
+				t.Fatal("expected 1 record")
+			}
+			record := records.Records[0]
+			var value map[string]interface{}
+			json.Unmarshal(record.Value, &value)
+			expectedFields := map[string]interface{}{
+				"service":  "test-service",
+				"message":  "test",
+				"trace_id": "5b8efff798038103d269b633813fc700",
+				"node_id":  "node-01",
+				"count":    float64(42),
+				"duration": "5s",
+				"_level":   "ERROR",
+				"_type":    "LOG",
+			}
+			for key, want := range expectedFields {
+				if got := value[key]; got != want {
+					t.Errorf("%s: expected '%v', got '%v'", key, want, got)
+				}
+			}
+			if record.Key != "5b8efff798038103d269b633813fc700" {
+				t.Errorf("key: expected '5b8efff798038103d269b633813fc700', got '%s'", record.Key)
+			}
+			if _, ok := value["_timestamp"]; !ok {
+				t.Error("_timestamp missing")
+			}
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
+		if errKafka != nil {
+			t.Fatalf("NewSinkKafka: %v", errKafka)
+		}
+		defer sinkKafka.Close()
+		fields := []Field{
+			String("service", "test-service"),
+			String("message", "test"),
+			String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+			String("node_id", "node-01"),
+			Int("count", 42),
+			Duration("duration", 5*time.Second),
+		}
+		_, err := sinkKafka.WriteWithAttributes(
+			WriteAttributes{
+				typeLevel: LevelError,
+				typeData:  DataLog,
+			},
+			fields,
+		)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+	})
+	t.Run("invalid_trace_occupies_slot", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var records struct {
+				Records []KafkaData `json:"records"`
+			}
+			json.NewDecoder(r.Body).Decode(&records)
+			if len(records.Records) != 1 {
+				t.Fatal("expected 1 record")
+			}
+			if records.Records[0].Key != "" {
+				t.Errorf("key = %q, want empty: invalid trace_id must occupy slot, not yield to node_id/span_id", records.Records[0].Key)
+			}
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
+		if errKafka != nil {
+			t.Fatalf("NewSinkKafka: %v", errKafka)
+		}
+		defer sinkKafka.Close()
+		fields := []Field{
+			String("trace_id", "not-a-trace-id"),
+			String("span_id", "0000000000000002"),
+			String("node_id", "node-01"),
+		}
+		_, err := sinkKafka.WriteWithAttributes(
+			WriteAttributes{
+				typeLevel: LevelError,
+				typeData:  DataLog,
+			},
+			fields,
+		)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+	})
+	t.Run("merge_rejects_oversized_part", func(t *testing.T) {
+		big := strings.Repeat("x", 900*1024)
+		valueJSON, err := json.Marshal(big)
+		if err != nil {
+			t.Fatalf("marshal value: %v", err)
+		}
+		part, err := json.Marshal(KafkaBatch{
+			Records: []KafkaData{{Value: json.RawMessage(valueJSON)}},
+		})
+		if err != nil {
+			t.Fatalf("marshal part: %v", err)
+		}
+		_, err = mergeKafkaBatch([][]byte{part})
+		if err != nil {
+			t.Errorf("mergeKafkaBatch must not drop by size (drop lives in flush, not merger); got err: %v", err)
+		}
+	})
+}
+func Test_core_factories_newSinkLoki(t *testing.T) {
+	var wg sync.WaitGroup
+	wg.Add(1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer wg.Done()
+		if r.Method != http.MethodPost {
+			t.Errorf("wrong method: %s", r.Method)
+		}
+		if r.Header.Get("Content-Type") != "application/x-protobuf" {
+			t.Errorf("wrong Content-Type: %s", r.Header.Get("Content-Type"))
+		}
+		rawBody, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("failed to read body: %v", err)
+			return
+		}
+		writeBody(t, rawBody)
+		rls, err := protobufAll(rawBody, 1)
+		if err != nil || len(rls) != 1 {
+			t.Fatalf("expected 1 ResourceLogs, got %d (err: %v)", len(rls), err)
+		}
+		rl := rls[0]
+		resource, _, err := protobufFirst(rl, 1)
+		if err != nil {
+			t.Fatalf("resource not found: %v", err)
+		}
+		resAttrs, err := protobufAll(resource, 1)
+		if err != nil || len(resAttrs) != 6 {
+			t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
+			return
+		}
+		expectedResourceAttrs := map[string]string{
+			"deployment.environment.name": "production",
+			"service.name":                "test-service",
+			"service.namespace":           "payments",
+			"telemetry.sdk.language":      UlogLanguage,
+			"telemetry.sdk.name":          UlogName,
+			"telemetry.sdk.version":       UlogVersion,
+		}
+		foundResourceAttrs := make(map[string]string, len(resAttrs))
+		for _, a := range resAttrs {
+			k, v, err := protobufKeyValue(a)
+			if err != nil {
+				t.Fatalf("resource attribute: %v", err)
+			}
+			foundResourceAttrs[k] = v
+		}
+		for key, want := range expectedResourceAttrs {
+			if got, ok := foundResourceAttrs[key]; !ok {
+				t.Errorf("resource attribute %q not found", key)
+			} else if got != want {
+				t.Errorf("resource attribute %q: expected %q, got %q", key, want, got)
+			}
+		}
+		sls, err := protobufAll(rl, 2)
+		if err != nil || len(sls) != 1 {
+			t.Fatalf("expected 1 ScopeLogs, got %d (err: %v)", len(sls), err)
+		}
+		lrs, err := protobufAll(sls[0], 2)
+		if err != nil || len(lrs) != 1 {
+			t.Fatalf("expected 1 LogRecord, got %d (err: %v)", len(lrs), err)
+		}
+		lr := lrs[0]
+		bodyRaw, _, err := protobufFirst(lr, 5)
+		if err != nil {
+			t.Fatalf("body not found: %v", err)
+		}
+		bodyVal, _, err := protobufFirst(bodyRaw, 1)
+		if err != nil {
+			t.Fatalf("body.string_value not found: %v", err)
+		}
+		if string(bodyVal) != "test" {
+			t.Errorf("wrong message: %q", bodyVal)
+		}
+		sevNumP, _, err := protobufFirst(lr, 2)
+		if err != nil {
+			t.Fatalf("severity_number not found: %v", err)
+		}
+		if protobufVarintVal(sevNumP) != 17 {
+			t.Errorf("wrong severity number: %d, want 17 (ERROR)", protobufVarintVal(sevNumP))
+		}
+		sevTextP, _, err := protobufFirst(lr, 3)
+		if err != nil {
+			t.Fatalf("severity_text not found: %v", err)
+		}
+		if string(sevTextP) != "ERROR" {
+			t.Errorf("wrong severity text: %s", sevTextP)
+		}
+		traceRaw, _, err := protobufFirst(lr, 9)
+		if err != nil {
+			t.Fatalf("trace_id not found: %v", err)
+		}
+		if got := hex.EncodeToString(traceRaw); got != "5b8efff798038103d269b633813fc700" {
+			t.Errorf("wrong trace_id: %s", got)
+		}
+		spanRaw, _, err := protobufFirst(lr, 10)
+		if err != nil {
+			t.Fatalf("span_id not found: %v", err)
+		}
+		if got := hex.EncodeToString(spanRaw); got != "eee19b7ec3c1b100" {
+			t.Errorf("wrong span_id: %s", got)
+		}
+		timeP, _, err := protobufFirst(lr, 1)
+		if err != nil || protobufUint64(timeP) == 0 {
+			t.Error("timeUnixNano is empty or missing")
+		}
+		obsP, _, err := protobufFirst(lr, 11)
+		if err != nil || protobufUint64(obsP) == 0 {
+			t.Error("observedTimeUnixNano is empty or missing")
+		}
+		flagsP, _, err := protobufFirst(lr, 8)
+		if err != nil {
+			t.Fatalf("flags not found: %v", err)
+		}
+		if protobufUint32(flagsP) != uint32(traceFlagsSampled) {
+			t.Errorf("wrong flags: %d, want %d (sampled)", protobufUint32(flagsP), uint32(traceFlagsSampled))
+		}
+		recAttrs, err := protobufAll(lr, 6)
+		if err != nil {
+			t.Fatalf("record attributes: %v", err)
+		}
+		foundUserID := false
+		for _, a := range recAttrs {
+			k, v, err := protobufKeyValue(a)
+			if err != nil {
+				t.Fatalf("record attribute: %v", err)
+			}
+			switch k {
+			case "service", "namespace", "environment":
+				t.Errorf("resource attribute %q should NOT be in LogRecord.Attributes", k)
+			case "message":
+				t.Error("message should NOT be in LogRecord.Attributes (it's top-level body)")
+			case "trace_id", "span_id":
+				t.Errorf("%s should NOT be in LogRecord.Attributes (it's top-level)", k)
+			case "flags":
+				t.Error("flags should NOT be in LogRecord.Attributes (it's top-level)")
+			}
+			if k == "user_id" && v == "019687278c7e800087cbbdba4f634d9f" {
+				foundUserID = true
+			}
+		}
+		if !foundUserID {
+			t.Error("user_id attribute not found")
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkLoki, errLoki := NewSinkLoki(server.URL,
+		WithHttpDisabledBatch(),
+	)
+	if errLoki != nil {
+		t.Fatalf("NewSinkLoki: %v", errLoki)
+	}
+	defer sinkLoki.Close()
+	fields := []Field{
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("message", "test"),
+		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	}
+	_, err := sinkLoki.WriteWithAttributes(
+		WriteAttributes{
+			typeData:  DataLog,
+			typeLevel: LevelError,
+		},
+		fields,
+	)
+	if err != nil {
+		t.Fatalf("error: %v", err)
+	}
+	wg.Wait()
+}
+func Test_core_factories_newSinkOTLP(t *testing.T) {
+	var mu sync.Mutex
+	payloads := make(map[string][][]byte)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("failed to read body: %v", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		mu.Lock()
+		payloads[r.URL.Path] = append(payloads[r.URL.Path], body)
+		mu.Unlock()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkOTLP, errOTLP := NewSinkOTLP(server.URL,
+		WithHttpDisabledBatch(),
+	)
+	if errOTLP != nil {
+		t.Fatalf("NewSinkOTLP: %v", errOTLP)
+	}
+	teeSink := NewTeeSink(sinkOTLP)
+	telemetry := NewTelemetry(
+		WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
+		WithMode(ModeSync, teeSink),
+		WithFormat(FormatJson),
+	)
+	defer telemetry.Close()
+	telemetry.Error(DefaultExamContext, DataLog,
+		String("namespace", "test-loki"),
+		String("message", "test"),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
+	)
+	telemetry.Error(DefaultExamContext, DataMetric,
+		String("namespace", "test-prometheus"),
+		String("name", "http_requests_total"),
+		String("type", "counter"),
+		Float64("value", 42.0),
+		String("method", "GET"),
+		String("path", "/api/users"),
+	)
+	telemetry.Error(DefaultExamContext, DataMetric,
+		String("namespace", "test-prometheus"),
+		String("name", "cpu_usage"),
+		String("type", "gauge"),
+		Float64("value", 0.75),
+		String("method", "GET"),
+		String("path", "/api/users"),
+	)
+	telemetry.Error(DefaultExamContext, DataMetric,
+		String("namespace", "test-prometheus"),
+		String("name", "http_request_duration_seconds"),
+		String("type", "histogram"),
+		Int64("count", 150),
+		Float64("sum", 12.5),
+		Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
+		Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
+		String("method", "GET"),
+		String("path", "/api/users"),
+	)
+	telemetry.Error(DefaultExamContext, DataTrace,
+		String("namespace", "test-tempo"),
+		String("name", "test"),
+		Kind(KindServer),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		Duration("duration", 150*time.Millisecond),
+		Time("start_time", time.Now().Add(-5*time.Second)),
+		String("status", "OK"),
+		String("status_message", "everything is fine"),
+		Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		String("http.method", "GET"),
+		String("http.url", "/api/users"),
+		Int("http.status_code", 200),
+	)
+	mu.Lock()
+	defer mu.Unlock()
+	for _, path := range []string{"/logs", "/metrics", "/traces"} {
+		if _, ok := payloads[path]; !ok {
+			t.Errorf("no payload received on %s", path)
+		}
+	}
+	if raw, ok := payloads["/logs"]; ok {
+		rls, err := protobufAll(raw[0], 1)
+		if err != nil || len(rls) != 1 {
+			t.Fatalf("expected 1 ResourceLogs, got %d (err: %v)", len(rls), err)
+		}
+		sls, err := protobufAll(rls[0], 2)
+		if err != nil || len(sls) != 1 {
+			t.Fatalf("expected 1 ScopeLogs, got %d (err: %v)", len(sls), err)
+		}
+		lrs, err := protobufAll(sls[0], 2)
+		if err != nil || len(lrs) != 1 {
+			t.Fatalf("expected 1 LogRecord, got %d (err: %v)", len(lrs), err)
+		}
+		lr := lrs[0]
+		if traceRaw, _, err := protobufFirst(lr, 9); err != nil ||
+			hex.EncodeToString(traceRaw) != "5b8efff798038103d269b633813fc700" {
+			t.Errorf("trace_id: got %x, want hex", traceRaw)
+		}
+		if spanRaw, _, err := protobufFirst(lr, 10); err != nil ||
+			hex.EncodeToString(spanRaw) != "eee19b7ec3c1b100" {
+			t.Errorf("span_id: got %x, want hex", spanRaw)
+		}
+		if flagsRaw, _, err := protobufFirst(lr, 8); err != nil || protobufUint32(flagsRaw) != uint32(traceFlagsSampled) {
+			t.Errorf("flags: got %d, want %d (sampled)", protobufUint32(flagsRaw), uint32(traceFlagsSampled))
+		}
+		if timeRaw, _, err := protobufFirst(lr, 1); err != nil || protobufUint64(timeRaw) == 0 {
+			t.Error("timeUnixNano is empty or missing")
+		}
+		if obsRaw, _, err := protobufFirst(lr, 11); err != nil || protobufUint64(obsRaw) == 0 {
+			t.Error("observedTimeUnixNano is empty or missing")
+		}
+		bodyRaw, _, err := protobufFirst(lr, 5)
+		if err != nil {
+			t.Fatalf("body not found: %v", err)
+		}
+		if bodyVal, _, err := protobufFirst(bodyRaw, 1); err != nil || string(bodyVal) != "test" {
+			t.Errorf("body: got %q, want %q", bodyVal, "test")
+		}
+	}
+	if raws, ok := payloads["/metrics"]; ok {
+		if len(raws) != 3 {
+			t.Fatalf("expected 3 metric payloads, got %d", len(raws))
+		}
+		for i, raw := range raws {
+			rms, err := protobufAll(raw, 1)
+			if err != nil || len(rms) != 1 {
+				t.Fatalf("metric #%d: expected 1 ResourceMetrics, got %d (err: %v)", i, len(rms), err)
+			}
+			sms, err := protobufAll(rms[0], 2)
+			if err != nil || len(sms) != 1 {
+				t.Fatalf("metric #%d: expected 1 ScopeMetrics, got %d (err: %v)", i, len(sms), err)
+			}
+			ms, err := protobufAll(sms[0], 2)
+			if err != nil || len(ms) != 1 {
+				t.Fatalf("metric #%d: expected 1 Metric, got %d (err: %v)", i, len(ms), err)
+			}
+			nameRaw, _, err := protobufFirst(ms[0], 1)
+			if err != nil {
+				t.Fatalf("metric #%d: name not found: %v", i, err)
+			}
+			switch string(nameRaw) {
+			case "http_requests_total":
+				sumRaw, _, err := protobufFirst(ms[0], 7)
+				if err != nil {
+					t.Fatalf("counter: Sum not found: %v", err)
+				}
+				if tmp, _, err := protobufFirst(sumRaw, 2); err != nil || protobufVarintVal(tmp) != 2 {
+					t.Errorf("counter: aggregation_temporality must be 2 (CUMULATIVE), got %d", protobufVarintVal(tmp))
+				}
+				if tmp, _, err := protobufFirst(sumRaw, 3); err != nil || protobufVarintVal(tmp) != 1 {
+					t.Errorf("counter: is_monotonic must be true")
+				}
+				dps, err := protobufAll(sumRaw, 1)
+				if err != nil || len(dps) != 1 {
+					t.Fatalf("counter: expected 1 data point, got %d (err: %v)", len(dps), err)
+				}
+				if timeRaw, _, err := protobufFirst(dps[0], 3); err != nil || protobufUint64(timeRaw) == 0 {
+					t.Error("counter: time_unix_nano is empty or missing")
+				}
+				if startRaw, _, err := protobufFirst(dps[0], 2); err != nil || protobufUint64(startRaw) == 0 {
+					t.Error("counter: start_time_unix_nano is empty or missing")
+				}
+				if valRaw, _, err := protobufFirst(dps[0], 4); err != nil || math.Float64frombits(protobufUint64(valRaw)) != 42.0 {
+					t.Errorf("counter value: got %f, want 42", math.Float64frombits(protobufUint64(valRaw)))
+				}
+			case "cpu_usage":
+				if _, _, err := protobufFirst(ms[0], 5); err != nil {
+					t.Errorf("gauge: expected Gauge, got nil")
+				}
+				if _, _, err := protobufFirst(ms[0], 7); err == nil {
+					t.Error("gauge: should not have Sum")
+				}
+				if _, _, err := protobufFirst(ms[0], 9); err == nil {
+					t.Error("gauge: should not have Histogram")
+				}
+				gaugeRaw, _, err := protobufFirst(ms[0], 5)
+				if err != nil {
+					t.Fatalf("gauge: %v", err)
+				}
+				dps, err := protobufAll(gaugeRaw, 1)
+				if err != nil || len(dps) != 1 {
+					t.Fatalf("gauge: expected 1 data point, got %d (err: %v)", len(dps), err)
+				}
+				if valRaw, _, err := protobufFirst(dps[0], 4); err != nil || math.Float64frombits(protobufUint64(valRaw)) != 0.75 {
+					t.Errorf("gauge value: got %f, want 0.75", math.Float64frombits(protobufUint64(valRaw)))
+				}
+			case "http_request_duration_seconds":
+				histRaw, _, err := protobufFirst(ms[0], 9)
+				if err != nil {
+					t.Fatalf("histogram: %v", err)
+				}
+				if tmp, _, err := protobufFirst(histRaw, 2); err != nil || protobufVarintVal(tmp) != 2 {
+					t.Errorf("histogram temporality: got %d, want 2 (CUMULATIVE)", protobufVarintVal(tmp))
+				}
+				dps, err := protobufAll(histRaw, 1)
+				if err != nil || len(dps) != 1 {
+					t.Fatalf("histogram: expected 1 data point, got %d (err: %v)", len(dps), err)
+				}
+				dp := dps[0]
+				if cntRaw, _, err := protobufFirst(dp, 4); err != nil || protobufUint64(cntRaw) != 150 {
+					t.Errorf("histogram count: got %d, want 150", protobufUint64(cntRaw))
+				}
+				if sumRaw, _, err := protobufFirst(dp, 5); err != nil || math.Float64frombits(protobufUint64(sumRaw)) != 12.5 {
+					t.Errorf("histogram sum: got %f, want 12.5", math.Float64frombits(protobufUint64(sumRaw)))
+				}
+				bucketsRaw, err := protobufAll(dp, 6)
+				if err != nil {
+					t.Fatalf("histogram bucketCounts: %v", err)
+				}
+				var buckets []uint64
+				if len(bucketsRaw) == 1 && len(bucketsRaw[0]) > 0 && len(bucketsRaw[0])%8 == 0 {
+					for i := 0; i < len(bucketsRaw[0]); i += 8 {
+						buckets = append(buckets, binary.LittleEndian.Uint64(bucketsRaw[0][i:i+8]))
+					}
+				} else {
+					for _, b := range bucketsRaw {
+						buckets = append(buckets, protobufUint64(b))
+					}
+				}
+				wantBuckets := []uint64{10, 40, 70, 30, 0}
+				if len(buckets) != len(wantBuckets) {
+					t.Fatalf("histogram bucketCounts: got %d, want %d", len(buckets), len(wantBuckets))
+				}
+				for j, want := range wantBuckets {
+					if got := buckets[j]; got != want {
+						t.Errorf("histogram bucketCounts[%d]: got %d, want %d", j, got, want)
+					}
+				}
+				boundsRaw, err := protobufAll(dp, 7)
+				if err != nil {
+					t.Fatalf("histogram explicitBounds: %v", err)
+				}
+				var bounds []float64
+				if len(boundsRaw) == 1 && len(boundsRaw[0]) > 0 && len(boundsRaw[0])%8 == 0 {
+					for i := 0; i < len(boundsRaw[0]); i += 8 {
+						bounds = append(bounds, math.Float64frombits(binary.LittleEndian.Uint64(boundsRaw[0][i:i+8])))
+					}
+				} else {
+					for _, b := range boundsRaw {
+						bounds = append(bounds, math.Float64frombits(protobufUint64(b)))
+					}
+				}
+				if len(bounds) != 4 {
+					t.Errorf("histogram explicitBounds: got %d, want 4", len(bounds))
+				}
+			default:
+				t.Errorf("unexpected metric name: %q", nameRaw)
+			}
+		}
+	}
+	if raw, ok := payloads["/traces"]; ok {
+		rss, err := protobufAll(raw[0], 1)
+		if err != nil || len(rss) != 1 {
+			t.Fatalf("expected 1 ResourceSpans, got %d (err: %v)", len(rss), err)
+		}
+		sss, err := protobufAll(rss[0], 2)
+		if err != nil || len(sss) != 1 {
+			t.Fatalf("expected 1 ScopeSpans, got %d (err: %v)", len(sss), err)
+		}
+		spans, err := protobufAll(sss[0], 2)
+		if err != nil || len(spans) != 1 {
+			t.Fatalf("expected 1 Span, got %d (err: %v)", len(spans), err)
+		}
+		span := spans[0]
+		if traceRaw, _, err := protobufFirst(span, 1); err != nil ||
+			hex.EncodeToString(traceRaw) != "5b8efff798038103d269b633813fc700" {
+			t.Errorf("trace_id: got %x, want hex", traceRaw)
+		}
+		if spanRaw, _, err := protobufFirst(span, 2); err != nil ||
+			hex.EncodeToString(spanRaw) != "eee19b7ec3c1b100" {
+			t.Errorf("span_id: got %x, want hex", spanRaw)
+		}
+		if parentRaw, _, err := protobufFirst(span, 4); err != nil ||
+			hex.EncodeToString(parentRaw) != "aaa19b7ec3c1b100" {
+			t.Errorf("parent_span_id: got %x, want hex", parentRaw)
+		}
+		if kindRaw, _, err := protobufFirst(span, 6); err != nil || protobufVarintVal(kindRaw) != 2 {
+			t.Errorf("kind: got %d, want 2 (SERVER)", protobufVarintVal(kindRaw))
+		}
+		startRaw, _, err := protobufFirst(span, 7)
+		if err != nil {
+			t.Fatalf("start_time not found: %v", err)
+		}
+		endRaw, _, err := protobufFirst(span, 8)
+		if err != nil {
+			t.Fatalf("end_time not found: %v", err)
+		}
+		dur := time.Duration(protobufUint64(endRaw) - protobufUint64(startRaw))
+		if dur < 140*time.Millisecond || dur > 200*time.Millisecond {
+			t.Errorf("duration: got %v, want ~150ms", dur)
+		}
+		attrs, err := protobufAll(span, 9)
+		if err != nil || len(attrs) != 3 {
+			t.Errorf("attributes: got %d, want 3 (err: %v)", len(attrs), err)
+		}
+		links, err := protobufAll(span, 13)
+		if err != nil || len(links) != 1 {
+			t.Fatalf("links: got %d, want 1 (err: %v)", len(links), err)
+		}
+		if traceRaw, _, err := protobufFirst(links[0], 1); err != nil ||
+			hex.EncodeToString(traceRaw) != "5b8efff798038103d269b633813fc701" {
+			t.Errorf("link trace_id: got %x, want hex", traceRaw)
+		}
+		if lspanRaw, _, err := protobufFirst(links[0], 2); err != nil ||
+			hex.EncodeToString(lspanRaw) != "eee19b7ec3c1b101" {
+			t.Errorf("link span_id: got %x, want hex", lspanRaw)
+		}
+		statusRaw, _, err := protobufFirst(span, 15)
+		if err != nil {
+			t.Fatalf("status not found: %v", err)
+		}
+		if msgRaw, _, err := protobufFirst(statusRaw, 2); err != nil || string(msgRaw) != "everything is fine" {
+			t.Errorf("wrong status.message: expected %q, got %q", "everything is fine", msgRaw)
+		}
+		if codeRaw, _, err := protobufFirst(statusRaw, 3); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
+			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
+		}
+	}
+}
+func Test_core_factories_newSinkPrometheus(t *testing.T) {
+	tests := []struct {
+		name         string
+		metricName   string
+		expectedTemp int
+		expectedMono bool
+	}{
+		{
+			name:         "counter",
+			metricName:   "http_requests_total",
+			expectedTemp: 2,
+			expectedMono: true,
+		},
+		{
+			name:         "histogram",
+			metricName:   "http_request_duration_seconds",
+			expectedTemp: 2,
+			expectedMono: false,
+		},
+		{
+			name:         "gauge",
+			metricName:   "cpu_usage",
+			expectedTemp: 0,
+			expectedMono: false,
+		},
+	}
+	skipKeys := map[string]bool{
+		"name":            true,
+		"value":           true,
+		"type":            true,
+		"count":           true,
+		"sum":             true,
+		"bucket_counts":   true,
+		"explicit_bounds": true,
+		"service":         true,
+		"namespace":       true,
+		"environment":     true,
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var requestCount atomic.Int64
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requestCount.Add(1)
+				if r.Method != http.MethodPost {
+					t.Errorf("wrong method: %s", r.Method)
+				}
+				if r.Header.Get("Content-Type") != "application/x-protobuf" {
+					t.Errorf("wrong Content-Type: %s", r.Header.Get("Content-Type"))
+				}
+				rawBody, err := io.ReadAll(r.Body)
+				if err != nil {
+					t.Errorf("failed to read body: %v", err)
+					return
+				}
+				writeBody(t, rawBody)
+				rms, err := protobufAll(rawBody, 1)
+				if err != nil || len(rms) != 1 {
+					t.Fatalf("expected 1 ResourceMetrics, got %d (err: %v)", len(rms), err)
+				}
+				rm := rms[0]
+				resource, _, err := protobufFirst(rm, 1)
+				if err != nil {
+					t.Fatalf("resource not found: %v", err)
+				}
+				resAttrs, err := protobufAll(resource, 1)
+				if err != nil || len(resAttrs) != 6 {
+					t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
+					return
+				}
+				expectedResourceAttrs := map[string]string{
+					"deployment.environment.name": "production",
+					"service.name":                "test-service",
+					"service.namespace":           "payments",
+					"telemetry.sdk.language":      UlogLanguage,
+					"telemetry.sdk.name":          UlogName,
+					"telemetry.sdk.version":       UlogVersion,
+				}
+				foundResourceAttrs := make(map[string]string, len(resAttrs))
+				for _, a := range resAttrs {
+					k, v, err := protobufKeyValue(a)
+					if err != nil {
+						t.Fatalf("resource attribute: %v", err)
+					}
+					foundResourceAttrs[k] = v
+				}
+				for key, want := range expectedResourceAttrs {
+					if got, ok := foundResourceAttrs[key]; !ok {
+						t.Errorf("resource attribute %q not found", key)
+					} else if got != want {
+						t.Errorf("resource attribute %q: expected %q, got %q", key, want, got)
+					}
+				}
+				sms, err := protobufAll(rm, 2)
+				if err != nil || len(sms) != 1 {
+					t.Fatalf("expected 1 ScopeMetrics, got %d (err: %v)", len(sms), err)
+				}
+				sm := sms[0]
+				scope, _, err := protobufFirst(sm, 1)
+				if err != nil {
+					t.Fatalf("scope not found: %v", err)
+				}
+				scopeName, _, err := protobufFirst(scope, 1)
+				if err != nil || string(scopeName) != UlogName {
+					t.Errorf("expected scope.name=ulog, got %q", scopeName)
+				}
+				scopeVer, _, err := protobufFirst(scope, 2)
+				if err != nil || string(scopeVer) != UlogVersion {
+					t.Errorf("expected scope.version=%s, got %q", UlogVersion, scopeVer)
+				}
+				ms, err := protobufAll(sm, 2)
+				if err != nil || len(ms) != 1 {
+					t.Fatalf("expected 1 metric, got %d (err: %v)", len(ms), err)
+				}
+				metric := ms[0]
+				nameRaw, _, err := protobufFirst(metric, 1)
+				if err != nil || string(nameRaw) != tt.metricName {
+					t.Errorf("wrong metric name: expected %q, got %q", tt.metricName, nameRaw)
+				}
+				checkDataPointAttrs := func(dp []byte, attrField int) {
+					attrs, err := protobufAll(dp, attrField)
+					if err != nil {
+						t.Fatalf("dataPoint attributes: %v", err)
+					}
+					found := make(map[string]string, len(attrs))
+					for _, a := range attrs {
+						k, v, err := protobufKeyValue(a)
+						if err != nil {
+							t.Fatalf("dataPoint attribute: %v", err)
+						}
+						if skipKeys[k] {
+							t.Errorf("attribute %q should NOT be in DataPoint.Attributes", k)
+						}
+						found[k] = v
+					}
+					for key, want := range map[string]string{
+						"method": "GET",
+						"path":   "/api/users",
+					} {
+						if got, ok := found[key]; !ok {
+							t.Errorf("attribute %q not found in dataPoint", key)
+						} else if got != want {
+							t.Errorf("attribute %q: expected %q, got %q", key, want, got)
+						}
+					}
+				}
+				asDouble := func(dp []byte) float64 {
+					raw, _, err := protobufFirst(dp, 4)
+					if err != nil {
+						t.Fatalf("as_double not found: %v", err)
+					}
+					return math.Float64frombits(protobufUint64(raw))
+				}
+				unpackUint64 := func(fieldRaw [][]byte) []uint64 {
+					var out []uint64
+					if len(fieldRaw) == 1 && len(fieldRaw[0]) > 0 && len(fieldRaw[0])%8 == 0 {
+						for i := 0; i < len(fieldRaw[0]); i += 8 {
+							out = append(out, binary.LittleEndian.Uint64(fieldRaw[0][i:i+8]))
+						}
+						return out
+					}
+					for _, b := range fieldRaw {
+						out = append(out, protobufUint64(b))
+					}
+					return out
+				}
+				unpackFloat64 := func(fieldRaw [][]byte) []float64 {
+					var out []float64
+					if len(fieldRaw) == 1 && len(fieldRaw[0]) > 0 && len(fieldRaw[0])%8 == 0 {
+						for i := 0; i < len(fieldRaw[0]); i += 8 {
+							out = append(out, math.Float64frombits(binary.LittleEndian.Uint64(fieldRaw[0][i:i+8])))
+						}
+						return out
+					}
+					for _, b := range fieldRaw {
+						out = append(out, math.Float64frombits(protobufUint64(b)))
+					}
+					return out
+				}
+				switch tt.name {
+				case "counter":
+					if _, _, err := protobufFirst(metric, 5); err == nil {
+						t.Error("Counter should not have Gauge")
+					}
+					if _, _, err := protobufFirst(metric, 9); err == nil {
+						t.Error("Counter should not have Histogram")
+					}
+					sumRaw, _, err := protobufFirst(metric, 7)
+					if err != nil {
+						t.Fatalf("expected Sum (Counter), got none: %v", err)
+					}
+					if tmpRaw, _, err := protobufFirst(sumRaw, 2); err != nil || protobufVarintVal(tmpRaw) != uint64(tt.expectedTemp) {
+						t.Errorf("expected temporality %d, got %d", tt.expectedTemp, protobufVarintVal(tmpRaw))
+					}
+					monoRaw, _, err := protobufFirst(sumRaw, 3)
+					if err != nil || (protobufVarintVal(monoRaw) != 0) != tt.expectedMono {
+						t.Errorf("expected monotonic %v, got %d", tt.expectedMono, protobufVarintVal(monoRaw))
+					}
+					dps, err := protobufAll(sumRaw, 1)
+					if err != nil || len(dps) != 1 {
+						t.Fatalf("expected 1 dataPoint, got %d (err: %v)", len(dps), err)
+					}
+					dp := dps[0]
+					if got := asDouble(dp); got != 42.0 {
+						t.Errorf("wrong value: %f", got)
+					}
+					if startRaw, _, err := protobufFirst(dp, 2); err != nil || protobufUint64(startRaw) == 0 {
+						t.Error("start_time_unix_nano is empty")
+					}
+					if timeRaw, _, err := protobufFirst(dp, 3); err != nil || protobufUint64(timeRaw) == 0 {
+						t.Error("timeUnixNano is empty")
+					}
+					checkDataPointAttrs(dp, 7)
+				case "gauge":
+					if _, _, err := protobufFirst(metric, 7); err == nil {
+						t.Error("Gauge should not have Sum")
+					}
+					if _, _, err := protobufFirst(metric, 9); err == nil {
+						t.Error("Gauge should not have Histogram")
+					}
+					gaugeRaw, _, err := protobufFirst(metric, 5)
+					if err != nil {
+						t.Fatalf("expected Gauge, got none: %v", err)
+					}
+					dps, err := protobufAll(gaugeRaw, 1)
+					if err != nil || len(dps) != 1 {
+						t.Fatalf("expected 1 dataPoint, got %d (err: %v)", len(dps), err)
+					}
+					dp := dps[0]
+					if got := asDouble(dp); got != 0.75 {
+						t.Errorf("wrong value: %f", got)
+					}
+					if timeRaw, _, err := protobufFirst(dp, 3); err != nil || protobufUint64(timeRaw) == 0 {
+						t.Error("timeUnixNano is empty")
+					}
+					checkDataPointAttrs(dp, 7)
+				case "histogram":
+					if _, _, err := protobufFirst(metric, 7); err == nil {
+						t.Error("Histogram should not have Sum")
+					}
+					if _, _, err := protobufFirst(metric, 5); err == nil {
+						t.Error("Histogram should not have Gauge")
+					}
+					histRaw, _, err := protobufFirst(metric, 9)
+					if err != nil {
+						t.Fatalf("expected Histogram, got none: %v", err)
+					}
+					if tmpRaw, _, err := protobufFirst(histRaw, 2); err != nil || protobufVarintVal(tmpRaw) != uint64(tt.expectedTemp) {
+						t.Errorf("expected temporality %d, got %d", tt.expectedTemp, protobufVarintVal(tmpRaw))
+					}
+					dps, err := protobufAll(histRaw, 1)
+					if err != nil || len(dps) != 1 {
+						t.Fatalf("expected 1 dataPoint, got %d (err: %v)", len(dps), err)
+					}
+					dp := dps[0]
+					if cntRaw, _, err := protobufFirst(dp, 4); err != nil || protobufUint64(cntRaw) != 150 {
+						t.Errorf("expected count 150, got %d", protobufUint64(cntRaw))
+					}
+					if sumRaw, _, err := protobufFirst(dp, 5); err != nil || math.Float64frombits(protobufUint64(sumRaw)) != 12.5 {
+						t.Errorf("expected sum 12.5, got %f", math.Float64frombits(protobufUint64(sumRaw)))
+					}
+					bucketsRaw, err := protobufAll(dp, 6)
+					if err != nil {
+						t.Fatalf("histogram bucketCounts: %v", err)
+					}
+					buckets := unpackUint64(bucketsRaw)
+					wantBuckets := []uint64{10, 40, 70, 30, 0}
+					if len(buckets) != len(wantBuckets) {
+						t.Errorf("expected %d bucket counts, got %d", len(wantBuckets), len(buckets))
+					} else {
+						for j, want := range wantBuckets {
+							if got := buckets[j]; got != want {
+								t.Errorf("histogram bucketCounts[%d]: got %d, want %d", j, got, want)
+							}
+						}
+					}
+					boundsRaw, err := protobufAll(dp, 7)
+					if err != nil {
+						t.Fatalf("histogram explicitBounds: %v", err)
+					}
+					bounds := unpackFloat64(boundsRaw)
+					wantBounds := []float64{0.1, 0.5, 1.0, 5.0}
+					if len(bounds) != len(wantBounds) {
+						t.Errorf("expected %d explicit bounds, got %d", len(wantBounds), len(bounds))
+					} else {
+						for j, want := range wantBounds {
+							if got := bounds[j]; got != want {
+								t.Errorf("histogram explicitBounds[%d]: got %f, want %f", j, got, want)
+							}
+						}
+					}
+					if startRaw, _, err := protobufFirst(dp, 2); err != nil || protobufUint64(startRaw) == 0 {
+						t.Error("start_time_unix_nano is empty")
+					}
+					if timeRaw, _, err := protobufFirst(dp, 3); err != nil || protobufUint64(timeRaw) == 0 {
+						t.Error("timeUnixNano is empty")
+					}
+					checkDataPointAttrs(dp, 9)
+				}
+				w.WriteHeader(http.StatusOK)
+			}))
+			defer server.Close()
+			sinkPrometheus, errPrometheus := NewSinkPrometheus(server.URL,
+				WithHttpDisabledBatch(),
+			)
+			if errPrometheus != nil {
+				t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
+			}
+			defer sinkPrometheus.Close()
+			fields := []Field{
+				String("environment", "production"),
+				String("service", "test-service"),
+				String("namespace", "payments"),
+				String("name", tt.metricName),
+			}
+			switch tt.name {
+			case "counter":
+				fields = append(fields,
+					String("type", "counter"),
+					Float64("value", 42.0),
+					String("method", "GET"),
+					String("path", "/api/users"),
+				)
+			case "gauge":
+				fields = append(fields,
+					String("type", "gauge"),
+					Float64("value", 0.75),
+					String("method", "GET"),
+					String("path", "/api/users"),
+				)
+			case "histogram":
+				fields = append(fields,
+					String("type", "histogram"),
+					Int64("count", 150),
+					Float64("sum", 12.5),
+					Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
+					Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
+					String("method", "GET"),
+					String("path", "/api/users"),
+				)
+			}
+			_, err := sinkPrometheus.WriteWithAttributes(
+				WriteAttributes{
+					typeData:  DataMetric,
+					typeLevel: LevelError,
+				},
+				fields,
+			)
+			if err != nil {
+				t.Fatalf("error: %v", err)
+			}
+			deadline := time.Now().Add(2 * time.Second)
+			for time.Now().Before(deadline) && requestCount.Load() < 1 {
+				time.Sleep(10 * time.Millisecond)
+			}
+			if requestCount.Load() < 1 {
+				t.Fatal("no request received")
+			}
+		})
+	}
+}
+func Test_core_factories_newSinkSlack(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var data SlackData
+		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+			t.Errorf("failed to decode JSON: %v", err)
+		}
+		if data.Channel != "#alert" {
+			t.Errorf("expected channel '#alert', got '%s'", data.Channel)
+		}
+		if data.UserName != "ULOG Test Bot" {
+			t.Errorf("expected username 'ULOG Test Bot', got '%s'", data.UserName)
+		}
+		if data.Text != "test" {
+			t.Errorf("expected text 'test', got '%s'", data.Text)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkSlack, errSlack := NewSinkSlack(server.URL, "ULOG Test Bot", "", "", "#alert")
+	if errSlack != nil {
+		t.Fatalf("NewSinkSlack: %v", errSlack)
+	}
+	defer sinkSlack.Close()
+	fields := []Field{
+		String("message", "test"),
+	}
+	_, err := sinkSlack.WriteWithAttributes(
+		WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		},
+		fields,
+	)
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+}
+func Test_core_factories_newSinkTelegram(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("expected POST, got %s", r.Method)
+		}
+		if r.Header.Get("Content-Type") != "application/json" {
+			t.Errorf("expected Content-Type: application/json, got %s", r.Header.Get("Content-Type"))
+		}
+		var data TelegramData
+		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+			t.Errorf("failed to decode JSON: %v", err)
+		}
+		if data.ChatID != "chat-123" {
+			t.Errorf("expected chat_id 'chat-123', got '%s'", data.ChatID)
+		}
+		if data.Text != "test" {
+			t.Errorf("expected text 'test', got '%s'", data.Text)
+		}
+		if data.ParseMode != "HTML" {
+			t.Errorf("expected parse_mode 'HTML', got '%s'", data.ParseMode)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkTelegram, errTelegram := NewSinkTelegram(server.URL, "chat-123")
+	if errTelegram != nil {
+		t.Fatalf("NewSinkTelegram: %v", errTelegram)
+	}
+	defer sinkTelegram.Close()
+	fields := []Field{
+		String("message", "test"),
+	}
+	_, err := sinkTelegram.WriteWithAttributes(
+		WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		},
+		fields,
+	)
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+}
+func Test_core_factories_newSinkTempo(t *testing.T) {
+	var wg sync.WaitGroup
+	wg.Add(1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer wg.Done()
+		if r.Method != http.MethodPost {
+			t.Errorf("wrong method: %s", r.Method)
+		}
+		if r.Header.Get("Content-Type") != "application/x-protobuf" {
+			t.Errorf("wrong Content-Type: %s", r.Header.Get("Content-Type"))
+		}
+		rawBody, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("failed to read body: %v", err)
+			return
+		}
+		writeBody(t, rawBody)
+		rss, err := protobufAll(rawBody, 1)
+		if err != nil || len(rss) != 1 {
+			t.Fatalf("expected 1 ResourceSpans, got %d (err: %v)", len(rss), err)
+		}
+		rs := rss[0]
+		resource, _, err := protobufFirst(rs, 1)
+		if err != nil {
+			t.Fatalf("resource not found: %v", err)
+		}
+		resAttrs, err := protobufAll(resource, 1)
+		if err != nil || len(resAttrs) != 6 {
+			t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
+			return
+		}
+		expectedResourceAttrs := map[string]string{
+			"deployment.environment.name": "production",
+			"service.name":                "test-service",
+			"service.namespace":           "payments",
+			"telemetry.sdk.language":      UlogLanguage,
+			"telemetry.sdk.name":          UlogName,
+			"telemetry.sdk.version":       UlogVersion,
+		}
+		foundResourceAttrs := make(map[string]string, len(resAttrs))
+		for _, a := range resAttrs {
+			k, v, err := protobufKeyValue(a)
+			if err != nil {
+				t.Fatalf("resource attribute: %v", err)
+			}
+			foundResourceAttrs[k] = v
+		}
+		for key, want := range expectedResourceAttrs {
+			if got, ok := foundResourceAttrs[key]; !ok {
+				t.Errorf("resource attribute %q not found", key)
+			} else if got != want {
+				t.Errorf("resource attribute %q: expected %q, got %q", key, want, got)
+			}
+		}
+		sss, err := protobufAll(rs, 2)
+		if err != nil || len(sss) != 1 {
+			t.Fatalf("expected 1 ScopeSpans, got %d (err: %v)", len(sss), err)
+		}
+		spans, err := protobufAll(sss[0], 2)
+		if err != nil || len(spans) != 1 {
+			t.Fatalf("expected 1 Span, got %d (err: %v)", len(spans), err)
+		}
+		span := spans[0]
+		if nameRaw, _, err := protobufFirst(span, 5); err != nil || string(nameRaw) != "test" {
+			t.Errorf("wrong name: got %q, want %q", nameRaw, "test")
+		}
+		if spanRaw, _, err := protobufFirst(span, 2); err != nil ||
+			hex.EncodeToString(spanRaw) != "eee19b7ec3c1b100" {
+			t.Errorf("wrong span_id: got %x", spanRaw)
+		}
+		if traceRaw, _, err := protobufFirst(span, 1); err != nil ||
+			hex.EncodeToString(traceRaw) != "5b8efff798038103d269b633813fc700" {
+			t.Errorf("wrong trace_id: got %x", traceRaw)
+		}
+		if parentRaw, _, err := protobufFirst(span, 4); err != nil ||
+			hex.EncodeToString(parentRaw) != "aaa19b7ec3c1b100" {
+			t.Errorf("wrong parent_span_id: got %x", parentRaw)
+		}
+		if kindRaw, _, err := protobufFirst(span, 6); err != nil || protobufVarintVal(kindRaw) != uint64(KindServer) {
+			t.Errorf("wrong kind: %d, want %d (Server)", protobufVarintVal(kindRaw), uint64(KindServer))
+		}
+		statusRaw, _, err := protobufFirst(span, 15)
+		if err != nil {
+			t.Fatalf("status not found: %v", err)
+		}
+		if msgRaw, _, err := protobufFirst(statusRaw, 2); err != nil || string(msgRaw) != "everything is fine" {
+			t.Errorf("wrong status.message: expected %q, got %q", "everything is fine", msgRaw)
+		}
+		if codeRaw, _, err := protobufFirst(statusRaw, 3); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
+			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
+		}
+		startRaw, _, err := protobufFirst(span, 7)
+		if err != nil {
+			t.Fatalf("startTimeUnixNano not found: %v", err)
+		}
+		endRaw, _, err := protobufFirst(span, 8)
+		if err != nil {
+			t.Fatalf("endTimeUnixNano not found: %v", err)
+		}
+		if protobufUint64(startRaw) == 0 {
+			t.Error("startTimeUnixNano is empty")
+		}
+		if protobufUint64(endRaw) == 0 {
+			t.Error("endTimeUnixNano is empty")
+		}
+		duration := protobufUint64(endRaw) - protobufUint64(startRaw)
+		if duration/1_000_000 != 150 {
+			t.Errorf("duration: expected 150ms, got %dms", duration/1_000_000)
+		}
+		links, err := protobufAll(span, 13)
+		if err != nil || len(links) != 1 {
+			t.Fatalf("expected 1 link, got %d (err: %v)", len(links), err)
+		}
+		if lTrace, _, err := protobufFirst(links[0], 1); err != nil ||
+			hex.EncodeToString(lTrace) != "5b8efff798038103d269b633813fc701" {
+			t.Errorf("link[0].TraceID: got %x, want hex", lTrace)
+		}
+		if lSpan, _, err := protobufFirst(links[0], 2); err != nil ||
+			hex.EncodeToString(lSpan) != "eee19b7ec3c1b101" {
+			t.Errorf("link[0].SpanID: got %x, want hex", lSpan)
+		}
+		attrsRaw, err := protobufAll(span, 9)
+		if err != nil {
+			t.Fatalf("span attributes: %v", err)
+		}
+		getValue := func(kv []byte) (string, string, int64, bool) {
+			kp, _, err := protobufFirst(kv, 1)
+			if err != nil {
+				t.Errorf("attribute key: %v", err)
+				return "", "", 0, false
+			}
+			vp, _, err := protobufFirst(kv, 2)
+			if err != nil {
+				t.Errorf("attribute value: %v", err)
+				return "", "", 0, false
+			}
+			if sv, _, err := protobufFirst(vp, 1); err == nil {
+				return string(kp), string(sv), 0, false
+			}
+			if iv, _, err := protobufFirst(vp, 3); err == nil {
+				return string(kp), "", int64(protobufVarintVal(iv)), true
+			}
+			t.Errorf("attribute %q has neither string_value nor int_value: %x", kp, vp)
+			return "", "", 0, false
+		}
+		attrs := make(map[string]string, len(attrsRaw))
+		intAttrs := make(map[string]int64, len(attrsRaw))
+		for _, a := range attrsRaw {
+			k, s, i, isInt := getValue(a)
+			switch k {
+			case "":
+				continue
+			case "service", "namespace", "environment":
+				t.Errorf("resource attribute %q should NOT be in Span.Attributes", k)
+			case "parent_span_id", "status", "status_message", "kind", "links", "trace_id", "span_id", "name", "duration", "trace_state", "flags":
+				t.Errorf("special field %q should NOT be in Span.Attributes", k)
+			}
+			if isInt {
+				intAttrs[k] = i
+			} else {
+				attrs[k] = s
+			}
+		}
+		if v, ok := attrs["http.method"]; !ok || v != "GET" {
+			t.Errorf("http.method: got %q, want %q", v, "GET")
+		}
+		if v, ok := attrs["http.url"]; !ok || v != "/api/users" {
+			t.Errorf("http.url: got %q, want %q", v, "/api/users")
+		}
+		if v, ok := intAttrs["http.status_code"]; !ok || v != 200 {
+			t.Errorf("http.status_code: got %d, want 200", v)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkTempo, errTempo := NewSinkTempo(server.URL,
+		WithHttpDisabledBatch(),
+	)
+	if errTempo != nil {
+		t.Fatalf("NewSinkTempo: %v", errTempo)
+	}
+	defer sinkTempo.Close()
+	fields := []Field{
+		String("environment", "production"),
+		String("service", "test-service"),
+		String("namespace", "payments"),
+		String("name", "test"),
+		Kind(KindServer),
+		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
+		String("span_id", "EEE19B7E-C3C1-B100"),
+		String("parent_span_id", "AAA19B7E-C3C1-B100"),
+		Duration("duration", 150*time.Millisecond),
+		Time("start_time", time.Now().Add(-5*time.Second)),
+		String("status", "OK"),
+		String("status_message", "everything is fine"),
+		Strings("links", []string{
+			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
+		}),
+		String("http.method", "GET"),
+		String("http.url", "/api/users"),
+		Int("http.status_code", 200),
+	}
+	_, err := sinkTempo.WriteWithAttributes(
+		WriteAttributes{
+			typeData:  DataTrace,
+			typeLevel: LevelError,
+		},
+		fields,
+	)
+	if err != nil {
+		t.Fatalf("error: %v", err)
+	}
+	wg.Wait()
+}
+func Test_core_factories_newSinkWeCom(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("expected POST, got %s", r.Method)
+		}
+		if r.Header.Get("Content-Type") != "application/json" {
+			t.Errorf("expected Content-Type: application/json, got %s", r.Header.Get("Content-Type"))
+		}
+		var data WeComData
+		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+			t.Errorf("failed to decode JSON: %v", err)
+		}
+		if data.MsgType != "markdown" {
+			t.Errorf("expected msgtype 'markdown', got '%s'", data.MsgType)
+		}
+		if data.Content != "test" {
+			t.Errorf("expected content 'test', got '%s'", data.Content)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	sinkWeCom, errWeCom := NewSinkWeCom(server.URL)
+	if errWeCom != nil {
+		t.Fatalf("NewSinkWeCom: %v", errWeCom)
+	}
+	defer sinkWeCom.Close()
+	fields := []Field{
+		String("message", "test"),
+	}
+	_, err := sinkWeCom.WriteWithAttributes(
+		WriteAttributes{
+			typeLevel: LevelError,
+			typeData:  DataLog,
+		},
+		fields,
+	)
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+}
 func Test_core_options_method(t *testing.T) {
 	array := []struct {
 		name         string
@@ -1390,1438 +2822,6 @@ func Test_sinkhttp_constructors_newSinkHttp(t *testing.T) {
 	}
 	if body["message"] != "test" {
 		t.Errorf("Expected message 'test', got %v", body["message"])
-	}
-}
-func Test_sinkhttp_factories_newSinkDiscord(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			t.Errorf("expected POST, got %s", r.Method)
-		}
-		var data DiscordData
-		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-			t.Errorf("failed to decode JSON: %v", err)
-		}
-		if data.UserName != "ULOG Test Bot" {
-			t.Errorf("expected username 'ULOG Test Bot', got '%s'", data.UserName)
-		}
-		if data.Content != "test" {
-			t.Errorf("expected content 'test', got '%s'", data.Content)
-		}
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	defer server.Close()
-	sinkDiscord, errDiscord := NewSinkDiscord(server.URL, "ULOG Test Bot", "", true)
-	if errDiscord != nil {
-		t.Fatalf("NewSinkDiscord: %v", errDiscord)
-	}
-	defer sinkDiscord.Close()
-	fields := []Field{
-		String("environment", "production"),
-		String("message", "test"),
-	}
-	_, err := sinkDiscord.WriteWithAttributes(
-		WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		},
-		fields,
-	)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-}
-func Test_sinkhttp_factories_newSinkKafka(t *testing.T) {
-	t.Run("all_invalid_keys_leave_empty_key", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			var records struct {
-				Records []KafkaData `json:"records"`
-			}
-			json.NewDecoder(r.Body).Decode(&records)
-			if len(records.Records) != 1 {
-				t.Fatal("expected 1 record")
-			}
-			if records.Records[0].Key != "" {
-				t.Errorf("key = %q, want empty: invalid key must not be written raw", records.Records[0].Key)
-			}
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
-		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
-		if errKafka != nil {
-			t.Fatalf("NewSinkKafka: %v", errKafka)
-		}
-		defer sinkKafka.Close()
-		fields := []Field{
-			String("trace_id", "bad"),
-			String("span_id", "also-bad"),
-		}
-		_, err := sinkKafka.WriteWithAttributes(
-			WriteAttributes{
-				typeLevel: LevelError,
-				typeData:  DataLog,
-			},
-			fields,
-		)
-		if err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
-	})
-	t.Run("batch_byte_drop", func(t *testing.T) {
-		var received atomic.Int64
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			received.Add(1)
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
-		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
-		if errKafka != nil {
-			t.Fatalf("NewSinkKafka: %v", errKafka)
-		}
-		defer sinkKafka.Close()
-		for i := 0; i < 100; i++ {
-			_, err := sinkKafka.WriteWithAttributes(
-				WriteAttributes{
-					typeLevel: LevelInfo,
-					typeData:  DataLog,
-				},
-				[]Field{String("message", "x")},
-			)
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-		}
-		time.Sleep(100 * time.Millisecond)
-		if got := received.Load(); got < 1 {
-			t.Error("expected flushed batch on count (100 light records), got none")
-		}
-		big := strings.Repeat("x", 900*1024)
-		_, err := sinkKafka.WriteWithAttributes(
-			WriteAttributes{
-				typeLevel: LevelInfo,
-				typeData:  DataLog,
-			},
-			[]Field{String("message", big)},
-		)
-		if err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
-		time.Sleep(100 * time.Millisecond)
-		if got := received.Load(); got != 1 {
-			t.Errorf("expected 1 batch (count-flush), got %d: 900KB record must be dropped before send, not 413-retry", got)
-		}
-	})
-	t.Run("happy_path", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method != http.MethodPost {
-				t.Errorf("expected POST, got %s", r.Method)
-			}
-			if r.Header.Get("Content-Type") != "application/vnd.kafka.json.v2+json" {
-				t.Errorf("expected Content-Type 'application/vnd.kafka.json.v2+json', got '%s'", r.Header.Get("Content-Type"))
-			}
-			var records struct {
-				Records []KafkaData `json:"records"`
-			}
-			json.NewDecoder(r.Body).Decode(&records)
-			if len(records.Records) != 1 {
-				t.Fatal("expected 1 record")
-			}
-			record := records.Records[0]
-			var value map[string]interface{}
-			json.Unmarshal(record.Value, &value)
-			expectedFields := map[string]interface{}{
-				"service":  "test-service",
-				"message":  "test",
-				"trace_id": "5b8efff798038103d269b633813fc700",
-				"node_id":  "node-01",
-				"count":    float64(42),
-				"duration": "5s",
-				"_level":   "ERROR",
-				"_type":    "LOG",
-			}
-			for key, want := range expectedFields {
-				if got := value[key]; got != want {
-					t.Errorf("%s: expected '%v', got '%v'", key, want, got)
-				}
-			}
-			if record.Key != "5b8efff798038103d269b633813fc700" {
-				t.Errorf("key: expected '5b8efff798038103d269b633813fc700', got '%s'", record.Key)
-			}
-			if _, ok := value["_timestamp"]; !ok {
-				t.Error("_timestamp missing")
-			}
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
-		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
-		if errKafka != nil {
-			t.Fatalf("NewSinkKafka: %v", errKafka)
-		}
-		defer sinkKafka.Close()
-		fields := []Field{
-			String("service", "test-service"),
-			String("message", "test"),
-			String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-			String("node_id", "node-01"),
-			Int("count", 42),
-			Duration("duration", 5*time.Second),
-		}
-		_, err := sinkKafka.WriteWithAttributes(
-			WriteAttributes{
-				typeLevel: LevelError,
-				typeData:  DataLog,
-			},
-			fields,
-		)
-		if err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
-	})
-	t.Run("invalid_trace_occupies_slot", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			var records struct {
-				Records []KafkaData `json:"records"`
-			}
-			json.NewDecoder(r.Body).Decode(&records)
-			if len(records.Records) != 1 {
-				t.Fatal("expected 1 record")
-			}
-			if records.Records[0].Key != "" {
-				t.Errorf("key = %q, want empty: invalid trace_id must occupy slot, not yield to node_id/span_id", records.Records[0].Key)
-			}
-			w.WriteHeader(http.StatusOK)
-		}))
-		defer server.Close()
-		sinkKafka, errKafka := NewSinkKafka(server.URL, "test-topic")
-		if errKafka != nil {
-			t.Fatalf("NewSinkKafka: %v", errKafka)
-		}
-		defer sinkKafka.Close()
-		fields := []Field{
-			String("trace_id", "not-a-trace-id"),
-			String("span_id", "0000000000000002"),
-			String("node_id", "node-01"),
-		}
-		_, err := sinkKafka.WriteWithAttributes(
-			WriteAttributes{
-				typeLevel: LevelError,
-				typeData:  DataLog,
-			},
-			fields,
-		)
-		if err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
-	})
-	t.Run("merge_rejects_oversized_part", func(t *testing.T) {
-		big := strings.Repeat("x", 900*1024)
-		valueJSON, err := json.Marshal(big)
-		if err != nil {
-			t.Fatalf("marshal value: %v", err)
-		}
-		part, err := json.Marshal(KafkaBatch{
-			Records: []KafkaData{{Value: json.RawMessage(valueJSON)}},
-		})
-		if err != nil {
-			t.Fatalf("marshal part: %v", err)
-		}
-		_, err = mergeKafkaBatch([][]byte{part})
-		if err != nil {
-			t.Errorf("mergeKafkaBatch must not drop by size (drop lives in flush, not merger); got err: %v", err)
-		}
-	})
-}
-func Test_sinkhttp_factories_newSinkLoki(t *testing.T) {
-	var wg sync.WaitGroup
-	wg.Add(1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer wg.Done()
-		if r.Method != http.MethodPost {
-			t.Errorf("wrong method: %s", r.Method)
-		}
-		if r.Header.Get("Content-Type") != "application/x-protobuf" {
-			t.Errorf("wrong Content-Type: %s", r.Header.Get("Content-Type"))
-		}
-		rawBody, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Errorf("failed to read body: %v", err)
-			return
-		}
-		writeBody(t, rawBody)
-		rls, err := protobufAll(rawBody, 1)
-		if err != nil || len(rls) != 1 {
-			t.Fatalf("expected 1 ResourceLogs, got %d (err: %v)", len(rls), err)
-		}
-		rl := rls[0]
-		resource, _, err := protobufFirst(rl, 1)
-		if err != nil {
-			t.Fatalf("resource not found: %v", err)
-		}
-		resAttrs, err := protobufAll(resource, 1)
-		if err != nil || len(resAttrs) != 6 {
-			t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
-			return
-		}
-		expectedResourceAttrs := map[string]string{
-			"deployment.environment.name": "production",
-			"service.name":                "test-service",
-			"service.namespace":           "payments",
-			"telemetry.sdk.language":      UlogLanguage,
-			"telemetry.sdk.name":          UlogName,
-			"telemetry.sdk.version":       UlogVersion,
-		}
-		foundResourceAttrs := make(map[string]string, len(resAttrs))
-		for _, a := range resAttrs {
-			k, v, err := protobufKeyValue(a)
-			if err != nil {
-				t.Fatalf("resource attribute: %v", err)
-			}
-			foundResourceAttrs[k] = v
-		}
-		for key, want := range expectedResourceAttrs {
-			if got, ok := foundResourceAttrs[key]; !ok {
-				t.Errorf("resource attribute %q not found", key)
-			} else if got != want {
-				t.Errorf("resource attribute %q: expected %q, got %q", key, want, got)
-			}
-		}
-		sls, err := protobufAll(rl, 2)
-		if err != nil || len(sls) != 1 {
-			t.Fatalf("expected 1 ScopeLogs, got %d (err: %v)", len(sls), err)
-		}
-		lrs, err := protobufAll(sls[0], 2)
-		if err != nil || len(lrs) != 1 {
-			t.Fatalf("expected 1 LogRecord, got %d (err: %v)", len(lrs), err)
-		}
-		lr := lrs[0]
-		bodyRaw, _, err := protobufFirst(lr, 5)
-		if err != nil {
-			t.Fatalf("body not found: %v", err)
-		}
-		bodyVal, _, err := protobufFirst(bodyRaw, 1)
-		if err != nil {
-			t.Fatalf("body.string_value not found: %v", err)
-		}
-		if string(bodyVal) != "test" {
-			t.Errorf("wrong message: %q", bodyVal)
-		}
-		sevNumP, _, err := protobufFirst(lr, 2)
-		if err != nil {
-			t.Fatalf("severity_number not found: %v", err)
-		}
-		if protobufVarintVal(sevNumP) != 17 {
-			t.Errorf("wrong severity number: %d, want 17 (ERROR)", protobufVarintVal(sevNumP))
-		}
-		sevTextP, _, err := protobufFirst(lr, 3)
-		if err != nil {
-			t.Fatalf("severity_text not found: %v", err)
-		}
-		if string(sevTextP) != "ERROR" {
-			t.Errorf("wrong severity text: %s", sevTextP)
-		}
-		traceRaw, _, err := protobufFirst(lr, 9)
-		if err != nil {
-			t.Fatalf("trace_id not found: %v", err)
-		}
-		if got := hex.EncodeToString(traceRaw); got != "5b8efff798038103d269b633813fc700" {
-			t.Errorf("wrong trace_id: %s", got)
-		}
-		spanRaw, _, err := protobufFirst(lr, 10)
-		if err != nil {
-			t.Fatalf("span_id not found: %v", err)
-		}
-		if got := hex.EncodeToString(spanRaw); got != "eee19b7ec3c1b100" {
-			t.Errorf("wrong span_id: %s", got)
-		}
-		timeP, _, err := protobufFirst(lr, 1)
-		if err != nil || protobufUint64(timeP) == 0 {
-			t.Error("timeUnixNano is empty or missing")
-		}
-		obsP, _, err := protobufFirst(lr, 11)
-		if err != nil || protobufUint64(obsP) == 0 {
-			t.Error("observedTimeUnixNano is empty or missing")
-		}
-		flagsP, _, err := protobufFirst(lr, 8)
-		if err != nil {
-			t.Fatalf("flags not found: %v", err)
-		}
-		if protobufUint32(flagsP) != uint32(traceFlagsSampled) {
-			t.Errorf("wrong flags: %d, want %d (sampled)", protobufUint32(flagsP), uint32(traceFlagsSampled))
-		}
-		recAttrs, err := protobufAll(lr, 6)
-		if err != nil {
-			t.Fatalf("record attributes: %v", err)
-		}
-		foundUserID := false
-		for _, a := range recAttrs {
-			k, v, err := protobufKeyValue(a)
-			if err != nil {
-				t.Fatalf("record attribute: %v", err)
-			}
-			switch k {
-			case "service", "namespace", "environment":
-				t.Errorf("resource attribute %q should NOT be in LogRecord.Attributes", k)
-			case "message":
-				t.Error("message should NOT be in LogRecord.Attributes (it's top-level body)")
-			case "trace_id", "span_id":
-				t.Errorf("%s should NOT be in LogRecord.Attributes (it's top-level)", k)
-			case "flags":
-				t.Error("flags should NOT be in LogRecord.Attributes (it's top-level)")
-			}
-			if k == "user_id" && v == "019687278c7e800087cbbdba4f634d9f" {
-				foundUserID = true
-			}
-		}
-		if !foundUserID {
-			t.Error("user_id attribute not found")
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkLoki, errLoki := NewSinkLoki(server.URL,
-		WithHttpDisabledBatch(),
-	)
-	if errLoki != nil {
-		t.Fatalf("NewSinkLoki: %v", errLoki)
-	}
-	defer sinkLoki.Close()
-	fields := []Field{
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("message", "test"),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	}
-	_, err := sinkLoki.WriteWithAttributes(
-		WriteAttributes{
-			typeData:  DataLog,
-			typeLevel: LevelError,
-		},
-		fields,
-	)
-	if err != nil {
-		t.Fatalf("error: %v", err)
-	}
-	wg.Wait()
-}
-func Test_sinkhttp_factories_newSinkOTLP(t *testing.T) {
-	var mu sync.Mutex
-	payloads := make(map[string][][]byte)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Errorf("failed to read body: %v", err)
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-		mu.Lock()
-		payloads[r.URL.Path] = append(payloads[r.URL.Path], body)
-		mu.Unlock()
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkOTLP, errOTLP := NewSinkOTLP(server.URL,
-		WithHttpDisabledBatch(),
-	)
-	if errOTLP != nil {
-		t.Fatalf("NewSinkOTLP: %v", errOTLP)
-	}
-	teeSink := NewTeeSink(sinkOTLP)
-	telemetry := NewTelemetry(
-		WithExtractor("environment", "host_id", "instance_id", "service", "version", "trace_id"),
-		WithMode(ModeSync, teeSink),
-		WithFormat(FormatJson),
-	)
-	defer telemetry.Close()
-	telemetry.Error(DefaultExamContext, DataLog,
-		String("namespace", "test-loki"),
-		String("message", "test"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("user_id", "019687278c7e800087cbbdba4f634d9f"),
-	)
-	telemetry.Error(DefaultExamContext, DataMetric,
-		String("namespace", "test-prometheus"),
-		String("name", "http_requests_total"),
-		String("type", "counter"),
-		Float64("value", 42.0),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	telemetry.Error(DefaultExamContext, DataMetric,
-		String("namespace", "test-prometheus"),
-		String("name", "cpu_usage"),
-		String("type", "gauge"),
-		Float64("value", 0.75),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	telemetry.Error(DefaultExamContext, DataMetric,
-		String("namespace", "test-prometheus"),
-		String("name", "http_request_duration_seconds"),
-		String("type", "histogram"),
-		Int64("count", 150),
-		Float64("sum", 12.5),
-		Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
-		Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
-		String("method", "GET"),
-		String("path", "/api/users"),
-	)
-	telemetry.Error(DefaultExamContext, DataTrace,
-		String("namespace", "test-tempo"),
-		String("name", "test"),
-		Kind(KindServer),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Duration("duration", 150*time.Millisecond),
-		Time("start_time", time.Now().Add(-5*time.Second)),
-		String("status", "OK"),
-		String("status_message", "everything is fine"),
-		Strings("links", []string{
-			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-		}),
-		String("http.method", "GET"),
-		String("http.url", "/api/users"),
-		Int("http.status_code", 200),
-	)
-	mu.Lock()
-	defer mu.Unlock()
-	for _, path := range []string{"/logs", "/metrics", "/traces"} {
-		if _, ok := payloads[path]; !ok {
-			t.Errorf("no payload received on %s", path)
-		}
-	}
-	if raw, ok := payloads["/logs"]; ok {
-		rls, err := protobufAll(raw[0], 1)
-		if err != nil || len(rls) != 1 {
-			t.Fatalf("expected 1 ResourceLogs, got %d (err: %v)", len(rls), err)
-		}
-		sls, err := protobufAll(rls[0], 2)
-		if err != nil || len(sls) != 1 {
-			t.Fatalf("expected 1 ScopeLogs, got %d (err: %v)", len(sls), err)
-		}
-		lrs, err := protobufAll(sls[0], 2)
-		if err != nil || len(lrs) != 1 {
-			t.Fatalf("expected 1 LogRecord, got %d (err: %v)", len(lrs), err)
-		}
-		lr := lrs[0]
-		if traceRaw, _, err := protobufFirst(lr, 9); err != nil ||
-			hex.EncodeToString(traceRaw) != "5b8efff798038103d269b633813fc700" {
-			t.Errorf("trace_id: got %x, want hex", traceRaw)
-		}
-		if spanRaw, _, err := protobufFirst(lr, 10); err != nil ||
-			hex.EncodeToString(spanRaw) != "eee19b7ec3c1b100" {
-			t.Errorf("span_id: got %x, want hex", spanRaw)
-		}
-		if flagsRaw, _, err := protobufFirst(lr, 8); err != nil || protobufUint32(flagsRaw) != uint32(traceFlagsSampled) {
-			t.Errorf("flags: got %d, want %d (sampled)", protobufUint32(flagsRaw), uint32(traceFlagsSampled))
-		}
-		if timeRaw, _, err := protobufFirst(lr, 1); err != nil || protobufUint64(timeRaw) == 0 {
-			t.Error("timeUnixNano is empty or missing")
-		}
-		if obsRaw, _, err := protobufFirst(lr, 11); err != nil || protobufUint64(obsRaw) == 0 {
-			t.Error("observedTimeUnixNano is empty or missing")
-		}
-		bodyRaw, _, err := protobufFirst(lr, 5)
-		if err != nil {
-			t.Fatalf("body not found: %v", err)
-		}
-		if bodyVal, _, err := protobufFirst(bodyRaw, 1); err != nil || string(bodyVal) != "test" {
-			t.Errorf("body: got %q, want %q", bodyVal, "test")
-		}
-	}
-	if raws, ok := payloads["/metrics"]; ok {
-		if len(raws) != 3 {
-			t.Fatalf("expected 3 metric payloads, got %d", len(raws))
-		}
-		for i, raw := range raws {
-			rms, err := protobufAll(raw, 1)
-			if err != nil || len(rms) != 1 {
-				t.Fatalf("metric #%d: expected 1 ResourceMetrics, got %d (err: %v)", i, len(rms), err)
-			}
-			sms, err := protobufAll(rms[0], 2)
-			if err != nil || len(sms) != 1 {
-				t.Fatalf("metric #%d: expected 1 ScopeMetrics, got %d (err: %v)", i, len(sms), err)
-			}
-			ms, err := protobufAll(sms[0], 2)
-			if err != nil || len(ms) != 1 {
-				t.Fatalf("metric #%d: expected 1 Metric, got %d (err: %v)", i, len(ms), err)
-			}
-			nameRaw, _, err := protobufFirst(ms[0], 1)
-			if err != nil {
-				t.Fatalf("metric #%d: name not found: %v", i, err)
-			}
-			switch string(nameRaw) {
-			case "http_requests_total":
-				sumRaw, _, err := protobufFirst(ms[0], 7)
-				if err != nil {
-					t.Fatalf("counter: Sum not found: %v", err)
-				}
-				if tmp, _, err := protobufFirst(sumRaw, 2); err != nil || protobufVarintVal(tmp) != 2 {
-					t.Errorf("counter: aggregation_temporality must be 2 (CUMULATIVE), got %d", protobufVarintVal(tmp))
-				}
-				if tmp, _, err := protobufFirst(sumRaw, 3); err != nil || protobufVarintVal(tmp) != 1 {
-					t.Errorf("counter: is_monotonic must be true")
-				}
-				dps, err := protobufAll(sumRaw, 1)
-				if err != nil || len(dps) != 1 {
-					t.Fatalf("counter: expected 1 data point, got %d (err: %v)", len(dps), err)
-				}
-				if timeRaw, _, err := protobufFirst(dps[0], 3); err != nil || protobufUint64(timeRaw) == 0 {
-					t.Error("counter: time_unix_nano is empty or missing")
-				}
-				if startRaw, _, err := protobufFirst(dps[0], 2); err != nil || protobufUint64(startRaw) == 0 {
-					t.Error("counter: start_time_unix_nano is empty or missing")
-				}
-				if valRaw, _, err := protobufFirst(dps[0], 4); err != nil || math.Float64frombits(protobufUint64(valRaw)) != 42.0 {
-					t.Errorf("counter value: got %f, want 42", math.Float64frombits(protobufUint64(valRaw)))
-				}
-			case "cpu_usage":
-				if _, _, err := protobufFirst(ms[0], 5); err != nil {
-					t.Errorf("gauge: expected Gauge, got nil")
-				}
-				if _, _, err := protobufFirst(ms[0], 7); err == nil {
-					t.Error("gauge: should not have Sum")
-				}
-				if _, _, err := protobufFirst(ms[0], 9); err == nil {
-					t.Error("gauge: should not have Histogram")
-				}
-				gaugeRaw, _, err := protobufFirst(ms[0], 5)
-				if err != nil {
-					t.Fatalf("gauge: %v", err)
-				}
-				dps, err := protobufAll(gaugeRaw, 1)
-				if err != nil || len(dps) != 1 {
-					t.Fatalf("gauge: expected 1 data point, got %d (err: %v)", len(dps), err)
-				}
-				if valRaw, _, err := protobufFirst(dps[0], 4); err != nil || math.Float64frombits(protobufUint64(valRaw)) != 0.75 {
-					t.Errorf("gauge value: got %f, want 0.75", math.Float64frombits(protobufUint64(valRaw)))
-				}
-			case "http_request_duration_seconds":
-				histRaw, _, err := protobufFirst(ms[0], 9)
-				if err != nil {
-					t.Fatalf("histogram: %v", err)
-				}
-				if tmp, _, err := protobufFirst(histRaw, 2); err != nil || protobufVarintVal(tmp) != 2 {
-					t.Errorf("histogram temporality: got %d, want 2 (CUMULATIVE)", protobufVarintVal(tmp))
-				}
-				dps, err := protobufAll(histRaw, 1)
-				if err != nil || len(dps) != 1 {
-					t.Fatalf("histogram: expected 1 data point, got %d (err: %v)", len(dps), err)
-				}
-				dp := dps[0]
-				if cntRaw, _, err := protobufFirst(dp, 4); err != nil || protobufUint64(cntRaw) != 150 {
-					t.Errorf("histogram count: got %d, want 150", protobufUint64(cntRaw))
-				}
-				if sumRaw, _, err := protobufFirst(dp, 5); err != nil || math.Float64frombits(protobufUint64(sumRaw)) != 12.5 {
-					t.Errorf("histogram sum: got %f, want 12.5", math.Float64frombits(protobufUint64(sumRaw)))
-				}
-				bucketsRaw, err := protobufAll(dp, 6)
-				if err != nil {
-					t.Fatalf("histogram bucketCounts: %v", err)
-				}
-				var buckets []uint64
-				if len(bucketsRaw) == 1 && len(bucketsRaw[0]) > 0 && len(bucketsRaw[0])%8 == 0 {
-					for i := 0; i < len(bucketsRaw[0]); i += 8 {
-						buckets = append(buckets, binary.LittleEndian.Uint64(bucketsRaw[0][i:i+8]))
-					}
-				} else {
-					for _, b := range bucketsRaw {
-						buckets = append(buckets, protobufUint64(b))
-					}
-				}
-				wantBuckets := []uint64{10, 40, 70, 30, 0}
-				if len(buckets) != len(wantBuckets) {
-					t.Fatalf("histogram bucketCounts: got %d, want %d", len(buckets), len(wantBuckets))
-				}
-				for j, want := range wantBuckets {
-					if got := buckets[j]; got != want {
-						t.Errorf("histogram bucketCounts[%d]: got %d, want %d", j, got, want)
-					}
-				}
-				boundsRaw, err := protobufAll(dp, 7)
-				if err != nil {
-					t.Fatalf("histogram explicitBounds: %v", err)
-				}
-				var bounds []float64
-				if len(boundsRaw) == 1 && len(boundsRaw[0]) > 0 && len(boundsRaw[0])%8 == 0 {
-					for i := 0; i < len(boundsRaw[0]); i += 8 {
-						bounds = append(bounds, math.Float64frombits(binary.LittleEndian.Uint64(boundsRaw[0][i:i+8])))
-					}
-				} else {
-					for _, b := range boundsRaw {
-						bounds = append(bounds, math.Float64frombits(protobufUint64(b)))
-					}
-				}
-				if len(bounds) != 4 {
-					t.Errorf("histogram explicitBounds: got %d, want 4", len(bounds))
-				}
-			default:
-				t.Errorf("unexpected metric name: %q", nameRaw)
-			}
-		}
-	}
-	if raw, ok := payloads["/traces"]; ok {
-		rss, err := protobufAll(raw[0], 1)
-		if err != nil || len(rss) != 1 {
-			t.Fatalf("expected 1 ResourceSpans, got %d (err: %v)", len(rss), err)
-		}
-		sss, err := protobufAll(rss[0], 2)
-		if err != nil || len(sss) != 1 {
-			t.Fatalf("expected 1 ScopeSpans, got %d (err: %v)", len(sss), err)
-		}
-		spans, err := protobufAll(sss[0], 2)
-		if err != nil || len(spans) != 1 {
-			t.Fatalf("expected 1 Span, got %d (err: %v)", len(spans), err)
-		}
-		span := spans[0]
-		if traceRaw, _, err := protobufFirst(span, 1); err != nil ||
-			hex.EncodeToString(traceRaw) != "5b8efff798038103d269b633813fc700" {
-			t.Errorf("trace_id: got %x, want hex", traceRaw)
-		}
-		if spanRaw, _, err := protobufFirst(span, 2); err != nil ||
-			hex.EncodeToString(spanRaw) != "eee19b7ec3c1b100" {
-			t.Errorf("span_id: got %x, want hex", spanRaw)
-		}
-		if parentRaw, _, err := protobufFirst(span, 4); err != nil ||
-			hex.EncodeToString(parentRaw) != "aaa19b7ec3c1b100" {
-			t.Errorf("parent_span_id: got %x, want hex", parentRaw)
-		}
-		if kindRaw, _, err := protobufFirst(span, 6); err != nil || protobufVarintVal(kindRaw) != 2 {
-			t.Errorf("kind: got %d, want 2 (SERVER)", protobufVarintVal(kindRaw))
-		}
-		startRaw, _, err := protobufFirst(span, 7)
-		if err != nil {
-			t.Fatalf("start_time not found: %v", err)
-		}
-		endRaw, _, err := protobufFirst(span, 8)
-		if err != nil {
-			t.Fatalf("end_time not found: %v", err)
-		}
-		dur := time.Duration(protobufUint64(endRaw) - protobufUint64(startRaw))
-		if dur < 140*time.Millisecond || dur > 200*time.Millisecond {
-			t.Errorf("duration: got %v, want ~150ms", dur)
-		}
-		attrs, err := protobufAll(span, 9)
-		if err != nil || len(attrs) != 3 {
-			t.Errorf("attributes: got %d, want 3 (err: %v)", len(attrs), err)
-		}
-		links, err := protobufAll(span, 13)
-		if err != nil || len(links) != 1 {
-			t.Fatalf("links: got %d, want 1 (err: %v)", len(links), err)
-		}
-		if traceRaw, _, err := protobufFirst(links[0], 1); err != nil ||
-			hex.EncodeToString(traceRaw) != "5b8efff798038103d269b633813fc701" {
-			t.Errorf("link trace_id: got %x, want hex", traceRaw)
-		}
-		if lspanRaw, _, err := protobufFirst(links[0], 2); err != nil ||
-			hex.EncodeToString(lspanRaw) != "eee19b7ec3c1b101" {
-			t.Errorf("link span_id: got %x, want hex", lspanRaw)
-		}
-		statusRaw, _, err := protobufFirst(span, 15)
-		if err != nil {
-			t.Fatalf("status not found: %v", err)
-		}
-		if msgRaw, _, err := protobufFirst(statusRaw, 2); err != nil || string(msgRaw) != "everything is fine" {
-			t.Errorf("wrong status.message: expected %q, got %q", "everything is fine", msgRaw)
-		}
-		if codeRaw, _, err := protobufFirst(statusRaw, 3); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
-			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
-		}
-	}
-}
-func Test_sinkhttp_factories_newSinkPrometheus(t *testing.T) {
-	tests := []struct {
-		name         string
-		metricName   string
-		expectedTemp int
-		expectedMono bool
-	}{
-		{
-			name:         "counter",
-			metricName:   "http_requests_total",
-			expectedTemp: 2,
-			expectedMono: true,
-		},
-		{
-			name:         "histogram",
-			metricName:   "http_request_duration_seconds",
-			expectedTemp: 2,
-			expectedMono: false,
-		},
-		{
-			name:         "gauge",
-			metricName:   "cpu_usage",
-			expectedTemp: 0,
-			expectedMono: false,
-		},
-	}
-	skipKeys := map[string]bool{
-		"name":            true,
-		"value":           true,
-		"type":            true,
-		"count":           true,
-		"sum":             true,
-		"bucket_counts":   true,
-		"explicit_bounds": true,
-		"service":         true,
-		"namespace":       true,
-		"environment":     true,
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var requestCount atomic.Int64
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				requestCount.Add(1)
-				if r.Method != http.MethodPost {
-					t.Errorf("wrong method: %s", r.Method)
-				}
-				if r.Header.Get("Content-Type") != "application/x-protobuf" {
-					t.Errorf("wrong Content-Type: %s", r.Header.Get("Content-Type"))
-				}
-				rawBody, err := io.ReadAll(r.Body)
-				if err != nil {
-					t.Errorf("failed to read body: %v", err)
-					return
-				}
-				writeBody(t, rawBody)
-				rms, err := protobufAll(rawBody, 1)
-				if err != nil || len(rms) != 1 {
-					t.Fatalf("expected 1 ResourceMetrics, got %d (err: %v)", len(rms), err)
-				}
-				rm := rms[0]
-				resource, _, err := protobufFirst(rm, 1)
-				if err != nil {
-					t.Fatalf("resource not found: %v", err)
-				}
-				resAttrs, err := protobufAll(resource, 1)
-				if err != nil || len(resAttrs) != 6 {
-					t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
-					return
-				}
-				expectedResourceAttrs := map[string]string{
-					"deployment.environment.name": "production",
-					"service.name":                "test-service",
-					"service.namespace":           "payments",
-					"telemetry.sdk.language":      UlogLanguage,
-					"telemetry.sdk.name":          UlogName,
-					"telemetry.sdk.version":       UlogVersion,
-				}
-				foundResourceAttrs := make(map[string]string, len(resAttrs))
-				for _, a := range resAttrs {
-					k, v, err := protobufKeyValue(a)
-					if err != nil {
-						t.Fatalf("resource attribute: %v", err)
-					}
-					foundResourceAttrs[k] = v
-				}
-				for key, want := range expectedResourceAttrs {
-					if got, ok := foundResourceAttrs[key]; !ok {
-						t.Errorf("resource attribute %q not found", key)
-					} else if got != want {
-						t.Errorf("resource attribute %q: expected %q, got %q", key, want, got)
-					}
-				}
-				sms, err := protobufAll(rm, 2)
-				if err != nil || len(sms) != 1 {
-					t.Fatalf("expected 1 ScopeMetrics, got %d (err: %v)", len(sms), err)
-				}
-				sm := sms[0]
-				scope, _, err := protobufFirst(sm, 1)
-				if err != nil {
-					t.Fatalf("scope not found: %v", err)
-				}
-				scopeName, _, err := protobufFirst(scope, 1)
-				if err != nil || string(scopeName) != UlogName {
-					t.Errorf("expected scope.name=ulog, got %q", scopeName)
-				}
-				scopeVer, _, err := protobufFirst(scope, 2)
-				if err != nil || string(scopeVer) != UlogVersion {
-					t.Errorf("expected scope.version=%s, got %q", UlogVersion, scopeVer)
-				}
-				ms, err := protobufAll(sm, 2)
-				if err != nil || len(ms) != 1 {
-					t.Fatalf("expected 1 metric, got %d (err: %v)", len(ms), err)
-				}
-				metric := ms[0]
-				nameRaw, _, err := protobufFirst(metric, 1)
-				if err != nil || string(nameRaw) != tt.metricName {
-					t.Errorf("wrong metric name: expected %q, got %q", tt.metricName, nameRaw)
-				}
-				checkDataPointAttrs := func(dp []byte, attrField int) {
-					attrs, err := protobufAll(dp, attrField)
-					if err != nil {
-						t.Fatalf("dataPoint attributes: %v", err)
-					}
-					found := make(map[string]string, len(attrs))
-					for _, a := range attrs {
-						k, v, err := protobufKeyValue(a)
-						if err != nil {
-							t.Fatalf("dataPoint attribute: %v", err)
-						}
-						if skipKeys[k] {
-							t.Errorf("attribute %q should NOT be in DataPoint.Attributes", k)
-						}
-						found[k] = v
-					}
-					for key, want := range map[string]string{
-						"method": "GET",
-						"path":   "/api/users",
-					} {
-						if got, ok := found[key]; !ok {
-							t.Errorf("attribute %q not found in dataPoint", key)
-						} else if got != want {
-							t.Errorf("attribute %q: expected %q, got %q", key, want, got)
-						}
-					}
-				}
-				asDouble := func(dp []byte) float64 {
-					raw, _, err := protobufFirst(dp, 4)
-					if err != nil {
-						t.Fatalf("as_double not found: %v", err)
-					}
-					return math.Float64frombits(protobufUint64(raw))
-				}
-				unpackUint64 := func(fieldRaw [][]byte) []uint64 {
-					var out []uint64
-					if len(fieldRaw) == 1 && len(fieldRaw[0]) > 0 && len(fieldRaw[0])%8 == 0 {
-						for i := 0; i < len(fieldRaw[0]); i += 8 {
-							out = append(out, binary.LittleEndian.Uint64(fieldRaw[0][i:i+8]))
-						}
-						return out
-					}
-					for _, b := range fieldRaw {
-						out = append(out, protobufUint64(b))
-					}
-					return out
-				}
-				unpackFloat64 := func(fieldRaw [][]byte) []float64 {
-					var out []float64
-					if len(fieldRaw) == 1 && len(fieldRaw[0]) > 0 && len(fieldRaw[0])%8 == 0 {
-						for i := 0; i < len(fieldRaw[0]); i += 8 {
-							out = append(out, math.Float64frombits(binary.LittleEndian.Uint64(fieldRaw[0][i:i+8])))
-						}
-						return out
-					}
-					for _, b := range fieldRaw {
-						out = append(out, math.Float64frombits(protobufUint64(b)))
-					}
-					return out
-				}
-				switch tt.name {
-				case "counter":
-					if _, _, err := protobufFirst(metric, 5); err == nil {
-						t.Error("Counter should not have Gauge")
-					}
-					if _, _, err := protobufFirst(metric, 9); err == nil {
-						t.Error("Counter should not have Histogram")
-					}
-					sumRaw, _, err := protobufFirst(metric, 7)
-					if err != nil {
-						t.Fatalf("expected Sum (Counter), got none: %v", err)
-					}
-					if tmpRaw, _, err := protobufFirst(sumRaw, 2); err != nil || protobufVarintVal(tmpRaw) != uint64(tt.expectedTemp) {
-						t.Errorf("expected temporality %d, got %d", tt.expectedTemp, protobufVarintVal(tmpRaw))
-					}
-					monoRaw, _, err := protobufFirst(sumRaw, 3)
-					if err != nil || (protobufVarintVal(monoRaw) != 0) != tt.expectedMono {
-						t.Errorf("expected monotonic %v, got %d", tt.expectedMono, protobufVarintVal(monoRaw))
-					}
-					dps, err := protobufAll(sumRaw, 1)
-					if err != nil || len(dps) != 1 {
-						t.Fatalf("expected 1 dataPoint, got %d (err: %v)", len(dps), err)
-					}
-					dp := dps[0]
-					if got := asDouble(dp); got != 42.0 {
-						t.Errorf("wrong value: %f", got)
-					}
-					if startRaw, _, err := protobufFirst(dp, 2); err != nil || protobufUint64(startRaw) == 0 {
-						t.Error("start_time_unix_nano is empty")
-					}
-					if timeRaw, _, err := protobufFirst(dp, 3); err != nil || protobufUint64(timeRaw) == 0 {
-						t.Error("timeUnixNano is empty")
-					}
-					checkDataPointAttrs(dp, 7)
-				case "gauge":
-					if _, _, err := protobufFirst(metric, 7); err == nil {
-						t.Error("Gauge should not have Sum")
-					}
-					if _, _, err := protobufFirst(metric, 9); err == nil {
-						t.Error("Gauge should not have Histogram")
-					}
-					gaugeRaw, _, err := protobufFirst(metric, 5)
-					if err != nil {
-						t.Fatalf("expected Gauge, got none: %v", err)
-					}
-					dps, err := protobufAll(gaugeRaw, 1)
-					if err != nil || len(dps) != 1 {
-						t.Fatalf("expected 1 dataPoint, got %d (err: %v)", len(dps), err)
-					}
-					dp := dps[0]
-					if got := asDouble(dp); got != 0.75 {
-						t.Errorf("wrong value: %f", got)
-					}
-					if timeRaw, _, err := protobufFirst(dp, 3); err != nil || protobufUint64(timeRaw) == 0 {
-						t.Error("timeUnixNano is empty")
-					}
-					checkDataPointAttrs(dp, 7)
-				case "histogram":
-					if _, _, err := protobufFirst(metric, 7); err == nil {
-						t.Error("Histogram should not have Sum")
-					}
-					if _, _, err := protobufFirst(metric, 5); err == nil {
-						t.Error("Histogram should not have Gauge")
-					}
-					histRaw, _, err := protobufFirst(metric, 9)
-					if err != nil {
-						t.Fatalf("expected Histogram, got none: %v", err)
-					}
-					if tmpRaw, _, err := protobufFirst(histRaw, 2); err != nil || protobufVarintVal(tmpRaw) != uint64(tt.expectedTemp) {
-						t.Errorf("expected temporality %d, got %d", tt.expectedTemp, protobufVarintVal(tmpRaw))
-					}
-					dps, err := protobufAll(histRaw, 1)
-					if err != nil || len(dps) != 1 {
-						t.Fatalf("expected 1 dataPoint, got %d (err: %v)", len(dps), err)
-					}
-					dp := dps[0]
-					if cntRaw, _, err := protobufFirst(dp, 4); err != nil || protobufUint64(cntRaw) != 150 {
-						t.Errorf("expected count 150, got %d", protobufUint64(cntRaw))
-					}
-					if sumRaw, _, err := protobufFirst(dp, 5); err != nil || math.Float64frombits(protobufUint64(sumRaw)) != 12.5 {
-						t.Errorf("expected sum 12.5, got %f", math.Float64frombits(protobufUint64(sumRaw)))
-					}
-					bucketsRaw, err := protobufAll(dp, 6)
-					if err != nil {
-						t.Fatalf("histogram bucketCounts: %v", err)
-					}
-					buckets := unpackUint64(bucketsRaw)
-					wantBuckets := []uint64{10, 40, 70, 30, 0}
-					if len(buckets) != len(wantBuckets) {
-						t.Errorf("expected %d bucket counts, got %d", len(wantBuckets), len(buckets))
-					} else {
-						for j, want := range wantBuckets {
-							if got := buckets[j]; got != want {
-								t.Errorf("histogram bucketCounts[%d]: got %d, want %d", j, got, want)
-							}
-						}
-					}
-					boundsRaw, err := protobufAll(dp, 7)
-					if err != nil {
-						t.Fatalf("histogram explicitBounds: %v", err)
-					}
-					bounds := unpackFloat64(boundsRaw)
-					wantBounds := []float64{0.1, 0.5, 1.0, 5.0}
-					if len(bounds) != len(wantBounds) {
-						t.Errorf("expected %d explicit bounds, got %d", len(wantBounds), len(bounds))
-					} else {
-						for j, want := range wantBounds {
-							if got := bounds[j]; got != want {
-								t.Errorf("histogram explicitBounds[%d]: got %f, want %f", j, got, want)
-							}
-						}
-					}
-					if startRaw, _, err := protobufFirst(dp, 2); err != nil || protobufUint64(startRaw) == 0 {
-						t.Error("start_time_unix_nano is empty")
-					}
-					if timeRaw, _, err := protobufFirst(dp, 3); err != nil || protobufUint64(timeRaw) == 0 {
-						t.Error("timeUnixNano is empty")
-					}
-					checkDataPointAttrs(dp, 9)
-				}
-				w.WriteHeader(http.StatusOK)
-			}))
-			defer server.Close()
-			sinkPrometheus, errPrometheus := NewSinkPrometheus(server.URL,
-				WithHttpDisabledBatch(),
-			)
-			if errPrometheus != nil {
-				t.Fatalf("NewSinkPrometheus: %v", errPrometheus)
-			}
-			defer sinkPrometheus.Close()
-			fields := []Field{
-				String("environment", "production"),
-				String("service", "test-service"),
-				String("namespace", "payments"),
-				String("name", tt.metricName),
-			}
-			switch tt.name {
-			case "counter":
-				fields = append(fields,
-					String("type", "counter"),
-					Float64("value", 42.0),
-					String("method", "GET"),
-					String("path", "/api/users"),
-				)
-			case "gauge":
-				fields = append(fields,
-					String("type", "gauge"),
-					Float64("value", 0.75),
-					String("method", "GET"),
-					String("path", "/api/users"),
-				)
-			case "histogram":
-				fields = append(fields,
-					String("type", "histogram"),
-					Int64("count", 150),
-					Float64("sum", 12.5),
-					Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
-					Floats64("explicit_bounds", []float64{0.1, 0.5, 1.0, 5.0}),
-					String("method", "GET"),
-					String("path", "/api/users"),
-				)
-			}
-			_, err := sinkPrometheus.WriteWithAttributes(
-				WriteAttributes{
-					typeData:  DataMetric,
-					typeLevel: LevelError,
-				},
-				fields,
-			)
-			if err != nil {
-				t.Fatalf("error: %v", err)
-			}
-			deadline := time.Now().Add(2 * time.Second)
-			for time.Now().Before(deadline) && requestCount.Load() < 1 {
-				time.Sleep(10 * time.Millisecond)
-			}
-			if requestCount.Load() < 1 {
-				t.Fatal("no request received")
-			}
-		})
-	}
-}
-func Test_sinkhttp_factories_newSinkSlack(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var data SlackData
-		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-			t.Errorf("failed to decode JSON: %v", err)
-		}
-		if data.Channel != "#alert" {
-			t.Errorf("expected channel '#alert', got '%s'", data.Channel)
-		}
-		if data.UserName != "ULOG Test Bot" {
-			t.Errorf("expected username 'ULOG Test Bot', got '%s'", data.UserName)
-		}
-		if data.Text != "test" {
-			t.Errorf("expected text 'test', got '%s'", data.Text)
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkSlack, errSlack := NewSinkSlack(server.URL, "ULOG Test Bot", "", "", "#alert")
-	if errSlack != nil {
-		t.Fatalf("NewSinkSlack: %v", errSlack)
-	}
-	defer sinkSlack.Close()
-	fields := []Field{
-		String("message", "test"),
-	}
-	_, err := sinkSlack.WriteWithAttributes(
-		WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		},
-		fields,
-	)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-}
-func Test_sinkhttp_factories_newSinkTelegram(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			t.Errorf("expected POST, got %s", r.Method)
-		}
-		if r.Header.Get("Content-Type") != "application/json" {
-			t.Errorf("expected Content-Type: application/json, got %s", r.Header.Get("Content-Type"))
-		}
-		var data TelegramData
-		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-			t.Errorf("failed to decode JSON: %v", err)
-		}
-		if data.ChatID != "chat-123" {
-			t.Errorf("expected chat_id 'chat-123', got '%s'", data.ChatID)
-		}
-		if data.Text != "test" {
-			t.Errorf("expected text 'test', got '%s'", data.Text)
-		}
-		if data.ParseMode != "HTML" {
-			t.Errorf("expected parse_mode 'HTML', got '%s'", data.ParseMode)
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkTelegram, errTelegram := NewSinkTelegram(server.URL, "chat-123")
-	if errTelegram != nil {
-		t.Fatalf("NewSinkTelegram: %v", errTelegram)
-	}
-	defer sinkTelegram.Close()
-	fields := []Field{
-		String("message", "test"),
-	}
-	_, err := sinkTelegram.WriteWithAttributes(
-		WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		},
-		fields,
-	)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-}
-func Test_sinkhttp_factories_newSinkTempo(t *testing.T) {
-	var wg sync.WaitGroup
-	wg.Add(1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer wg.Done()
-		if r.Method != http.MethodPost {
-			t.Errorf("wrong method: %s", r.Method)
-		}
-		if r.Header.Get("Content-Type") != "application/x-protobuf" {
-			t.Errorf("wrong Content-Type: %s", r.Header.Get("Content-Type"))
-		}
-		rawBody, err := io.ReadAll(r.Body)
-		if err != nil {
-			t.Errorf("failed to read body: %v", err)
-			return
-		}
-		writeBody(t, rawBody)
-		rss, err := protobufAll(rawBody, 1)
-		if err != nil || len(rss) != 1 {
-			t.Fatalf("expected 1 ResourceSpans, got %d (err: %v)", len(rss), err)
-		}
-		rs := rss[0]
-		resource, _, err := protobufFirst(rs, 1)
-		if err != nil {
-			t.Fatalf("resource not found: %v", err)
-		}
-		resAttrs, err := protobufAll(resource, 1)
-		if err != nil || len(resAttrs) != 6 {
-			t.Errorf("expected 6 resource attributes, got %d (err: %v)", len(resAttrs), err)
-			return
-		}
-		expectedResourceAttrs := map[string]string{
-			"deployment.environment.name": "production",
-			"service.name":                "test-service",
-			"service.namespace":           "payments",
-			"telemetry.sdk.language":      UlogLanguage,
-			"telemetry.sdk.name":          UlogName,
-			"telemetry.sdk.version":       UlogVersion,
-		}
-		foundResourceAttrs := make(map[string]string, len(resAttrs))
-		for _, a := range resAttrs {
-			k, v, err := protobufKeyValue(a)
-			if err != nil {
-				t.Fatalf("resource attribute: %v", err)
-			}
-			foundResourceAttrs[k] = v
-		}
-		for key, want := range expectedResourceAttrs {
-			if got, ok := foundResourceAttrs[key]; !ok {
-				t.Errorf("resource attribute %q not found", key)
-			} else if got != want {
-				t.Errorf("resource attribute %q: expected %q, got %q", key, want, got)
-			}
-		}
-		sss, err := protobufAll(rs, 2)
-		if err != nil || len(sss) != 1 {
-			t.Fatalf("expected 1 ScopeSpans, got %d (err: %v)", len(sss), err)
-		}
-		spans, err := protobufAll(sss[0], 2)
-		if err != nil || len(spans) != 1 {
-			t.Fatalf("expected 1 Span, got %d (err: %v)", len(spans), err)
-		}
-		span := spans[0]
-		if nameRaw, _, err := protobufFirst(span, 5); err != nil || string(nameRaw) != "test" {
-			t.Errorf("wrong name: got %q, want %q", nameRaw, "test")
-		}
-		if spanRaw, _, err := protobufFirst(span, 2); err != nil ||
-			hex.EncodeToString(spanRaw) != "eee19b7ec3c1b100" {
-			t.Errorf("wrong span_id: got %x", spanRaw)
-		}
-		if traceRaw, _, err := protobufFirst(span, 1); err != nil ||
-			hex.EncodeToString(traceRaw) != "5b8efff798038103d269b633813fc700" {
-			t.Errorf("wrong trace_id: got %x", traceRaw)
-		}
-		if parentRaw, _, err := protobufFirst(span, 4); err != nil ||
-			hex.EncodeToString(parentRaw) != "aaa19b7ec3c1b100" {
-			t.Errorf("wrong parent_span_id: got %x", parentRaw)
-		}
-		if kindRaw, _, err := protobufFirst(span, 6); err != nil || protobufVarintVal(kindRaw) != uint64(KindServer) {
-			t.Errorf("wrong kind: %d, want %d (Server)", protobufVarintVal(kindRaw), uint64(KindServer))
-		}
-		statusRaw, _, err := protobufFirst(span, 15)
-		if err != nil {
-			t.Fatalf("status not found: %v", err)
-		}
-		if msgRaw, _, err := protobufFirst(statusRaw, 2); err != nil || string(msgRaw) != "everything is fine" {
-			t.Errorf("wrong status.message: expected %q, got %q", "everything is fine", msgRaw)
-		}
-		if codeRaw, _, err := protobufFirst(statusRaw, 3); err != nil || protobufVarintVal(codeRaw) != uint64(StatusOK) {
-			t.Errorf("wrong status code: %d, want %d (OK)", protobufVarintVal(codeRaw), uint64(StatusOK))
-		}
-		startRaw, _, err := protobufFirst(span, 7)
-		if err != nil {
-			t.Fatalf("startTimeUnixNano not found: %v", err)
-		}
-		endRaw, _, err := protobufFirst(span, 8)
-		if err != nil {
-			t.Fatalf("endTimeUnixNano not found: %v", err)
-		}
-		if protobufUint64(startRaw) == 0 {
-			t.Error("startTimeUnixNano is empty")
-		}
-		if protobufUint64(endRaw) == 0 {
-			t.Error("endTimeUnixNano is empty")
-		}
-		duration := protobufUint64(endRaw) - protobufUint64(startRaw)
-		if duration/1_000_000 != 150 {
-			t.Errorf("duration: expected 150ms, got %dms", duration/1_000_000)
-		}
-		links, err := protobufAll(span, 13)
-		if err != nil || len(links) != 1 {
-			t.Fatalf("expected 1 link, got %d (err: %v)", len(links), err)
-		}
-		if lTrace, _, err := protobufFirst(links[0], 1); err != nil ||
-			hex.EncodeToString(lTrace) != "5b8efff798038103d269b633813fc701" {
-			t.Errorf("link[0].TraceID: got %x, want hex", lTrace)
-		}
-		if lSpan, _, err := protobufFirst(links[0], 2); err != nil ||
-			hex.EncodeToString(lSpan) != "eee19b7ec3c1b101" {
-			t.Errorf("link[0].SpanID: got %x, want hex", lSpan)
-		}
-		attrsRaw, err := protobufAll(span, 9)
-		if err != nil {
-			t.Fatalf("span attributes: %v", err)
-		}
-		getValue := func(kv []byte) (string, string, int64, bool) {
-			kp, _, err := protobufFirst(kv, 1)
-			if err != nil {
-				t.Errorf("attribute key: %v", err)
-				return "", "", 0, false
-			}
-			vp, _, err := protobufFirst(kv, 2)
-			if err != nil {
-				t.Errorf("attribute value: %v", err)
-				return "", "", 0, false
-			}
-			if sv, _, err := protobufFirst(vp, 1); err == nil {
-				return string(kp), string(sv), 0, false
-			}
-			if iv, _, err := protobufFirst(vp, 3); err == nil {
-				return string(kp), "", int64(protobufVarintVal(iv)), true
-			}
-			t.Errorf("attribute %q has neither string_value nor int_value: %x", kp, vp)
-			return "", "", 0, false
-		}
-		attrs := make(map[string]string, len(attrsRaw))
-		intAttrs := make(map[string]int64, len(attrsRaw))
-		for _, a := range attrsRaw {
-			k, s, i, isInt := getValue(a)
-			switch k {
-			case "":
-				continue
-			case "service", "namespace", "environment":
-				t.Errorf("resource attribute %q should NOT be in Span.Attributes", k)
-			case "parent_span_id", "status", "status_message", "kind", "links", "trace_id", "span_id", "name", "duration", "trace_state", "flags":
-				t.Errorf("special field %q should NOT be in Span.Attributes", k)
-			}
-			if isInt {
-				intAttrs[k] = i
-			} else {
-				attrs[k] = s
-			}
-		}
-		if v, ok := attrs["http.method"]; !ok || v != "GET" {
-			t.Errorf("http.method: got %q, want %q", v, "GET")
-		}
-		if v, ok := attrs["http.url"]; !ok || v != "/api/users" {
-			t.Errorf("http.url: got %q, want %q", v, "/api/users")
-		}
-		if v, ok := intAttrs["http.status_code"]; !ok || v != 200 {
-			t.Errorf("http.status_code: got %d, want 200", v)
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkTempo, errTempo := NewSinkTempo(server.URL,
-		WithHttpDisabledBatch(),
-	)
-	if errTempo != nil {
-		t.Fatalf("NewSinkTempo: %v", errTempo)
-	}
-	defer sinkTempo.Close()
-	fields := []Field{
-		String("environment", "production"),
-		String("service", "test-service"),
-		String("namespace", "payments"),
-		String("name", "test"),
-		Kind(KindServer),
-		String("trace_id", "5B8EFFF7-9803-8103-D269-B633813FC700"),
-		String("span_id", "EEE19B7E-C3C1-B100"),
-		String("parent_span_id", "AAA19B7E-C3C1-B100"),
-		Duration("duration", 150*time.Millisecond),
-		Time("start_time", time.Now().Add(-5*time.Second)),
-		String("status", "OK"),
-		String("status_message", "everything is fine"),
-		Strings("links", []string{
-			"5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101",
-		}),
-		String("http.method", "GET"),
-		String("http.url", "/api/users"),
-		Int("http.status_code", 200),
-	}
-	_, err := sinkTempo.WriteWithAttributes(
-		WriteAttributes{
-			typeData:  DataTrace,
-			typeLevel: LevelError,
-		},
-		fields,
-	)
-	if err != nil {
-		t.Fatalf("error: %v", err)
-	}
-	wg.Wait()
-}
-func Test_sinkhttp_factories_newSinkWeCom(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			t.Errorf("expected POST, got %s", r.Method)
-		}
-		if r.Header.Get("Content-Type") != "application/json" {
-			t.Errorf("expected Content-Type: application/json, got %s", r.Header.Get("Content-Type"))
-		}
-		var data WeComData
-		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-			t.Errorf("failed to decode JSON: %v", err)
-		}
-		if data.MsgType != "markdown" {
-			t.Errorf("expected msgtype 'markdown', got '%s'", data.MsgType)
-		}
-		if data.Content != "test" {
-			t.Errorf("expected content 'test', got '%s'", data.Content)
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-	sinkWeCom, errWeCom := NewSinkWeCom(server.URL)
-	if errWeCom != nil {
-		t.Fatalf("NewSinkWeCom: %v", errWeCom)
-	}
-	defer sinkWeCom.Close()
-	fields := []Field{
-		String("message", "test"),
-	}
-	_, err := sinkWeCom.WriteWithAttributes(
-		WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		},
-		fields,
-	)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
 	}
 }
 func Test_sinkhttp_options_batch(t *testing.T) {
