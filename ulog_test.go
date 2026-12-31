@@ -4295,7 +4295,7 @@ func Test_sinks3_options_objectKey(t *testing.T) {
 				t.Fatalf("NewSinkS3: %v", errS3)
 			}
 			defer sinkS3.Close()
-			key := sinkS3.objectKey(1)
+			key := sinkS3.objectFileName(1)
 			if !strings.HasPrefix(key, "logs/") {
 				t.Errorf("expected prefix logs/, got %q", key)
 			}
@@ -4311,7 +4311,7 @@ func Test_sinks3_options_pathStyle(t *testing.T) {
 		t.Fatalf("NewSinkS3: %v", errS3)
 	}
 	defer sinkS3.Close()
-	url := sinkS3.objectURL("k")
+	url := sinkS3.objectFileURL("k")
 	if !strings.HasPrefix(url, "https://minio:9000/my-bucket/") {
 		t.Errorf("expected path-style, got %q", url)
 	}
