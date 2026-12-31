@@ -2,14 +2,14 @@
 outline: deep
 ---
 
-# API / SinkHTTP / Фабрики
+# API / Core / Factories
 
-::: info **Информация**
-На этой странице описаны готовые к использованию фабрики для `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`. Каждая фабрика — это предварительно настроенный `SinkHttp` с правильным форматером, заголовками и фильтрами. Отдельно доступна фабрика NewSinkOTLP: она создаёт комплект из трёх sink’ов (`Logs`, `Metrics`, `Traces`) для отправки данных в OTLP JSON формате по протоколу OTLP/HTTP в совместимый бэкенд.
+::: info **Info**
+This page documents ready-to-use factories for `Discord`, `Kafka`, `Loki`, `Prometheus`, `Slack`, `Telegram`, `Tempo`, `WeCom`. Each factory is a pre-configured `SinkHttp` with the right formatter, headers, and filters. A separate factory `NewSinkOTLP` is available: it creates a set of three sinks (`Logs`, `Metrics`, `Traces`) to send data in OTLP JSON format over the OTLP/HTTP protocol to a compatible backend.
 :::
 
 ## NewSinkDiscord
-Отправляет логи ошибок в канал Discord через вебхук.
+Sends error logs to a Discord channel via webhook.
 ```go
 webhookURL := os.Getenv("DISCORD_WEBHOOK")
 if webhookURL == "" {
@@ -33,7 +33,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```
 
 ## NewSinkKafka
-Отправляет логи в Apache Kafka через REST Proxy для потоковой обработки.
+Sends logs to Apache Kafka via REST Proxy for stream processing.
 ```go
 endPoint := os.Getenv("KAFKA_ENDPOINT")
 instance := os.Getenv("KAFKA_INSTANCE")
@@ -64,7 +64,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```
 
 ## NewSinkLoki
-Отправляет логи в Grafana Loki для хранения и запросов.
+Sends logs to Grafana Loki for storage and querying.
 ```go
 endPoint := os.Getenv("LOKI_ENDPOINT")
 instance := os.Getenv("LOKI_INSTANCE")
@@ -94,7 +94,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```
 
 ## NewSinkOTLP
-Создаёт набор из трёх OTLP/HTTP (JSON) sink'ов — логи (Loki), метрики (Prometheus) и трейсы (Tempo) — из одного базового эндпоинта.
+Creates a set of three OTLP/HTTP (JSON) sinks — logs (Loki), metrics (Prometheus), and traces (Tempo) — from a single base endpoint.
 ```go
 endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
 instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
@@ -151,7 +151,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
 ```
 
 ## NewSinkPrometheus
-Отправляет метрики в Prometheus в формате exposition.
+Sends metrics to Prometheus in exposition format.
 ```go
 endPoint := os.Getenv("PROMETHEUS_ENDPOINT")
 instance := os.Getenv("PROMETHEUS_INSTANCE")
@@ -209,7 +209,7 @@ sendMetric(
 ```
 
 ## NewSinkSlack
-Отправляет логи ошибок в канал Slack через вебхук.
+Sends error logs to a Slack channel via webhook.
 ```go
 webhookURL := os.Getenv("SLACK_WEBHOOK")
 if webhookURL == "" {
@@ -233,7 +233,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```
 
 ## NewSinkTelegram
-Отправляет логи ошибок в чат Telegram через Bot API.
+Sends error logs to a Telegram chat via bot API.
 ```go
 webhookURL := os.Getenv("TELEGRAM_WEBHOOK")
 chatID := os.Getenv("TELEGRAM_CHATID")
@@ -258,7 +258,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```
 
 ## NewSinkTempo
-Отправляет трейсы в Grafana Tempo для распределённой трассировки.
+Sends traces to Grafana Tempo for distributed tracing.
 ```go
 endPoint := os.Getenv("TEMPO_ENDPOINT")
 instance := os.Getenv("TEMPO_INSTANCE")
@@ -300,7 +300,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataTrace,
 ```
 
 ## NewSinkWeCom
-Отправляет логи ошибок в WeCom через вебхук.
+Sends error logs to WeCom via webhook.
 ```go
 webhookURL := os.Getenv("WECOM_WEBHOOK")
 if webhookURL == "" {
