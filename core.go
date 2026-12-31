@@ -46,7 +46,8 @@ const (
 	UlogVersion  string = "3.0.0"
 )
 const (
-	DataLog TypeData = iota
+	DataAll TypeData = iota
+	DataLog
 	DataMetric
 	DataTrace
 )
