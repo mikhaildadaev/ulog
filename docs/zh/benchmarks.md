@@ -70,7 +70,7 @@ Async 模式为每次调用增加队列开销；它的优势不在于降低单�
 :::
 
 ## SinkFile Performance
-基准数据将结构化JSON日志写入启用 **原子旋转** 的 **真实文件**。
+基准数据将结构化 JSON 日志写入启用 **原子轮转** 的 **真实文件**。
 
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
@@ -93,7 +93,7 @@ Async 模式为每次调用增加队列开销；它的优势不在于降低单�
 :::
 
 ## SinkHttp Performance
-基准测试数据，使用 `httptest.Server` 测量 `ulog` HTTP 接收器的内部成本，不含网络延迟。
+基准测试数据，使用 `httptest.Server` 测量 `SinkHttp` 的内部成本，不含网络延迟。
 
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
@@ -113,6 +113,8 @@ Async 模式为每次调用增加队列开销；它的优势不在于降低单�
 Sync 多线程与 Sync 单线程之间的内存差距由 `http.Transport` 中 TCP 连接的频繁建立与销毁，以及服务端每个连接的缓冲区造成，而非 `ulog` 本身。
 
 请勿将这些数字与 Core 或 SinkFile 的表格相比较：那些测量的是日志记录的成本，而这里测量的是包裹在外的 HTTP 协议栈的成本。
+
+HTTP 接收端使用**批处理**（默认 `WithHttpBatch(100, 5s)`）——记录先累积，再一次 POST 发送。因此 `SinkHttp` 明显慢于 `SinkS3`：它的默认批次小 10 倍。
 
 基准测试在 Error 级别进行，该级别绕过采样和去重——其他级别会增加少量固定开销（一个原子计数器和一次缓存查找）。
 
@@ -137,7 +139,7 @@ Sync 多线程与 Sync 单线程之间的内存差距由 `http.Transport` 中 TC
 ::: tip **注**
 使用 `httptest.Server` 模拟 S3 端点。测量完整开销：JSON 格式化、上下文提取、SigV4 签名、HTTP PUT、批量刷新。在真实环境中，延迟主要由网络 I/O 和 S3 服务商的延迟决定（通常高出 10–100 倍）。这些数字仅反映 `ulog` 的内部开销。
 
-S3 接收端使用**批处理**（默认 `WithS3Batch(1000, 5s)`）——记录先累积，再一次 PUT 发送。这就是 `SinkS3` 远快于无批处理的 `SinkHttp` 的原因。
+S3 接收端使用**批处理**（默认 `WithS3Batch(1000, 5s)`），而 HTTP 接收端每次 POST 发送 100 条记录（`WithHttpBatch(100, 5s)`）——批次大 10 倍，将每条记录的开销摊薄了。
 
 基准测试在 Error 级别进行，该级别绕过采样和去重——其他级别会增加少量固定开销（一个原子计数器和一次缓存查找）。
 

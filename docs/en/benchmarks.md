@@ -92,7 +92,7 @@ Benchmarked at the Error level, which bypasses sampling and deduplication — ot
 :::
 
 ## SinkHttp Performance
-Benchmark data that measures the internal costs of the `ulog` HTTP receiver using `httptest.Server` without network latency.
+Benchmark data that measures the internal costs of `SinkHttp` using `httptest.Server` without network latency.
 
 ### MultiThread
 | Mode  | Level | Operations | Time (ns/op) | Memory (B/op) | Allocs |
@@ -112,6 +112,8 @@ Uses `httptest.Server` to simulate HTTP endpoint. Measures full overhead: JSON f
 The gap in memory between Sync MultiThread and Sync SingleThread is driven by TCP connection churn in `http.Transport` and per-connection buffers on the server side, not by `ulog` itself.
 
 Do not compare these numbers with the Core or SinkFile tables: those measure the cost of logging, this one measures the cost of the HTTP stack around it.
+
+The HTTP sink uses batching (`WithHttpBatch(100, 5s)` by default) — records are accumulated and sent in one POST. This is why `SinkHttp` is noticeably slower than `SinkS3`: its default batch is 10× smaller.
 
 Benchmarked at the Error level, which bypasses sampling and deduplication — other levels add a small constant cost (an atomic counter and a cache lookup).
 
@@ -136,7 +138,7 @@ Benchmark data that measures the internal costs of `SinkS3` using `httptest.Serv
 ::: tip **Note**
 Uses `httptest.Server` to simulate S3 endpoint. Measures full overhead: JSON formatting, context extraction, SigV4 signing, HTTP PUT, batch flush. In a real environment, the delay is mainly determined by network I/O and S3 provider latency (usually 10–100x higher). These numbers only reflect the internal costs of `ulog`.
 
-S3 sink uses **batching** (`WithS3Batch(1000, 5s)` by default) — records are accumulated and sent in one PUT. This is why `SinkS3` is much faster than `SinkHttp` without batching.
+S3 sink uses batching (`WithS3Batch(1000, 5s)` by default) vs. 100 records per POST in the HTTP sink (`WithHttpBatch(100, 5s)`) — a 10× larger batch amortizes the per-record overhead.
 
 Benchmarked at the Error level, which bypasses sampling and deduplication — other levels add a small constant cost (an atomic counter and a cache lookup).
 
