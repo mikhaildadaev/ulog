@@ -83,6 +83,10 @@ export default defineConfig({
                         link: '/en/core_constructors' 
                       },
                       { 
+                        text: 'Factories', 
+                        link: '/en/core_factories' 
+                      },
+                      { 
                         text: 'Options', 
                         link: '/en/core_options' 
                       },
@@ -111,10 +115,6 @@ export default defineConfig({
                       { 
                         text: 'Constructors', 
                         link: '/en/sinkhttp_constructors' 
-                      },
-                      { 
-                        text: 'Factories', 
-                        link: '/en/sinkhttp_factories' 
                       },
                       { 
                         text: 'Options', 
@@ -240,6 +240,10 @@ export default defineConfig({
                         link: '/ru/core_constructors' 
                       },
                       { 
+                        text: 'Фабрики', 
+                        link: '/ru/core_factories' 
+                      },
+                      { 
                         text: 'Опции', 
                         link: '/ru/core_options' 
                       },
@@ -268,10 +272,6 @@ export default defineConfig({
                       { 
                         text: 'Конструкторы', 
                         link: '/ru/sinkhttp_constructors' 
-                      },
-                      { 
-                        text: 'Фабрики', 
-                        link: '/ru/sinkhttp_factories' 
                       },
                       { 
                         text: 'Опции', 
@@ -397,6 +397,10 @@ export default defineConfig({
                         link: '/zh/core_constructors' 
                       },
                       { 
+                        text: '工厂', 
+                        link: '/zh/core_factories' 
+                      },
+                      { 
                         text: '选项', 
                         link: '/zh/core_options' 
                       },
@@ -425,10 +429,6 @@ export default defineConfig({
                       { 
                         text: '构造函数', 
                         link: '/zh/sinkhttp_constructors' 
-                      },
-                      { 
-                        text: '工厂', 
-                        link: '/zh/sinkhttp_factories' 
                       },
                       { 
                         text: '选项', 
