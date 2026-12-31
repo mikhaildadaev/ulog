@@ -71,6 +71,7 @@ type SinkS3 struct {
 	dedupEvictMutex              sync.Mutex
 	dedupStopChan                chan struct{}
 	dedupWindow                  time.Duration
+	fileExtension                string
 	filterLevel                  TypeLevel
 	filterType                   TypeData
 	formatter                    func(attributes WriteAttributes, fields []Field) ([]byte, error)
@@ -303,6 +304,18 @@ func WithS3DisabledKeepAlive() s3Options {
 		if transport, ok := sinkS3.client.Transport.(*http.Transport); ok {
 			transport.DisableKeepAlives = true
 		}
+	}
+}
+func WithS3FileExtension(fileExtension string) s3Options {
+	return func(sinkS3 *SinkS3) {
+		fileExtension = strings.TrimSpace(fileExtension)
+		if fileExtension == "" {
+			return
+		}
+		if !strings.HasPrefix(fileExtension, ".") {
+			fileExtension = "." + fileExtension
+		}
+		sinkS3.fileExtension = fileExtension
 	}
 }
 func WithS3FilterLevel(level TypeLevel) s3Options {
@@ -545,7 +558,7 @@ func canonicalHeaders(req *http.Request) (string, string) {
 	}
 	return b.String(), strings.Join(keys, ";")
 }
-func escapeS3Key(key string) string {
+func escapeS3FileName(key string) string {
 	parts := strings.Split(key, "/")
 	for i, p := range parts {
 		parts[i] = url.PathEscape(p)
@@ -987,13 +1000,19 @@ func (sinkS3 *SinkS3) hashFields(typeData TypeData, typeLevel TypeLevel, fields 
 	}
 	return hash.Sum64()
 }
-func (sinkS3 *SinkS3) objectKey(entries int) string {
+func (sinkS3 *SinkS3) objectFileExtension() string {
+	if sinkS3.fileExtension != "" {
+		return sinkS3.fileExtension
+	}
+	return ".jsonl"
+}
+func (sinkS3 *SinkS3) objectFileName(entries int) string {
 	now := time.Now().UTC()
 	var rnd [4]byte
 	_, _ = rand.Read(rnd[:])
-	ext := ".jsonl"
+	ext := sinkS3.objectFileExtension()
 	if sinkS3.gzipEnabled {
-		ext = ".jsonl.gz"
+		ext += ".gz"
 	}
 	base := fmt.Sprintf("%04d/%02d/%02d/%02d/%d-%d-%x%s",
 		now.Year(), now.Month(), now.Day(), now.Hour(),
@@ -1003,17 +1022,17 @@ func (sinkS3 *SinkS3) objectKey(entries int) string {
 	}
 	return base
 }
-func (sinkS3 *SinkS3) objectURL(key string) string {
-	escaped := escapeS3Key(key)
+func (sinkS3 *SinkS3) objectFileURL(fileName string) string {
+	escapedFileName := escapeS3FileName(fileName)
 	if sinkS3.cfgS3 != nil && sinkS3.cfgS3.pathStyle {
-		return fmt.Sprintf("%s/%s/%s", sinkS3.cfgS3.endpoint, sinkS3.cfgS3.bucket, escaped)
+		return fmt.Sprintf("%s/%s/%s", sinkS3.cfgS3.endpoint, sinkS3.cfgS3.bucket, escapedFileName)
 	}
 	if sinkS3.cfgS3 == nil {
-		return escaped
+		return escapedFileName
 	}
 	u, _ := url.Parse(sinkS3.cfgS3.endpoint)
 	u.Host = sinkS3.cfgS3.bucket + "." + u.Host
-	return fmt.Sprintf("%s/%s", strings.TrimRight(u.String(), "/"), escaped)
+	return fmt.Sprintf("%s/%s", strings.TrimRight(u.String(), "/"), escapedFileName)
 }
 func (sinkS3 *SinkS3) rebuildBatchBody(batch []batchEntry) (body []byte, transient bool, err error) {
 	if limit := sinkS3.batchBytes.Load(); limit > 0 {
@@ -1069,8 +1088,8 @@ func (sinkS3 *SinkS3) restoreBatch(batch []batchEntry) {
 	sinkS3.batchBytesCurrent += total
 	sinkS3.stats.setBatchBufferSize(int64(len(sinkS3.batchBuffer)))
 }
-func (sinkS3 *SinkS3) send(ctx context.Context, key string, body []byte) error {
-	req, err := http.NewRequestWithContext(ctx, sinkS3.method, sinkS3.objectURL(key), bytes.NewReader(body))
+func (sinkS3 *SinkS3) send(ctx context.Context, fileName string, body []byte) error {
+	req, err := http.NewRequestWithContext(ctx, sinkS3.method, sinkS3.objectFileURL(fileName), bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -1120,7 +1139,7 @@ func (sinkS3 *SinkS3) send(ctx context.Context, key string, body []byte) error {
 	}
 }
 func (sinkS3 *SinkS3) put(ctx context.Context, entries int, body []byte) (int, error) {
-	key := sinkS3.objectKey(entries)
+	fileName := sinkS3.objectFileName(entries)
 	if sinkS3.gzipEnabled {
 		compressed, err := gzipCompress(body)
 		if err != nil {
@@ -1128,9 +1147,9 @@ func (sinkS3 *SinkS3) put(ctx context.Context, entries int, body []byte) (int, e
 		}
 		body = compressed
 	}
-	return sinkS3.sendWithRetry(ctx, key, body)
+	return sinkS3.sendWithRetry(ctx, fileName, body)
 }
-func (sinkS3 *SinkS3) sendWithRetry(ctx context.Context, key string, body []byte) (int, error) {
+func (sinkS3 *SinkS3) sendWithRetry(ctx context.Context, fileName string, body []byte) (int, error) {
 	if sinkS3.isClosed() {
 		return 0, errSinkS3Closed
 	}
@@ -1153,7 +1172,7 @@ func (sinkS3 *SinkS3) sendWithRetry(ctx context.Context, key string, body []byte
 					sendErr = fmt.Errorf("ulog: SinkS3 panic in send: %v", r)
 				}
 			}()
-			sendErr = sinkS3.send(ctx, key, body)
+			sendErr = sinkS3.send(ctx, fileName, body)
 		}()
 		if errors.Is(sendErr, errSinkS3Closed) {
 			return 0, sendErr
