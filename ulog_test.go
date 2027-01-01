@@ -3632,13 +3632,15 @@ func Test_sinkhttp_stress_circuitStuckProbe(t *testing.T) {
 	defer server.Close()
 	sinkHttp, errHttp := NewSinkHttp(server.URL,
 		WithHttpDisabledBatch(),
-		WithHttpCircuitBreaker(2, 50*time.Millisecond),
+		WithHttpCircuitBreaker(2, 100*time.Millisecond),
 		WithHttpRetry(0, 0),
+		WithHttpTimeout(60*time.Millisecond),
 	)
 	if errHttp != nil {
 		t.Fatal(errHttp)
 	}
 	defer sinkHttp.Close()
+	sinkHttp.client.Timeout = 0
 	attributes := WriteAttributes{
 		typeLevel: LevelError,
 		typeData:  DataLog,
@@ -3649,7 +3651,7 @@ func Test_sinkhttp_stress_circuitStuckProbe(t *testing.T) {
 	if sinkHttp.circuitState.Load() != circuitStateOpen {
 		t.Fatalf("should be Open, got %d", sinkHttp.circuitState.Load())
 	}
-	time.Sleep(60 * time.Millisecond)
+	time.Sleep(150 * time.Millisecond)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -3663,6 +3665,9 @@ func Test_sinkhttp_stress_circuitStuckProbe(t *testing.T) {
 		t.Error("probe should be reset after timeout")
 	}
 	<-done
+	if got := requestCount.Load(); got != 3 {
+		t.Errorf("request count = %d, want 3 (2 failures + 1 probe)", got)
+	}
 }
 func Test_sinkhttp_stress_circuitToggle(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -3673,6 +3678,7 @@ func Test_sinkhttp_stress_circuitToggle(t *testing.T) {
 		WithHttpDisabledBatch(),
 		WithHttpCircuitBreaker(2, 50*time.Millisecond),
 		WithHttpRetry(0, 0),
+		WithHttpTimeout(30*time.Millisecond),
 	)
 	if errHttp != nil {
 		t.Fatal(errHttp)
@@ -3694,6 +3700,9 @@ func Test_sinkhttp_stress_circuitToggle(t *testing.T) {
 	}
 	if sinkHttp.circuitFailures.Load() != 0 {
 		t.Error("failures should be 0")
+	}
+	if sinkHttp.circuitEnabled.Load() {
+		t.Error("circuit should be disabled")
 	}
 	_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 	if errors.Is(err, errSinkHttpCircuitBreakerOpen) {
@@ -3851,6 +3860,7 @@ func Test_sinkhttp_stress_longRun(t *testing.T) {
 		WithHttpDedupWindow(100*time.Millisecond),
 		WithHttpCircuitBreaker(10, 100*time.Millisecond),
 		WithHttpFilterLevel(LevelDebug),
+		WithHttpTimeout(50*time.Millisecond),
 	)
 	if errHttp != nil {
 		t.Fatal(errHttp)
@@ -3872,7 +3882,7 @@ func Test_sinkhttp_stress_longRun(t *testing.T) {
 					String("message", "test-"+strconv.Itoa(id)),
 					Int("id", id),
 				}
-				sinkHttp.WriteWithAttributes(attributes, fields)
+				_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
 				count.Add(1)
 			}
 		}(i)
@@ -4104,13 +4114,16 @@ func Test_sinks3_options_batch(t *testing.T) {
 	}
 }
 func Test_sinks3_options_circuit(t *testing.T) {
+	var requestCount atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestCount.Add(1)
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
 	sinkS3, errS3 := NewSinkS3(server.URL, "us-east-1", "my-bucket", "AKID", "SECRET",
 		WithS3Batch(1, 1*time.Millisecond),
 		WithS3CircuitBreaker(2, 10*time.Second),
+		WithS3Timeout(5*time.Second),
 		WithS3Gzip(false),
 		WithS3Retry(0, 0),
 	)
@@ -4118,11 +4131,10 @@ func Test_sinks3_options_circuit(t *testing.T) {
 		t.Fatalf("NewSinkS3: %v", errS3)
 	}
 	defer sinkS3.Close()
+	attributes := WriteAttributes{typeData: DataLog, typeLevel: LevelError}
+	fields := []Field{String("message", "cb-test")}
 	for i := 0; i < 2; i++ {
-		_, _ = sinkS3.WriteWithAttributes(
-			WriteAttributes{typeData: DataLog, typeLevel: LevelError},
-			[]Field{String("message", "cb-test")},
-		)
+		_, _ = sinkS3.WriteWithAttributes(attributes, fields)
 		time.Sleep(200 * time.Millisecond)
 	}
 	deadline := time.Now().Add(2 * time.Second)
@@ -4133,16 +4145,16 @@ func Test_sinks3_options_circuit(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	before := sinkS3.stats.CircuitBlockedTotal()
-	_, _ = sinkS3.WriteWithAttributes(
-		WriteAttributes{typeData: DataLog, typeLevel: LevelError},
-		[]Field{String("message", "cb-test")},
-	)
+	_, _ = sinkS3.WriteWithAttributes(attributes, fields)
 	deadline = time.Now().Add(2 * time.Second)
 	for sinkS3.stats.CircuitBlockedTotal() == before {
 		if time.Now().After(deadline) {
 			t.Fatalf("circuit did not block, blocked=%d", sinkS3.stats.CircuitBlockedTotal())
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+	if got := requestCount.Load(); got != 2 {
+		t.Errorf("request count = %d, want 2 (blocked write must not reach the server)", got)
 	}
 }
 func Test_sinks3_options_gzip(t *testing.T) {
