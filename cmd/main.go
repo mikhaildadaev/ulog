@@ -615,9 +615,9 @@ func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID str
 	}
 	switch {
 	case strings.HasSuffix(name, "_total"):
-		fields = append(fields, ulog.String("type", "counter"), ulog.Float64("value", float64(i)))
+		fields = append(fields, ulog.String("metric_type", "counter"), ulog.Float64("value", float64(i)))
 	case strings.Contains(name, "size"), strings.Contains(name, "depth"), strings.Contains(name, "sessions"):
-		fields = append(fields, ulog.String("type", "gauge"), ulog.Float64("value", float64(rand.Intn(200))))
+		fields = append(fields, ulog.String("metric_type", "gauge"), ulog.Float64("value", float64(rand.Intn(200))))
 	default:
 		bounds := []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5}
 		counts := make([]int64, len(bounds)+1)
@@ -627,7 +627,7 @@ func (g *generator) emitMetric(i int64, comp *componentSpec, traceID, spanID str
 			sum += float64(counts[j])
 		}
 		fields = append(fields,
-			ulog.String("type", "histogram"),
+			ulog.String("metric_type", "histogram"),
 			ulog.Int64("count", sumInts(counts)),
 			ulog.Float64("sum", sum),
 			ulog.Ints64("bucket_counts", counts),
