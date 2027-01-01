@@ -326,7 +326,7 @@ func Example_core_factories_newSinkPrometheus() {
 	)
 	// Output:
 }
-func Example_core_factories_newSinkS3_logsCSV() {
+func Example_core_factories_newSinkS3_allCSV() {
 	bucket := os.Getenv("S3_SUPABASE_BUCKET")
 	endPoint := os.Getenv("S3_SUPABASE_ENDPOINT")
 	region := os.Getenv("S3_SUPABASE_REGION")
