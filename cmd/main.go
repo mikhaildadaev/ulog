@@ -382,14 +382,22 @@ func main() {
 	errorRate := flag.Float64("error-rate", 1.0, "scale factor for per-component error rates")
 	traceRate := flag.Float64("trace-rate", 0.1, "fraction of traces (0..1)")
 	metricRate := flag.Float64("metric-rate", 0.1, "fraction of metrics (0..1)")
-	endPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
-	instance := os.Getenv("OTLP_GRAFANA_INSTANCE")
-	apiToken := os.Getenv("OTLP_GRAFANA_TOKEN")
+	httpEndPoint := os.Getenv("OTLP_GRAFANA_ENDPOINT")
+	httpInstance := os.Getenv("OTLP_GRAFANA_INSTANCE")
+	httpApiToken := os.Getenv("OTLP_GRAFANA_TOKEN")
+	s3Endpoint := os.Getenv("S3_SUPABASE_ENDPOINT")
+	s3Region := os.Getenv("S3_SUPABASE_REGION")
+	s3Bucket := os.Getenv("S3_SUPABASE_BUCKET")
+	s3AccessKey := os.Getenv("S3_SUPABASE_ACCESSKEY")
+	s3SecretKey := os.Getenv("S3_SUPABASE_SECRETKEY")
 	statsAddr := flag.String("stats-addr", ":9090", "local /stats for ulog stats")
 	controlAddr := flag.String("control-addr", ":9091", "control HTTP (/emit, /burst)")
 	flag.Parse()
-	if endPoint == "" || instance == "" || apiToken == "" {
+	if httpEndPoint == "" || httpInstance == "" || httpApiToken == "" {
 		log.Fatal("ulog: set OTLP_GRAFANA_ENDPOINT, OTLP_GRAFANA_INSTANCE and OTLP_GRAFANA_TOKEN (.env or environment)")
+	}
+	if s3Endpoint == "" || s3Region == "" || s3Bucket == "" || s3AccessKey == "" || s3SecretKey == "" {
+		log.Fatal("ulog: S3 partial config: set S3_SUPABASE_ENDPOINT, S3_SUPABASE_REGION, S3_SUPABASE_BUCKET, S3_SUPABASE_ACCESSKEY and S3_SUPABASE_SECRETKEY (all or none)")
 	}
 	for name, v := range map[string]float64{
 		"error-rate": *errorRate, "trace-rate": *traceRate, "metric-rate": *metricRate,
@@ -400,10 +408,9 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	authorization := ulog.Base64Auth(instance, apiToken)
+	authorization := ulog.Base64Auth(httpInstance, httpApiToken)
 	appReg := ulog.NewStatsRegistry()
-	sinkOTLP, err := ulog.NewSinkOTLP(endPoint,
-		ulog.WithHttpBatch(50, 500*time.Millisecond),
+	sinkHttp, err := ulog.NewSinkOTLP(httpEndPoint,
 		ulog.WithHttpContext(ctx),
 		ulog.WithHttpHeader("Authorization", authorization),
 		ulog.WithHttpStatsName(appReg, "http-otlp"),
@@ -411,7 +418,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("ulog: SinkOTLP: %v", err)
 	}
-	teeSink := ulog.NewTeeSink(sinkOTLP)
+	sinkS3, err := ulog.NewSinkS3(s3Endpoint, s3Region, s3Bucket, s3AccessKey, s3SecretKey,
+		ulog.WithS3Context(ctx),
+		ulog.WithS3StatsName(appReg, "http-s3"),
+	)
+	if err != nil {
+		log.Fatalf("ulog: SinkS3: %v", err)
+	}
+	teeSink := ulog.NewTeeSink(sinkHttp, sinkS3)
 	telemetry := ulog.NewTelemetry(
 		ulog.WithExtractor("fields"),
 		ulog.WithMode(ulog.ModeSync, teeSink),
