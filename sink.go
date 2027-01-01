@@ -284,6 +284,19 @@ func gzipCompress(data []byte) ([]byte, error) {
 	}
 	return buf.Bytes(), nil
 }
+func groupPrefixWithinLimit(group []entryData, limit int64) int {
+	if limit <= 0 || len(group) <= 1 {
+		return len(group)
+	}
+	size := 0
+	for i, entry := range group {
+		if int64(size+len(entry.body)) > limit {
+			return max(i, 1)
+		}
+		size += len(entry.body)
+	}
+	return len(group)
+}
 
 // Private methods
 func (teeSink *TeeSink) snapshot() []Sink {

@@ -131,10 +131,15 @@ func NewSinkHttp(endpoint string, options ...httpOptions) (*SinkHttp, error) {
 	sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 	sinkHttp.circuitHalfOpenProbeStart.Store(0)
 	sinkHttp.circuitState.Store(circuitStateClosed)
-	sinkHttp.circuitTimeout.Store(int64(10 * time.Second))
+	sinkHttp.circuitTimeout.Store(int64(20 * time.Second))
 	sinkHttp.sampleRate.Store(1)
 	for _, option := range options {
 		option(sinkHttp)
+	}
+	if timeout := time.Duration(sinkHttp.circuitTimeout.Load()); timeout <= sinkHttp.client.Timeout {
+		raised := int64(2 * sinkHttp.client.Timeout)
+		sinkHttp.circuitTimeout.Store(raised)
+		fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp circuit timeout %v is not greater than client timeout %v, raised to %v\n", timeout, sinkHttp.client.Timeout, time.Duration(raised))
 	}
 	if sinkHttp.ctx == nil {
 		sinkHttp.ctx = context.Background()
@@ -534,6 +539,15 @@ func (sinkHttp *SinkHttp) circuitAllow() bool {
 		return true
 	}
 }
+func (sinkHttp *SinkHttp) circuitSkipFlush() bool {
+	if !sinkHttp.circuitEnabled.Load() {
+		return false
+	}
+	if sinkHttp.circuitState.Load() != circuitStateOpen {
+		return false
+	}
+	return time.Now().UnixNano()-sinkHttp.circuitLastFailure.Load() <= sinkHttp.circuitTimeout.Load()
+}
 func (sinkHttp *SinkHttp) circuitProbeWatchdog() {
 	interval := time.Duration(sinkHttp.circuitTimeout.Load()) / 2
 	if interval < 10*time.Millisecond {
@@ -712,48 +726,66 @@ func (sinkHttp *SinkHttp) flush(ctx context.Context) error {
 	}
 	var errs error
 	for typeData, group := range groups {
-		body, transient, err := sinkHttp.rebuildBatchBody(group)
-		if err != nil {
-			sinkHttp.stats.incBatchMergeFailed()
-			if transient {
-				sinkHttp.restoreBatch(group)
-			}
-			if errs == nil {
-				errs = err
-			}
+		if sinkHttp.circuitSkipFlush() {
+			sinkHttp.stats.incCircuitBlocked()
+			sinkHttp.restoreBatch(group)
 			continue
 		}
-		sentBytes, err := sinkHttp.sendWithRetry(ctx, typeData, body)
-		if err != nil {
-			if !errors.Is(err, errSinkHttpUnauthorized) && !errors.Is(err, errSinkHttpNotFound) && !errors.Is(err, errSinkHttpClosed) && !errors.Is(err, errSinkHttpPermanent) {
-				sinkHttp.restoreBatch(group)
+		start := 0
+		for start < len(group) {
+			take := groupPrefixWithinLimit(group[start:], sinkHttp.batchBytes.Load())
+			chunk := group[start : start+take]
+			body, transient, err := sinkHttp.rebuildBatchBody(chunk)
+			if err != nil {
+				sinkHttp.stats.incBatchMergeFailed()
+				if transient {
+					sinkHttp.restoreBatch(group[start:])
+				} else {
+					sinkHttp.stats.incDroppedMergeN(int64(take))
+					fmt.Fprintf(DefaultWriterErr,
+						"ulog: SinkHttp dropped %d records: %v \n", take, err)
+				}
+				if errs == nil {
+					errs = err
+				}
+				start += take
+				continue
 			}
-			if errs == nil {
-				errs = err
+			sentBytes, err := sinkHttp.sendWithRetry(ctx, typeData, body)
+			if err != nil {
+				if errors.Is(err, errSinkHttpUnauthorized) || errors.Is(err, errSinkHttpNotFound) || errors.Is(err, errSinkHttpPermanent) || errors.Is(err, errSinkHttpClosed) {
+					sinkHttp.stats.incDroppedPermanentN(int64(len(group) - start))
+				} else {
+					sinkHttp.restoreBatch(group[start:])
+				}
+				if errs == nil {
+					errs = err
+				}
+				break
 			}
-			continue
-		}
-		sinkHttp.stats.addBatchSizeTotal(int64(len(group)))
-		atomicMaxInt64(&sinkHttp.stats.batchSizeMax, int64(len(group)))
-		atomicMinInt64(&sinkHttp.stats.batchSizeMin, int64(len(group)))
-		sinkHttp.stats.incSentN(int64(len(group)))
-		var dedupMiss, sampled int64
-		for _, entry := range group {
-			if entry.dedupMisses {
-				dedupMiss++
+			start += take
+			sinkHttp.stats.addBatchSizeTotal(int64(len(chunk)))
+			atomicMaxInt64(&sinkHttp.stats.batchSizeMax, int64(len(chunk)))
+			atomicMinInt64(&sinkHttp.stats.batchSizeMin, int64(len(chunk)))
+			sinkHttp.stats.incSentN(int64(len(chunk)))
+			var dedupMiss, sampled int64
+			for _, entry := range chunk {
+				if entry.dedupMisses {
+					dedupMiss++
+				}
+				if entry.sampled {
+					sampled++
+				}
 			}
-			if entry.sampled {
-				sampled++
+			if dedupMiss > 0 {
+				sinkHttp.stats.incDedupMissesN(dedupMiss)
 			}
+			if sampled > 0 {
+				sinkHttp.stats.incSampledN(sampled)
+			}
+			sinkHttp.stats.addSentBytes(int64(sentBytes))
+			sinkHttp.stats.incBatchFlushes()
 		}
-		if dedupMiss > 0 {
-			sinkHttp.stats.incDedupMissesN(dedupMiss)
-		}
-		if sampled > 0 {
-			sinkHttp.stats.incSampledN(sampled)
-		}
-		sinkHttp.stats.addSentBytes(int64(sentBytes))
-		sinkHttp.stats.incBatchFlushes()
 	}
 	return errs
 }
