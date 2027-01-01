@@ -127,7 +127,6 @@ if errHttp != nil {
 	fmt.Println("skip:", errHttp)
 	return
 }
-defer sinkHttp.Close()
 telemetry := ulog.NewTelemetry(
 	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 	ulog.WithFormat(ulog.FormatJson),
@@ -524,6 +523,11 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
 )
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-http"),
+	ulog.String("message", "filtered"),
+)
 ```
 **Result:**
 ```json
@@ -568,6 +572,15 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-http"),
 	ulog.String("message", "test"),
+)
+telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("name", "http_requests_total"),
+	ulog.String("type", "counter"),
+	ulog.Float64("value", 42.0),
+	ulog.String("method", "GET"),
+	ulog.String("path", "/api/users"),
 )
 ```
 **Result:**
