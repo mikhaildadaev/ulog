@@ -2498,7 +2498,7 @@ func Example_sinks3_options_circuitBreaker() {
 	}))
 	defer server.Close()
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
-		ulog.WithS3CircuitBreaker(10, 10*time.Second),
+		ulog.WithS3CircuitBreaker(2, 60*time.Second),
 		ulog.WithS3Gzip(false),
 	)
 	if errS3 != nil {
