@@ -60,6 +60,9 @@ type Stats struct {
 	dedupEvictionsTotal atomic.Int64
 	dedupHitsTotal      atomic.Int64
 	dedupMissesTotal    atomic.Int64
+	// Dropped
+	droppedMergeTotal     atomic.Int64
+	droppedPermanentTotal atomic.Int64
 	// Filtering
 	filteredLevelTotal atomic.Int64
 	filteredTypeTotal  atomic.Int64
@@ -100,6 +103,9 @@ type StatsSnapshot struct {
 	DedupEvictionsTotal int64
 	DedupHitsTotal      int64
 	DedupMissesTotal    int64
+	// Dropped
+	DroppedMergeTotal     int64
+	DroppedPermanentTotal int64
 	// Filtering
 	FilteredLevelTotal int64
 	FilteredTypeTotal  int64
@@ -173,6 +179,8 @@ func (stats *Stats) DedupCacheSize() int64            { return stats.dedupCacheS
 func (stats *Stats) DedupEvictionsTotal() int64       { return stats.dedupEvictionsTotal.Load() }
 func (stats *Stats) DedupHitsTotal() int64            { return stats.dedupHitsTotal.Load() }
 func (stats *Stats) DedupMissesTotal() int64          { return stats.dedupMissesTotal.Load() }
+func (stats *Stats) DroppedMergeTotal() int64         { return stats.droppedMergeTotal.Load() }
+func (stats *Stats) DroppedPermanentTotal() int64     { return stats.droppedPermanentTotal.Load() }
 func (stats *Stats) FilteredLevelTotal() int64        { return stats.filteredLevelTotal.Load() }
 func (stats *Stats) FilteredTypeTotal() int64         { return stats.filteredTypeTotal.Load() }
 func (stats *Stats) FormatterRejectedTotal() int64    { return stats.formatterRejectedTotal.Load() }
@@ -206,6 +214,9 @@ func (stats *Stats) Snapshot() StatsSnapshot {
 		DedupEvictionsTotal: stats.dedupEvictionsTotal.Load(),
 		DedupHitsTotal:      stats.dedupHitsTotal.Load(),
 		DedupMissesTotal:    stats.dedupMissesTotal.Load(),
+		// Dropped
+		DroppedMergeTotal:     stats.droppedMergeTotal.Load(),
+		DroppedPermanentTotal: stats.droppedPermanentTotal.Load(),
 		// Filtering
 		FilteredLevelTotal: stats.filteredLevelTotal.Load(),
 		FilteredTypeTotal:  stats.filteredTypeTotal.Load(),
@@ -337,6 +348,9 @@ var statsDescriptions = []statsDescription{
 	{"ulog_dedup_evictions_total", "Total dedup evictions.", "counter", func(stats *Stats) int64 { return stats.dedupEvictionsTotal.Load() }},
 	{"ulog_dedup_hits_total", "Total dedup hits.", "counter", func(stats *Stats) int64 { return stats.dedupHitsTotal.Load() }},
 	{"ulog_dedup_misses_total", "Total dedup misses.", "counter", func(stats *Stats) int64 { return stats.dedupMissesTotal.Load() }},
+	// Dropped
+	{"ulog_dropped_merge_total", "Total records irreversibly lost due to batch merge or size failures.", "counter", func(stats *Stats) int64 { return stats.droppedMergeTotal.Load() }},
+	{"ulog_dropped_permanent_total", "Total records dropped due to permanent send errors (4xx, unauthorized, closed).", "counter", func(stats *Stats) int64 { return stats.droppedPermanentTotal.Load() }},
 	// Filtering
 	{"ulog_filtered_level_total", "Total records filtered by level.", "counter", func(stats *Stats) int64 { return stats.filteredLevelTotal.Load() }},
 	{"ulog_filtered_type_total", "Total records filtered by type.", "counter", func(stats *Stats) int64 { return stats.filteredTypeTotal.Load() }},
@@ -407,21 +421,23 @@ func (stats *Stats) batchSizeMinValue() int64 {
 	}
 	return v
 }
-func (stats *Stats) incCircuitBlocked()        { stats.circuitBlockedTotal.Add(1) }
-func (stats *Stats) incCircuitCloses()         { stats.circuitClosesTotal.Add(1) }
-func (stats *Stats) incCircuitOpens()          { stats.circuitOpensTotal.Add(1) }
-func (stats *Stats) setCircuitState(s int32)   { stats.circuitState.Store(s) }
-func (stats *Stats) setDedupCacheSize(n int64) { stats.dedupCacheSize.Store(n) }
-func (stats *Stats) incDedupEvictions()        { stats.dedupEvictionsTotal.Add(1) }
-func (stats *Stats) incDedupHits()             { stats.dedupHitsTotal.Add(1) }
-func (stats *Stats) incDedupMisses()           { stats.dedupMissesTotal.Add(1) }
-func (stats *Stats) incDedupMissesN(n int64)   { stats.dedupMissesTotal.Add(n) }
-func (stats *Stats) incFilteredLevel()         { stats.filteredLevelTotal.Add(1) }
-func (stats *Stats) incFilteredType()          { stats.filteredTypeTotal.Add(1) }
-func (stats *Stats) incFormatterRejected()     { stats.formatterRejectedTotal.Add(1) }
-func (stats *Stats) incSampledOut()            { stats.sampledOutTotal.Add(1) }
-func (stats *Stats) incSampled()               { stats.sampledTotal.Add(1) }
-func (stats *Stats) incSampledN(n int64)       { stats.sampledTotal.Add(n) }
+func (stats *Stats) incCircuitBlocked()           { stats.circuitBlockedTotal.Add(1) }
+func (stats *Stats) incCircuitCloses()            { stats.circuitClosesTotal.Add(1) }
+func (stats *Stats) incCircuitOpens()             { stats.circuitOpensTotal.Add(1) }
+func (stats *Stats) setCircuitState(s int32)      { stats.circuitState.Store(s) }
+func (stats *Stats) setDedupCacheSize(n int64)    { stats.dedupCacheSize.Store(n) }
+func (stats *Stats) incDedupEvictions()           { stats.dedupEvictionsTotal.Add(1) }
+func (stats *Stats) incDedupHits()                { stats.dedupHitsTotal.Add(1) }
+func (stats *Stats) incDedupMisses()              { stats.dedupMissesTotal.Add(1) }
+func (stats *Stats) incDedupMissesN(n int64)      { stats.dedupMissesTotal.Add(n) }
+func (stats *Stats) incDroppedMergeN(n int64)     { stats.droppedMergeTotal.Add(n) }
+func (stats *Stats) incDroppedPermanentN(n int64) { stats.droppedPermanentTotal.Add(n) }
+func (stats *Stats) incFilteredLevel()            { stats.filteredLevelTotal.Add(1) }
+func (stats *Stats) incFilteredType()             { stats.filteredTypeTotal.Add(1) }
+func (stats *Stats) incFormatterRejected()        { stats.formatterRejectedTotal.Add(1) }
+func (stats *Stats) incSampledOut()               { stats.sampledOutTotal.Add(1) }
+func (stats *Stats) incSampled()                  { stats.sampledTotal.Add(1) }
+func (stats *Stats) incSampledN(n int64)          { stats.sampledTotal.Add(n) }
 func (stats *Stats) reset() {
 	stats.asyncDroppedTotal.Store(0)
 	stats.asyncFallbackTotal.Store(0)
@@ -449,6 +465,9 @@ func (stats *Stats) reset() {
 	stats.dedupEvictionsTotal.Store(0)
 	stats.dedupHitsTotal.Store(0)
 	stats.dedupMissesTotal.Store(0)
+	// Dropped
+	stats.droppedMergeTotal.Store(0)
+	stats.droppedPermanentTotal.Store(0)
 	// Filtering
 	stats.filteredLevelTotal.Store(0)
 	stats.filteredTypeTotal.Store(0)
