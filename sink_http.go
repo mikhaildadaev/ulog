@@ -131,15 +131,13 @@ func NewSinkHttp(endpoint string, options ...httpOptions) (*SinkHttp, error) {
 	sinkHttp.circuitHalfOpenProbeInFlight.Store(false)
 	sinkHttp.circuitHalfOpenProbeStart.Store(0)
 	sinkHttp.circuitState.Store(circuitStateClosed)
-	sinkHttp.circuitTimeout.Store(int64(20 * time.Second))
+	sinkHttp.circuitTimeout.Store(int64(60 * time.Second))
 	sinkHttp.sampleRate.Store(1)
 	for _, option := range options {
 		option(sinkHttp)
 	}
 	if timeout := time.Duration(sinkHttp.circuitTimeout.Load()); timeout <= sinkHttp.client.Timeout {
-		raised := int64(2 * sinkHttp.client.Timeout)
-		sinkHttp.circuitTimeout.Store(raised)
-		fmt.Fprintf(DefaultWriterErr, "ulog: SinkHttp circuit timeout %v is not greater than client timeout %v, raised to %v\n", timeout, sinkHttp.client.Timeout, time.Duration(raised))
+		return nil, fmt.Errorf("%w: circuit timeout %v must be greater than client timeout %v", errSinkHttpConfig, timeout, sinkHttp.client.Timeout)
 	}
 	if sinkHttp.ctx == nil {
 		sinkHttp.ctx = context.Background()

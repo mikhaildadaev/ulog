@@ -155,15 +155,13 @@ func NewSinkS3(endpoint, region, bucket, accessKey, secretKey string, options ..
 	sinkS3.circuitHalfOpenProbeInFlight.Store(false)
 	sinkS3.circuitHalfOpenProbeStart.Store(0)
 	sinkS3.circuitState.Store(circuitStateClosed)
-	sinkS3.circuitTimeout.Store(int64(20 * time.Second))
+	sinkS3.circuitTimeout.Store(int64(30 * time.Second))
 	sinkS3.sampleRate.Store(1)
 	for _, option := range options {
 		option(sinkS3)
 	}
 	if timeout := time.Duration(sinkS3.circuitTimeout.Load()); timeout <= sinkS3.client.Timeout {
-		raised := int64(2 * sinkS3.client.Timeout)
-		sinkS3.circuitTimeout.Store(raised)
-		fmt.Fprintf(DefaultWriterErr, "ulog: SinkS3 circuit timeout %v is not greater than client timeout %v, raised to %v\n", timeout, sinkS3.client.Timeout, time.Duration(raised))
+		return nil, fmt.Errorf("%w: circuit timeout %v must be greater than client timeout %v", errSinkS3Config, timeout, sinkS3.client.Timeout)
 	}
 	if sinkS3.ctx == nil {
 		sinkS3.ctx = context.Background()
