@@ -4295,7 +4295,7 @@ func Test_sinks3_options_objectKey(t *testing.T) {
 				t.Fatalf("NewSinkS3: %v", errS3)
 			}
 			defer sinkS3.Close()
-			key := sinkS3.objectFileName(DataLog, 1)
+			key := sinkS3.objectFileName(DataLog, 1, 1, 1)
 			if !strings.HasPrefix(key, "logs/") {
 				t.Errorf("expected prefix logs/, got %q", key)
 			}
