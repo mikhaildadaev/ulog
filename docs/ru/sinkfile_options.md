@@ -20,7 +20,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -37,7 +38,7 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(endPoint)
+	data, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
@@ -56,6 +57,114 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
+## WithFileFilterLevel
+Фильтрация по минимальному уровню: `LevelDebug`, `LevelInfo`, `LevelWarn`, `LevelError`, `LevelFatal`.
+```go
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, errFile := ulog.NewSinkFile(endPoint,
+	ulog.WithFileFilterLevel(ulog.LevelError),
+)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Println(ulog.NormalizeOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("message", "filtered"),
+)
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("message", "test"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+```
+
+## WithFileFilterType
+Фильтрация по типу данных: `DataLog`, `DataMetric`, `DataTrace`.
+```go
+endPoint := os.Getenv("PATH_ENDPOINT")
+if endPoint == "" {
+	endPoint = "tmp/exam.log"
+	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
+		return
+	}
+}
+filePath := filepath.Join(filepath.Dir(endPoint), "logs", "exam-logs.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
+	fmt.Println("skip:", err)
+	return
+}
+sinkFile, errFile := ulog.NewSinkFile(endPoint,
+	ulog.WithFileFilterType(ulog.DataLog),
+)
+if errFile != nil {
+	fmt.Println("skip:", errFile)
+	return
+}
+telemetry := ulog.NewTelemetry(
+	ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+	ulog.WithFormat(ulog.FormatJson),
+	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
+)
+defer func() {
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		fmt.Println("skip: cannot read file")
+		return
+	}
+	fmt.Println(ulog.NormalizeOutput(string(data)))
+}()
+defer telemetry.Close()
+telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-file"),
+	ulog.String("message", "test"),
+)
+telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("name", "http_requests_total"),
+	ulog.String("type", "counter"),
+	ulog.Float64("value", 42.0),
+	ulog.String("method", "GET"),
+	ulog.String("path", "/api/users"),
+)
+```
+**Result:**
+```json
+{"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+```
+
 ## WithFileFormatter
 Пользовательская функция форматирования `func(attributes, fields) ([]byte, error)`.
 ```go
@@ -66,7 +175,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -98,7 +208,7 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(endPoint)
+	data, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
@@ -127,7 +237,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -144,7 +255,7 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(endPoint)
+	data, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
@@ -173,7 +284,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -190,7 +302,7 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(endPoint)
+	data, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
@@ -219,7 +331,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -236,7 +349,7 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(endPoint)
+	data, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
@@ -265,7 +378,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -282,7 +396,7 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(endPoint)
+	data, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
@@ -312,7 +426,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -329,7 +444,7 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(endPoint)
+	data, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
@@ -360,7 +475,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
@@ -378,7 +494,7 @@ telemetry := ulog.NewTelemetry(
 	ulog.WithMode(ulog.ModeAsync, sinkFile, 1000),
 )
 defer func() {
-	data, err := os.ReadFile(endPoint)
+	data, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("skip: cannot read file")
 		return
