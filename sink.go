@@ -137,7 +137,7 @@ func (teeSink *TeeSink) Replace(index int, sink Sink) error {
 func (teeSink *TeeSink) Write(p []byte) (n int, err error) {
 	writers := teeSink.snapshot()
 	if len(writers) == 0 {
-		return 0, nil
+		return len(p), nil
 	}
 	var errs []error
 	for i, w := range writers {
@@ -251,10 +251,11 @@ var fieldExtractor = map[TypeField]func(Field) any{
 }
 
 // Private structures
-type batchEntry struct {
+type entryData struct {
 	body        []byte
 	dedupMisses bool
 	sampled     bool
+	typeData    TypeData
 }
 type rateLimitError struct {
 	retryAfter time.Duration
@@ -290,6 +291,9 @@ func (teeSink *TeeSink) snapshot() []Sink {
 		return *snap
 	}
 	return nil
+}
+func (teeSink *TeeSink) routeAttributes(attributes WriteAttributes, fields []Field) (int, error) {
+	return teeSink.WriteWithAttributes(attributes, fields)
 }
 func (rateLimitError *rateLimitError) Error() string {
 	return fmt.Sprintf("rate limited, retry after %v", rateLimitError.retryAfter)
