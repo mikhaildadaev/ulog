@@ -2426,7 +2426,7 @@ func Test_sinkfile_constructors_newSinkFile(t *testing.T) {
 	if err := sinkFile.Flush(); err != nil {
 		t.Fatalf("Flush failed: %v", err)
 	}
-	content, err := os.ReadFile(path)
+	content, err := os.ReadFile(sinkFile.Path())
 	if err != nil {
 		t.Fatalf("Failed to read file: %v", err)
 	}
@@ -2454,7 +2454,7 @@ func Test_sinkfile_options_cleanupByAge(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	time.Sleep(500 * time.Millisecond)
-	files, err := filepath.Glob(filepath.Join(tmpDir, "test*.log*"))
+	files, err := filepath.Glob(filepath.Join(filepath.Dir(sinkFile.Path()), "test*.log*"))
 	if err != nil {
 		t.Fatalf("Glob failed: %v", err)
 	}
@@ -2482,7 +2482,7 @@ func Test_sinkfile_options_cleanupByCount(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	time.Sleep(500 * time.Millisecond)
-	files, err := filepath.Glob(filepath.Join(tmpDir, "test*.log*"))
+	files, err := filepath.Glob(filepath.Join(filepath.Dir(sinkFile.Path()), "test*.log*"))
 	if err != nil {
 		t.Fatalf("Glob failed: %v", err)
 	}
@@ -2531,7 +2531,7 @@ func Test_sinkfile_options_concurrent(t *testing.T) {
 		t.Fatalf("Close failed: %v", err)
 	}
 	totalBytes := int64(0)
-	files, err := filepath.Glob(filepath.Join(tmpDir, "test*.log*"))
+	files, err := filepath.Glob(filepath.Join(filepath.Dir(sinkFile.Path()), "test*.log*"))
 	if err != nil {
 		t.Fatalf("Glob failed: %v", err)
 	}
@@ -2575,7 +2575,7 @@ func Test_sinkfile_options_rotate(t *testing.T) {
 		t.Errorf("Sync error: %v", err)
 	}
 	time.Sleep(1 * time.Second)
-	files, err := filepath.Glob(filepath.Join(tmpDir, "test*.log*"))
+	files, err := filepath.Glob(filepath.Join(filepath.Dir(sinkFile.Path()), "test*.log*"))
 	if err != nil {
 		t.Fatalf("Glob failed: %v", err)
 	}
@@ -2611,7 +2611,7 @@ func Test_sinkfile_options_writeWithAttributes(t *testing.T) {
 		if err := sinkFile.Flush(); err != nil {
 			t.Fatalf("Flush failed: %v", err)
 		}
-		content, err := os.ReadFile(path)
+		content, err := os.ReadFile(sinkFile.Path())
 		if err != nil {
 			t.Fatalf("ReadFile failed: %v", err)
 		}
@@ -2661,7 +2661,7 @@ func Test_sinkfile_options_writeWithAttributes(t *testing.T) {
 		if err := sinkFile.Flush(); err != nil {
 			t.Fatalf("Flush failed: %v", err)
 		}
-		content, err := os.ReadFile(path)
+		content, err := os.ReadFile(sinkFile.Path())
 		if err != nil {
 			t.Fatalf("ReadFile failed: %v", err)
 		}
@@ -2725,7 +2725,7 @@ func Test_sinkfile_options_writeWithAttributes(t *testing.T) {
 				t.Fatalf("WriteWithAttributes #%d failed: %v", i, err)
 			}
 		}
-		files, err := filepath.Glob(filepath.Join(tmpDir, "test*.log*"))
+		files, err := filepath.Glob(filepath.Join(filepath.Dir(sinkFile.Path()), "test*.log*"))
 		if err != nil {
 			t.Fatalf("Glob failed: %v", err)
 		}
@@ -2753,7 +2753,7 @@ func Test_sinkfile_options_writeWithAttributes(t *testing.T) {
 		if err := sinkFile.Flush(); err != nil {
 			t.Fatalf("Flush failed: %v", err)
 		}
-		content, err := os.ReadFile(path)
+		content, err := os.ReadFile(sinkFile.Path())
 		if err != nil {
 			t.Fatalf("ReadFile failed: %v", err)
 		}
@@ -4295,7 +4295,7 @@ func Test_sinks3_options_objectKey(t *testing.T) {
 				t.Fatalf("NewSinkS3: %v", errS3)
 			}
 			defer sinkS3.Close()
-			key := sinkS3.objectFileName(1)
+			key := sinkS3.objectFileName(DataLog, 1)
 			if !strings.HasPrefix(key, "logs/") {
 				t.Errorf("expected prefix logs/, got %q", key)
 			}
