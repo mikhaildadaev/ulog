@@ -18,7 +18,8 @@ if endPoint == "" {
 		return
 	}
 }
-if err := os.Remove(endPoint); err != nil && !os.IsNotExist(err) {
+filePath := filepath.Join(filepath.Dir(endPoint), "all", "exam-all.log")
+if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 	fmt.Println("skip:", err)
 	return
 }
