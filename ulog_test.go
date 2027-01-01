@@ -2931,45 +2931,56 @@ func Test_sinkhttp_options_batch(t *testing.T) {
 	}
 }
 func Test_sinkhttp_options_circuit(t *testing.T) {
+	waitFor := func(t *testing.T, timeout time.Duration, cond func() bool, msg string) {
+		t.Helper()
+		deadline := time.Now().Add(timeout)
+		for time.Now().Before(deadline) {
+			if cond() {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		t.Fatalf("condition not met within %v: %s", timeout, msg)
+	}
 	newServer := func(behavior func(count int) int) (*httptest.Server, *atomic.Int32) {
 		var count atomic.Int32
 		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			c := int(count.Add(1))
-			if behavior(c) >= 400 {
-				w.WriteHeader(behavior(c))
-			} else {
-				w.WriteHeader(http.StatusOK)
-			}
+			w.WriteHeader(behavior(int(count.Add(1))))
 		})), &count
 	}
+	newSinkHttp := func(t *testing.T, url string, threshold int, cooldown time.Duration) *SinkHttp {
+		t.Helper()
+		sinkHttp, err := NewSinkHttp(url,
+			WithHttpDisabledBatch(),
+			WithHttpCircuitBreaker(threshold, cooldown),
+			WithHttpTimeout(100*time.Millisecond),
+			WithHttpRetry(0, 0),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sinkHttp
+	}
+	attributes := WriteAttributes{typeLevel: LevelError, typeData: DataLog}
+	fields := []Field{String("msg", "test")}
 	t.Run("Close", func(t *testing.T) {
-		srv, _ := newServer(func(c int) int {
+		srv, cnt := newServer(func(c int) int {
 			if c <= 2 {
 				return 500
 			}
 			return 200
 		})
 		defer srv.Close()
-		sinkHttp, errHttp := NewSinkHttp(srv.URL,
-			WithHttpDisabledBatch(),
-			WithHttpCircuitBreaker(2, 50*time.Millisecond),
-			WithHttpRetry(0, 0),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
+		sinkHttp := newSinkHttp(t, srv.URL, 2, 200*time.Millisecond)
 		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		}
-		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		time.Sleep(120 * time.Millisecond)
-		sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return cnt.Load() == 2 }, "two failed requests")
+		time.Sleep(250 * time.Millisecond)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return cnt.Load() == 3 }, "probe request")
 		if sinkHttp.circuitState.Load() != circuitStateClosed {
-			t.Error("should be Closed")
+			t.Errorf("state = %d, want Closed (%d)", sinkHttp.circuitState.Load(), circuitStateClosed)
 		}
 	})
 	t.Run("Disabled", func(t *testing.T) {
@@ -2984,43 +2995,24 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 			t.Fatal(errHttp)
 		}
 		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		}
-		fields := []Field{String("msg", "test")}
 		for i := 0; i < 10; i++ {
-			sinkHttp.WriteWithAttributes(attributes, fields)
+			_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
 		}
-		if cnt.Load() != 10 {
-			t.Errorf("requests = %d, want 10", cnt.Load())
-		}
+		waitFor(t, time.Second, func() bool { return cnt.Load() == 10 }, "all ten requests")
 	})
 	t.Run("HalfOpen", func(t *testing.T) {
-		srv, _ := newServer(func(c int) int {
-			return 500
-		})
+		srv, cnt := newServer(func(int) int { return 500 })
 		defer srv.Close()
-		sinkHttp, errHttp := NewSinkHttp(srv.URL,
-			WithHttpDisabledBatch(),
-			WithHttpCircuitBreaker(2, 50*time.Millisecond),
-			WithHttpRetry(0, 0),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
+		sinkHttp := newSinkHttp(t, srv.URL, 2, 200*time.Millisecond)
 		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		}
-		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		time.Sleep(120 * time.Millisecond)
-		sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return cnt.Load() == 2 }, "two failed requests")
+		time.Sleep(250 * time.Millisecond)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return cnt.Load() == 3 }, "probe request")
 		if sinkHttp.circuitState.Load() != circuitStateOpen {
-			t.Error("should stay Open after HalfOpen failure")
+			t.Errorf("after failed probe: state = %d, want Open (%d)", sinkHttp.circuitState.Load(), circuitStateOpen)
 		}
 	})
 	t.Run("HalfOpenOnlyOneProbe", func(t *testing.T) {
@@ -3030,32 +3022,18 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 			w.WriteHeader(http.StatusInternalServerError)
 		}))
 		defer srv.Close()
-		sinkHttp, errHttp := NewSinkHttp(srv.URL,
-			WithHttpDisabledBatch(),
-			WithHttpCircuitBreaker(2, 50*time.Millisecond),
-			WithHttpRetry(0, 0),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
+		sinkHttp := newSinkHttp(t, srv.URL, 2, 500*time.Millisecond)
 		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		}
-		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		if sinkHttp.circuitState.Load() != circuitStateOpen {
-			t.Fatalf("should be Open, got %d", sinkHttp.circuitState.Load())
-		}
-		time.Sleep(120 * time.Millisecond)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return sinkHttp.circuitState.Load() == circuitStateOpen }, "state Open after two failures")
+		time.Sleep(600 * time.Millisecond)
 		var wg sync.WaitGroup
 		for i := 0; i < 10; i++ {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				sinkHttp.WriteWithAttributes(attributes, fields)
+				_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
 			}()
 		}
 		wg.Wait()
@@ -3063,42 +3041,25 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 			t.Errorf("request count = %d, want 3 (2 failures + exactly 1 probe)", got)
 		}
 		if sinkHttp.circuitState.Load() != circuitStateOpen {
-			t.Errorf("after failed probe: state = %d, want Open (%d)",
-				sinkHttp.circuitState.Load(), circuitStateOpen)
+			t.Errorf("after failed probe: state = %d, want Open (%d)", sinkHttp.circuitState.Load(), circuitStateOpen)
 		}
 	})
 	t.Run("HalfOpenRecovery", func(t *testing.T) {
 		var requestCount atomic.Int32
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			c := requestCount.Add(1)
-			if c <= 2 {
+			if requestCount.Add(1) <= 2 {
 				w.WriteHeader(http.StatusInternalServerError)
 				return
 			}
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer srv.Close()
-		sinkHttp, errHttp := NewSinkHttp(srv.URL,
-			WithHttpDisabledBatch(),
-			WithHttpCircuitBreaker(2, 50*time.Millisecond),
-			WithHttpRetry(0, 0),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
+		sinkHttp := newSinkHttp(t, srv.URL, 2, 200*time.Millisecond)
 		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		}
-		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		if sinkHttp.circuitState.Load() != circuitStateOpen {
-			t.Fatalf("after 2 failures: state = %d, want Open (%d)",
-				sinkHttp.circuitState.Load(), circuitStateOpen)
-		}
-		time.Sleep(120 * time.Millisecond)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return sinkHttp.circuitState.Load() == circuitStateOpen }, "state Open after two failures")
+		time.Sleep(250 * time.Millisecond)
 		_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 		if err != nil {
 			t.Fatalf("probe request failed: %v", err)
@@ -3114,65 +3075,41 @@ func Test_sinkhttp_options_circuit(t *testing.T) {
 	t.Run("Open", func(t *testing.T) {
 		srv, cnt := newServer(func(int) int { return 500 })
 		defer srv.Close()
-		sinkHttp, errHttp := NewSinkHttp(srv.URL,
-			WithHttpDisabledBatch(),
-			WithHttpCircuitBreaker(2, time.Hour),
-			WithHttpRetry(0, 0),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
+		sinkHttp := newSinkHttp(t, srv.URL, 2, time.Hour)
 		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		}
-		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		sinkHttp.WriteWithAttributes(attributes, fields)
-		if sinkHttp.circuitState.Load() != circuitStateOpen {
-			t.Error("should be Open")
-		}
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return sinkHttp.circuitState.Load() == circuitStateOpen }, "state Open after two failures")
 		_, err := sinkHttp.WriteWithAttributes(attributes, fields)
 		if !errors.Is(err, errSinkHttpCircuitBreakerOpen) {
-			t.Error("should be blocked")
+			t.Errorf("third write should be blocked, got err = %v", err)
 		}
 		if cnt.Load() != 2 {
 			t.Errorf("requests = %d, want 2", cnt.Load())
 		}
 	})
 	t.Run("Reset", func(t *testing.T) {
-		srv, _ := newServer(func(c int) int {
+		srv, cnt := newServer(func(c int) int {
 			if c == 1 {
 				return 500
 			}
 			return 200
 		})
 		defer srv.Close()
-		sinkHttp, errHttp := NewSinkHttp(srv.URL,
-			WithHttpDisabledBatch(),
-			WithHttpCircuitBreaker(5, time.Hour),
-			WithHttpRetry(0, 0),
-		)
-		if errHttp != nil {
-			t.Fatal(errHttp)
-		}
+		sinkHttp := newSinkHttp(t, srv.URL, 5, time.Hour)
 		defer sinkHttp.Close()
-		attributes := WriteAttributes{
-			typeLevel: LevelError,
-			typeData:  DataLog,
-		}
-		fields := []Field{String("msg", "test")}
-		sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return cnt.Load() == 1 }, "first request")
 		if sinkHttp.circuitFailures.Load() != 1 {
-			t.Error("failures should be 1")
+			t.Errorf("failures = %d, want 1", sinkHttp.circuitFailures.Load())
 		}
-		sinkHttp.WriteWithAttributes(attributes, fields)
+		_, _ = sinkHttp.WriteWithAttributes(attributes, fields)
+		waitFor(t, time.Second, func() bool { return cnt.Load() == 2 }, "second request")
 		if sinkHttp.circuitFailures.Load() != 0 {
-			t.Error("failures should be 0")
+			t.Errorf("failures = %d, want 0 after success", sinkHttp.circuitFailures.Load())
 		}
 		if sinkHttp.circuitState.Load() != circuitStateClosed {
-			t.Error("state should be Closed")
+			t.Errorf("state = %d, want Closed", sinkHttp.circuitState.Load())
 		}
 	})
 }
@@ -4122,10 +4059,11 @@ func Test_sinks3_options_batch(t *testing.T) {
 		raw, err := io.ReadAll(r.Body)
 		if err != nil {
 			t.Errorf("failed to read body: %v", err)
+			wg.Done()
 			return
 		}
 		mu.Lock()
-		lines = bytes.Split(raw, []byte{'\n'})
+		lines = append(lines, bytes.Split(bytes.TrimRight(raw, "\n"), []byte{'\n'})...)
 		mu.Unlock()
 		wg.Done()
 		w.WriteHeader(http.StatusOK)
