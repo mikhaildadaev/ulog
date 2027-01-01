@@ -217,6 +217,7 @@ func NewSinkDiscord(webhookURL, userName, avatarURL string, tts bool, options ..
 		}),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
+		WithHttpTimeout(10 * time.Second),
 	}, options...)...)
 }
 func NewSinkKafka(endPoint, topic string, options ...httpOptions) (*SinkKafka, error) {
@@ -243,6 +244,7 @@ func NewSinkKafka(endPoint, topic string, options ...httpOptions) (*SinkKafka, e
 		WithHttpHeader("Content-Type", "application/vnd.kafka.json.v2+json"),
 		WithHttpHeader("Accept", "application/vnd.kafka.v2+json"),
 		WithHttpMethod("POST"),
+		WithHttpTimeout(10 * time.Second),
 	}, options...)...)
 }
 func NewSinkLoki(endPoint string, options ...httpOptions) (*SinkLoki, error) {
@@ -332,6 +334,7 @@ func NewSinkSlack(webhookURL, userName, iconEmoji, iconURL, channel string, opti
 		}),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
+		WithHttpTimeout(10 * time.Second),
 	}, options...)...)
 }
 func NewSinkTelegram(webhookURL, chatID string, options ...httpOptions) (*SinkTelegram, error) {
@@ -354,6 +357,7 @@ func NewSinkTelegram(webhookURL, chatID string, options ...httpOptions) (*SinkTe
 		}),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
+		WithHttpTimeout(10 * time.Second),
 	}, options...)...)
 }
 func NewSinkTempo(endPoint string, options ...httpOptions) (*SinkTempo, error) {
@@ -393,6 +397,7 @@ func NewSinkWeCom(webhookURL string, options ...httpOptions) (*SinkWeCom, error)
 		}),
 		WithHttpHeader("Content-Type", "application/json"),
 		WithHttpMethod("POST"),
+		WithHttpTimeout(10 * time.Second),
 	}, options...)...)
 }
 
