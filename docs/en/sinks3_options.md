@@ -589,7 +589,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
 	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("name", "http_requests_total"),
-	ulog.String("type", "counter"),
+	ulog.String("metric_type", "counter"),
 	ulog.Float64("value", 42.0),
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
@@ -671,19 +671,17 @@ server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *htt
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
-	if r.Header.Get("Content-Encoding") == "gzip" {
-		zr, zerr := gzip.NewReader(strings.NewReader(string(body)))
-		if zerr != nil {
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-		decoded, derr := io.ReadAll(zr)
-		if derr != nil {
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-		body = decoded
+	zr, zerr := gzip.NewReader(strings.NewReader(string(body)))
+	if zerr != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
 	}
+	decoded, derr := io.ReadAll(zr)
+	if derr != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	body = decoded
 	received <- string(body)
 }))
 defer server.Close()

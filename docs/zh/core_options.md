@@ -21,7 +21,7 @@ telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-extractor"),
 	ulog.String("name", "http_requests_total"),
-	ulog.String("type", "counter"),
+	ulog.String("metric_type", "counter"),
 	ulog.Float64("value", 42.0),
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
@@ -53,7 +53,7 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"metric","service":"exam-service","namespace":"exam-extractor","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"metric","service":"exam-service","namespace":"exam-extractor","name":"http_requests_total","metric_type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 {"level":"info","type":"log","service":"exam-service","namespace":"exam-extractor","message":"test"}
 {"level":"info","type":"trace","service":"exam-service","namespace":"exam-extractor","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
 ```

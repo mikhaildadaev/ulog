@@ -47,7 +47,7 @@ telemetry.Info(ulog.DefaultExamContext, ulog.DataMetric,
 	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-types"),
 	ulog.String("name", "http_requests_total"),
-	ulog.String("type", "counter"),
+	ulog.String("metric_type", "counter"),
 	ulog.Float64("value", 42.0),
 	ulog.String("method", "GET"),
 	ulog.String("path", "/api/users"),
@@ -56,7 +56,7 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 ```
 **Result:**
 ```json
-{"level":"info","type":"metric","service":"exam-service","namespace":"exam-types","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+{"level":"info","type":"metric","service":"exam-service","namespace":"exam-types","name":"http_requests_total","metric_type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ### Trace
