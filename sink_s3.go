@@ -1117,13 +1117,13 @@ func (sinkS3 *SinkS3) rebuildBatchBody(batch []entryData) (body []byte, transien
 		return merged, false, nil
 	}
 	if len(batch) == 1 {
-		return bytes.TrimRight(batch[0].body, "\n"), true, nil
+		return append(bytes.TrimRight(batch[0].body, "\n"), '\n'), true, nil
 	}
 	parts := make([][]byte, len(batch))
 	for i, entry := range batch {
 		parts[i] = bytes.TrimRight(entry.body, "\n")
 	}
-	return bytes.Join(parts, []byte{'\n'}), true, nil
+	return append(bytes.Join(parts, []byte{'\n'}), '\n'), true, nil
 }
 func (sinkS3 *SinkS3) restoreBatch(batch []entryData) {
 	total := 0
@@ -1159,9 +1159,6 @@ func (sinkS3 *SinkS3) send(ctx context.Context, fileName string, body []byte) er
 	}
 	if req.Header.Get("Content-Type") == "" {
 		req.Header.Set("Content-Type", "application/octet-stream")
-	}
-	if sinkS3.gzipEnabled {
-		req.Header.Set("Content-Encoding", "gzip")
 	}
 	signS3Request(req, body, sinkS3.cfgS3)
 	resp, err := sinkS3.client.Do(req)

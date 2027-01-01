@@ -946,13 +946,13 @@ func (sinkHttp *SinkHttp) rebuildBatchBody(batch []entryData) (body []byte, tran
 		return merged, false, nil
 	}
 	if len(batch) == 1 {
-		return bytes.TrimRight(batch[0].body, "\n"), true, nil
+		return append(bytes.TrimRight(batch[0].body, "\n"), '\n'), true, nil
 	}
 	parts := make([][]byte, len(batch))
 	for i, entry := range batch {
 		parts[i] = bytes.TrimRight(entry.body, "\n")
 	}
-	return bytes.Join(parts, []byte{'\n'}), true, nil
+	return append(bytes.Join(parts, []byte{'\n'}), '\n'), true, nil
 }
 func (sinkHttp *SinkHttp) restoreBatch(batch []entryData) {
 	total := 0

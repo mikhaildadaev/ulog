@@ -276,6 +276,8 @@ func defaultFormatter(attributes WriteAttributes, fields []Field) ([]byte, error
 func gzipCompress(data []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	zw := gzip.NewWriter(&buf)
+	zw.ModTime = time.Now()
+	zw.OS = 3
 	if _, err := zw.Write(data); err != nil {
 		return nil, fmt.Errorf("ulog: gzip compress failed: %w", err)
 	}
