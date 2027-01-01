@@ -345,7 +345,12 @@ func formatDataJson(buf *bytes.Buffer, typeData TypeData, fields []Field) {
 				buf.WriteByte(',')
 			}
 			buf.WriteByte('"')
-			escapeJson(buf, field.nameKey)
+			switch field.nameKey {
+			case "type", "level", "timestamp", "caller":
+				escapeJson(buf, "field_"+field.nameKey)
+			default:
+				escapeJson(buf, field.nameKey)
+			}
 			buf.WriteString(`":`)
 			formatValue(buf, field)
 		}
