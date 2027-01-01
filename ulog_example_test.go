@@ -53,7 +53,7 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -88,7 +88,7 @@ func Example_core_constructors_newTelemetry() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-telemetry"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -113,10 +113,10 @@ func Example_core_constructors_newTelemetry() {
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// [INFO] type="log" service="exam-service" namespace="exam-telemetry" message="test"
-	// [INFO] type="metric" service="exam-service" namespace="exam-telemetry" name="http_requests_total" type="counter" value=42.0 method="GET" path="/api/users"
+	// [INFO] type="metric" service="exam-service" namespace="exam-telemetry" name="http_requests_total" metric_type="counter" value=42.0 method="GET" path="/api/users"
 	// [INFO] type="trace" service="exam-service" namespace="exam-telemetry" name="test" kind=2 parent_span_id="AAA19B7E-C3C1-B100" duration="150ms" start_time="2026-12-25T13:15:00.000000+03:00" status="OK" status_message="everything is fine" links=["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"] http.method="GET" http.url="/api/users" http.status_code=200
 	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-telemetry","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-telemetry","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-telemetry","name":"http_requests_total","metric_type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 	// {"level":"info","type":"trace","service":"exam-service","namespace":"exam-telemetry","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_core_constructors_newTelemetryLog() {
@@ -246,7 +246,7 @@ func Example_core_factories_newSinkOTLP() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -298,7 +298,7 @@ func Example_core_factories_newSinkPrometheus() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -307,7 +307,7 @@ func Example_core_factories_newSinkPrometheus() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "cpu_usage_ratio"),
-		ulog.String("type", "gauge"),
+		ulog.String("metric_type", "gauge"),
 		ulog.Float64("value", 0.75),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -316,7 +316,7 @@ func Example_core_factories_newSinkPrometheus() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-prometheus"),
 		ulog.String("name", "http_request_duration_seconds"),
-		ulog.String("type", "histogram"),
+		ulog.String("metric_type", "histogram"),
 		ulog.Int64("count", 150),
 		ulog.Float64("sum", 12.5),
 		ulog.Ints64("bucket_counts", []int64{10, 40, 70, 30, 0}),
@@ -384,7 +384,7 @@ func Example_core_factories_newSinkS3_allCSV() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-otlp"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -526,7 +526,7 @@ func Example_core_options_extractor() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-extractor"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -556,7 +556,7 @@ func Example_core_options_extractor() {
 	)
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
-	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-extractor","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-extractor","name":"http_requests_total","metric_type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-extractor","message":"test"}
 	// {"level":"info","type":"trace","service":"exam-service","namespace":"exam-extractor","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200}
 }
@@ -747,7 +747,7 @@ func Example_core_types_datas() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-types"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -772,7 +772,7 @@ func Example_core_types_datas() {
 	fmt.Println(ulog.NormalizeOutput(buf.String()))
 	// Output:
 	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-types","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-types","name":"http_requests_total","type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"metric","service":"exam-service","namespace":"exam-types","name":"http_requests_total","metric_type":"counter","value":42.0,"method":"GET","path":"/api/users","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 	// {"level":"info","type":"trace","service":"exam-service","namespace":"exam-types","name":"test","kind":2,"parent_span_id":"AAA19B7E-C3C1-B100","duration":"150ms","start_time":"2026-12-25T13:15:00.000000+03:00","status":"OK","status_message":"everything is fine","links":["5B8EFFF7-9803-8103-D269-B633813FC701:EEE19B7EC3C1B101"],"http.method":"GET","http.url":"/api/users","http.status_code":200,"environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 }
 func Example_core_types_fields() {
@@ -1019,7 +1019,7 @@ func Example_sinkfile_options_filterType() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -1879,7 +1879,7 @@ func Example_sinkhttp_options_filterType() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -2946,7 +2946,7 @@ func Example_sinks3_options_filterType() {
 		ulog.String("service", "exam-service"),
 		ulog.String("namespace", "exam-s3"),
 		ulog.String("name", "http_requests_total"),
-		ulog.String("type", "counter"),
+		ulog.String("metric_type", "counter"),
 		ulog.Float64("value", 42.0),
 		ulog.String("method", "GET"),
 		ulog.String("path", "/api/users"),
@@ -3018,19 +3018,17 @@ func Example_sinks3_options_gzip() {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
-		if r.Header.Get("Content-Encoding") == "gzip" {
-			zr, zerr := gzip.NewReader(strings.NewReader(string(body)))
-			if zerr != nil {
-				w.WriteHeader(http.StatusInternalServerError)
-				return
-			}
-			decoded, derr := io.ReadAll(zr)
-			if derr != nil {
-				w.WriteHeader(http.StatusInternalServerError)
-				return
-			}
-			body = decoded
+		zr, zerr := gzip.NewReader(strings.NewReader(string(body)))
+		if zerr != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
 		}
+		decoded, derr := io.ReadAll(zr)
+		if derr != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		body = decoded
 		received <- string(body)
 	}))
 	defer server.Close()
