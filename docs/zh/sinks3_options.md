@@ -534,6 +534,11 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("message", "test"),
 )
+telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("message", "filtered"),
+)
 ```
 **Result:**
 ```json
@@ -579,6 +584,15 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("service", "exam-service"),
 	ulog.String("namespace", "exam-s3"),
 	ulog.String("message", "test"),
+)
+telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
+	ulog.String("service", "exam-service"),
+	ulog.String("namespace", "exam-s3"),
+	ulog.String("name", "http_requests_total"),
+	ulog.String("type", "counter"),
+	ulog.Float64("value", 42.0),
+	ulog.String("method", "GET"),
+	ulog.String("path", "/api/users"),
 )
 ```
 **Result:**
