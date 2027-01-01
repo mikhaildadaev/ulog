@@ -1513,7 +1513,7 @@ func Example_sinkhttp_options_circuitBreaker() {
 	}))
 	defer server.Close()
 	sinkHttp, errHttp := ulog.NewSinkHttp(server.URL,
-		ulog.WithHttpCircuitBreaker(10, 10*time.Second),
+		ulog.WithHttpCircuitBreaker(10, 60*time.Second),
 	)
 	if errHttp != nil {
 		fmt.Println("skip:", errHttp)
@@ -3451,7 +3451,7 @@ func Example_sinks3_options_timeout() {
 	defer server.Close()
 	sinkS3, errS3 := ulog.NewSinkS3(server.URL, "us-east-1", "test-bucket", "test-access", "test-secret",
 		ulog.WithS3Gzip(false),
-		ulog.WithS3Timeout(30*time.Second),
+		ulog.WithS3Timeout(15*time.Second),
 	)
 	if errS3 != nil {
 		fmt.Println("skip:", errS3)
