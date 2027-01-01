@@ -140,8 +140,11 @@ var (
 )
 
 // Private interfaces
-type sinkFormatter interface {
-	formatEntry(attributes WriteAttributes, fields []Field) ([]byte, error)
+type sinkPreparer interface {
+	prepareEntry(attributes WriteAttributes, fields []Field) (body []byte, keep bool, meta entryMeta, err error)
+}
+type sinkRouter interface {
+	routeAttributes(attributes WriteAttributes, fields []Field) (int, error)
 }
 
 // Private structures
@@ -170,6 +173,10 @@ type colorTheme struct {
 	prefixWarn    string
 	prefixUnknown string
 	reset         string
+}
+type entryMeta struct {
+	dedupMisses bool
+	sampled     bool
 }
 type standardTelemetry struct {
 	ignored   [][]byte
@@ -718,6 +725,20 @@ func isInternalFrame(fn, file string) bool {
 	}
 	return strings.HasPrefix(fn, "runtime.") || strings.HasPrefix(fn, "log.") || strings.HasPrefix(fn, "log/slog.") || strings.HasPrefix(fn, "testing.")
 }
+func nameTypeData(dataType TypeData) string {
+	switch dataType {
+	case DataLog:
+		return "logs"
+	case DataMetric:
+		return "metrics"
+	case DataTrace:
+		return "traces"
+	case DataAll:
+		return "all"
+	default:
+		return "unknown"
+	}
+}
 func writeDuration(buf *bytes.Buffer, v time.Duration) {
 	switch {
 	case v >= 0 && v%time.Second == 0 && v/time.Second < 1000:
@@ -902,23 +923,25 @@ func (asyncWriter *asyncWriter) sync() {
 	asyncWriter.mutex.Unlock()
 }
 func (asyncWriter *asyncWriter) writeAttributes(attributes WriteAttributes, fields []Field) (n int, err error) {
+	if router, ok := asyncWriter.writer.(sinkRouter); ok {
+		return router.routeAttributes(attributes, fields)
+	}
 	buf := dataPool.Get().(*bytes.Buffer)
 	buf.Reset()
-	formatted := false
-	if sink, ok := asyncWriter.writer.(sinkFormatter); ok {
-		payload, ferr := sink.formatEntry(attributes, fields)
-		if ferr != nil {
+	if preparer, ok := asyncWriter.writer.(sinkPreparer); ok {
+		body, keep, _, perr := preparer.prepareEntry(attributes, fields)
+		if perr != nil {
 			dataPool.Put(buf)
-			return 0, ferr
+			return 0, perr
 		}
-		buf.Write(payload)
-		formatted = true
-	}
-	if !formatted {
-		if ferr := formatAttributes(buf, attributes, fields); ferr != nil {
+		if !keep {
 			dataPool.Put(buf)
-			return 0, ferr
+			return 0, nil
 		}
+		buf.Write(body)
+	} else if ferr := formatAttributes(buf, attributes, fields); ferr != nil {
+		dataPool.Put(buf)
+		return 0, ferr
 	}
 	asyncWriter.mutex.RLock()
 	if asyncWriter.closed.Load() || asyncWriter.draining.Load() {
