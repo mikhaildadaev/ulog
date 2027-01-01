@@ -45,13 +45,15 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 )
 ```
 
-| Name                                                                               | Description                                                          | Default          | 
-|------------------------------------------------------------------------------------|----------------------------------------------------------------------|------------------|
-| [`WithFileContext(ctx)`](/zh/sinkfile_options#withfilecontext)                     | Use the given context for file write operations                      | (not set)        |
-| [`WithFileFormatter(fn)`](/zh/sinkfile_options#withfileformatter)                  | Custom formatter function `func(attributes, fields) ([]byte, error)` | (JSON format)    |
-| [`WithFileFlushInterval(interval)`](/zh/sinkfile_options#withfileflushinterval)    | Interval for periodic buffer flush to disk                           | 1s               |
-| [`WithFileMaxAge(dayCount)`](/zh/sinkfile_options#withfilemaxage)                  | Maximum days to keep old log files                                   | 30               |
-| [`WithFileMaxBackups(fileCount)`](/zh/sinkfile_options#withfilemaxbackups)         | Maximum number of old log files to keep                              | 10               |
-| [`WithFileMaxSize(fileSize)`](/zh/sinkfile_options#withfilemaxsize)                | Maximum file size (MB) before rotation                               | 100              |
-| [`WithFileStatsInstance(stats)`](/zh/sinkfile_options#withfilestatsinstance)       | Attaches custom stats to the file sink                               | (global)         |
-| [`WithFileStatsName(statsRegistry, name)`](/zh/sinkfile_options#withfilestatsname) | Register the file sink under a named entry in a stats registry       | (not registered) |
+| Name                                                                               | Description                                                                             | Default          | 
+|------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|------------------|
+| [`WithFileContext(ctx)`](/zh/sinkfile_options#withfilecontext)                     | Use the given context for file write operations                                         | (not set)        |
+| [`WithFileFilterLevel(level)`](/zh/sinkfile_options#withfilefilterlevel)           | Filter by minimum level: `LevelDebug`,`LevelError`,`LevelFatal`,`LevelInfo`,`LevelWarn` | `LevelInfo`      |
+| [`WithFileFilterType(type)`](/zh/sinkfile_options#withfilefiltertype)              | Filter by data type: `DataAll`, `DataLog`, `DataMetric`, `DataTrace`                    | `DataAll`        |
+| [`WithFileFormatter(fn)`](/zh/sinkfile_options#withfileformatter)                  | Custom formatter function `func(attributes, fields) ([]byte, error)`                    | (JSON format)    |
+| [`WithFileFlushInterval(interval)`](/zh/sinkfile_options#withfileflushinterval)    | Interval for periodic buffer flush to disk                                              | 1s               |
+| [`WithFileMaxAge(dayCount)`](/zh/sinkfile_options#withfilemaxage)                  | Maximum days to keep old log files                                                      | 30               |
+| [`WithFileMaxBackups(fileCount)`](/zh/sinkfile_options#withfilemaxbackups)         | Maximum number of old log files to keep                                                 | 10               |
+| [`WithFileMaxSize(fileSize)`](/zh/sinkfile_options#withfilemaxsize)                | Maximum file size (MB) before rotation                                                  | 100              |
+| [`WithFileStatsInstance(stats)`](/zh/sinkfile_options#withfilestatsinstance)       | Attaches custom stats to the file sink                                                  | (global)         |
+| [`WithFileStatsName(statsRegistry, name)`](/zh/sinkfile_options#withfilestatsname) | Register the file sink under a named entry in a stats registry                          | (not registered) |

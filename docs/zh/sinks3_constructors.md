@@ -52,7 +52,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 | [`WithS3DisabledCircuit()`](/zh/sinks3_options#withs3disabledcircuit)                   | Disable Circuit Breaker                                                                 | `false`          |
 | [`WithS3DisabledKeepAlive()`](/zh/sinks3_options#withs3disabledkeepalive)               | Disable HTTP Keep-Alive connections                                                     | `false`          |
 | [`WithS3FilterLevel(level)`](/zh/sinks3_options#withs3filterlevel)                      | Filter by minimum level: `LevelDebug`,`LevelError`,`LevelFatal`,`LevelInfo`,`LevelWarn` | `LevelInfo`      |
-| [`WithS3FilterType(type)`](/zh/sinks3_options#withs3filtertype)                         | Filter by data type: `DataLog`, `DataMetric`, `DataTrace`                               | `DataLog`        |
+| [`WithS3FilterType(type)`](/zh/sinks3_options#withs3filtertype)                         | Filter by data type: `DataAll`, `DataLog`, `DataMetric`, `DataTrace`                    | `DataAll`        |
 | [`WithS3Formatter(fn)`](/zh/sinks3_options#withs3formatter)                             | Custom formatter function `func(attributes, fields) ([]byte, error)`                    | (JSON format)    |
 | [`WithS3Gzip(bool)`](/zh/sinks3_options#withs3gzip)                                     | Compress objects with gzip before upload                                                | `true`           |
 | [`WithS3Header(key, value)`](/zh/sinks3_options#withs3header)                           | Add custom HTTP header to S3 upload requests                                            |                  |
