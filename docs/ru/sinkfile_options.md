@@ -15,7 +15,7 @@ ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 defer cancel()
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/context/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -62,7 +62,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/filterlevel/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -114,7 +114,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/filtertype/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -170,7 +170,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataMetric,
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/formatter/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -232,7 +232,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/flushinterval/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -279,7 +279,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/maxage/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -326,7 +326,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/maxbackups/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -373,7 +373,7 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 ```go
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/maxsize/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -415,13 +415,13 @@ telemetry.Error(ulog.DefaultExamContext, ulog.DataLog,
 {"level":"error","type":"log","service":"exam-service","namespace":"exam-file","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
-## WithFileStats
-Подключение собственного экземпляра `Stats` к sink'у.
+## WithFileStatsInstance
+Подключение собственного экземпляра `StatsInstance` к sink'у.
 ```go
 stats := ulog.NewStats()
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/statsinstance/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
@@ -470,7 +470,7 @@ reg := ulog.NewStatsRegistry()
 stats := ulog.NewStats()
 endPoint := os.Getenv("PATH_ENDPOINT")
 if endPoint == "" {
-	endPoint = "tmp/exam.log"
+	endPoint = "tmp/statsname/exam.log"
 	if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 		return
 	}
