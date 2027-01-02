@@ -13,7 +13,7 @@ outline: deep
 ```go
 fileEndpoint := os.Getenv("PATH_ENDPOINT")
 if fileEndpoint == "" {
-	fileEndpoint = "tmp/exam.log"
+	fileEndpoint = "tmp/teesink-constructor/exam.log"
 	if err := os.MkdirAll(filepath.Dir(fileEndpoint), 0o755); err != nil {
 		return
 	}
