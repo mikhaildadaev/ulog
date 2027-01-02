@@ -9,7 +9,7 @@ This page documents the constructor functions for the built-in sinks. Every cons
 :::
 
 ## NewTeeSink
-Wraps multiple sinks into one: a single write call is delivered to every wrapped sink, while each sink keeps its own filtering, batching and delivery policy. This is how a record can reach the file, S3 and an HTTP endpoint at the same time.
+Wraps multiple sinks into one: a single write call is delivered to every wrapped sink, while each sink keeps its own filtering, batching and delivery policy. This is how a record can reach the file, HTTP and an S3 endpoint at the same time.
 ```go
 fileEndpoint := os.Getenv("PATH_ENDPOINT")
 if fileEndpoint == "" {

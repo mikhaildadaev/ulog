@@ -5,7 +5,7 @@ outline: deep
 # API / Sink / Methods
 
 ::: info **Info**
-This page covers the `TeeSink` runtime methods: `Add`, `Remove`, `Replace`, `Len`, `Flush` and `Close`.
+This page covers the `TeeSink` runtime methods: `Add`, `Close`, `Flush`, `Len`, `Remove` and `Replace`.
 :::
 
 ## Add
@@ -59,6 +59,8 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 <nil>
 <nil>
 <nil>
+```
+```json
 {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeclose","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
@@ -83,11 +85,13 @@ fmt.Println(ulog.NormalizeOutput(buf.String()))
 **Result:**
 ```text
 <nil>
+```
+```json
 {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeflush","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
 ```
 
 ::: warning **Warning**
-`Flush` and `Close` iterate the writer list sequentially: a slow or panicking writer delays the rest until its own call returns (panics are recovered, but only after the writer returns). Errors do not stop the loop — every writer is always attempted, exactly once.
+`Close` and `Flush` iterate the writer list sequentially: a slow or panicking writer delays the rest until its own call returns (panics are recovered, but only after the writer returns). Errors do not stop the loop — every writer is always attempted, exactly once.
 :::
 
 ## Len
@@ -100,17 +104,11 @@ tee := ulog.NewTeeSink(buf1, buf2)
 fmt.Println(tee.Len())
 tee.Add(buf3)
 fmt.Println(tee.Len())
-if err := tee.Remove(0); err != nil {
-	fmt.Println("skip:", err)
-	return
-}
-fmt.Println(tee.Len())
 ```
 **Result:**
 ```text
 2
 3
-2
 ```
 
 ## Remove
@@ -134,16 +132,15 @@ telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
 	ulog.String("namespace", "exam-teeremove"),
 	ulog.String("message", "test"),
 )
-fmt.Println(ulog.NormalizeOutput(buf1.String()))
-fmt.Println(ulog.NormalizeOutput(buf2.String()))
 fmt.Println(tee.Remove(5))
+fmt.Println(ulog.NormalizeOutput(buf2.String()))
 ```
 **Result:**
+```text
+ulog: tee index out of range: 5
+```
 ```json
 {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeremove","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
-```
-```text
-skip: ulog: tee index out of range: 5
 ```
 
 ## Replace
@@ -182,5 +179,5 @@ fmt.Println(ulog.NormalizeOutput(buf2.String()))
 ```
 
 ::: tip **Note**
-`Replace` and `Remove` never close the writer they detach — even if it implements `io.Closer`. Close it manually if it owns resources (file handles, network connections).
+`Remove` and `Replace` never close the writer they detach — even if it implements `io.Closer`. Close it manually if it owns resources (file handles, network connections).
 :::
