@@ -83,10 +83,6 @@ export default defineConfig({
                         link: '/en/core_constructors' 
                       },
                       { 
-                        text: 'Factories', 
-                        link: '/en/core_factories' 
-                      },
-                      { 
                         text: 'Options', 
                         link: '/en/core_options' 
                       },
@@ -95,6 +91,19 @@ export default defineConfig({
                         link: '/en/core_types' 
                       }
                     ] 
+                  },
+                  {
+                    text: 'Sink',
+                    items: [
+                      { 
+                        text: 'Constructors', 
+                        link: '/en/sink_constructors' 
+                      },
+                      { 
+                        text: 'Factories', 
+                        link: '/en/sink_factories' 
+                      }
+                    ]
                   },
                   {
                     text: 'SinkFile',
@@ -240,10 +249,6 @@ export default defineConfig({
                         link: '/ru/core_constructors' 
                       },
                       { 
-                        text: 'Фабрики', 
-                        link: '/ru/core_factories' 
-                      },
-                      { 
                         text: 'Опции', 
                         link: '/ru/core_options' 
                       },
@@ -251,6 +256,19 @@ export default defineConfig({
                         text: 'Типы', 
                         link: '/ru/core_types' 
                       }
+                    ] 
+                  },
+                  { 
+                    text: 'Sink',
+                    items: [
+                      { 
+                        text: 'Конструкторы', 
+                        link: '/ru/sink_constructors' 
+                      },
+                      { 
+                        text: 'Фабрики', 
+                        link: '/ru/sink_factories' 
+                      },
                     ] 
                   },
                   { 
@@ -397,16 +415,25 @@ export default defineConfig({
                         link: '/zh/core_constructors' 
                       },
                       { 
-                        text: '工厂', 
-                        link: '/zh/core_factories' 
-                      },
-                      { 
                         text: '选项', 
                         link: '/zh/core_options' 
                       },
                       { 
                         text: '类别', 
                         link: '/zh/core_types' 
+                      }
+                    ] 
+                  },
+                  { 
+                    text: 'Sink',
+                    items: [
+                      { 
+                        text: '构造函数', 
+                        link: '/zh/sink_constructors' 
+                      },
+                      { 
+                        text: '工厂', 
+                        link: '/zh/sink_factories' 
                       }
                     ] 
                   },
