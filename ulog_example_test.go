@@ -912,6 +912,136 @@ func Example_sink_factories_newSinkWeCom() {
 	)
 	// Output:
 }
+func Example_sink_methods_add() {
+	buf1 := &bytes.Buffer{}
+	buf2 := &bytes.Buffer{}
+	tee := ulog.NewTeeSink(buf1)
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeSync, tee),
+	)
+	defer telemetry.Close()
+	tee.Add(buf2)
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-teeadd"),
+		ulog.String("message", "test"),
+	)
+	fmt.Println(ulog.NormalizeOutput(buf1.String()))
+	fmt.Println(ulog.NormalizeOutput(buf2.String()))
+	// Output:
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeadd","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeadd","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
+func Example_sink_methods_close() {
+	buf := &bytes.Buffer{}
+	tee := ulog.NewTeeSink(buf)
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithMode(ulog.ModeSync, tee),
+	)
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-teeclose"),
+		ulog.String("message", "test"),
+	)
+	fmt.Println(telemetry.Close())
+	fmt.Println(tee.Close())
+	fmt.Println(tee.Close())
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
+	// Output:
+	// <nil>
+	// <nil>
+	// <nil>
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeclose","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
+func Example_sink_methods_flush() {
+	buf := &bytes.Buffer{}
+	tee := ulog.NewTeeSink(buf)
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithMode(ulog.ModeSync, tee),
+	)
+	defer telemetry.Close()
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-teeflush"),
+		ulog.String("message", "test"),
+	)
+	fmt.Println(tee.Flush())
+	fmt.Println(ulog.NormalizeOutput(buf.String()))
+	// Output:
+	// <nil>
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeflush","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
+func Example_sink_methods_len() {
+	buf1 := &bytes.Buffer{}
+	buf2 := &bytes.Buffer{}
+	buf3 := &bytes.Buffer{}
+	tee := ulog.NewTeeSink(buf1, buf2)
+	fmt.Println(tee.Len())
+	tee.Add(buf3)
+	fmt.Println(tee.Len())
+	// Output:
+	// 2
+	// 3
+}
+func Example_sink_methods_remove() {
+	buf1 := &bytes.Buffer{}
+	buf2 := &bytes.Buffer{}
+	tee := ulog.NewTeeSink(buf1, buf2)
+	if err := tee.Remove(0); err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeSync, tee),
+	)
+	defer telemetry.Close()
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-teeremove"),
+		ulog.String("message", "test"),
+	)
+	fmt.Println(tee.Remove(5))
+	fmt.Println(ulog.NormalizeOutput(buf2.String()))
+	// Output:
+	// ulog: TeeSink index out of range: 5
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeremove","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
+func Example_sink_methods_replace() {
+	buf1 := &bytes.Buffer{}
+	buf2 := &bytes.Buffer{}
+	tee := ulog.NewTeeSink(buf1)
+	telemetry := ulog.NewTelemetry(
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
+		ulog.WithFormat(ulog.FormatJson),
+		ulog.WithMode(ulog.ModeSync, tee),
+	)
+	defer telemetry.Close()
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-teereplace"),
+		ulog.String("message", "test-before"),
+	)
+	if err := tee.Replace(0, buf2); err != nil {
+		fmt.Println("skip:", err)
+		return
+	}
+	telemetry.Info(ulog.DefaultExamContext, ulog.DataLog,
+		ulog.String("service", "exam-service"),
+		ulog.String("namespace", "exam-teereplace"),
+		ulog.String("message", "test-after"),
+	)
+	fmt.Println(ulog.NormalizeOutput(buf1.String()))
+	fmt.Println(ulog.NormalizeOutput(buf2.String()))
+	// Output:
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-teereplace","message":"test-before","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+	// {"level":"info","type":"log","service":"exam-service","namespace":"exam-teereplace","message":"test-after","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
+}
 func Example_sinkfile_constructors_newSinkFile() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
