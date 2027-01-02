@@ -471,7 +471,7 @@ func Example_core_types_fields() {
 	// {"level":"info","type":"log","time":"2026-12-25T13:15:00.000000+03:00"}
 	// {"level":"info","type":"log","times":["2026-12-25T13:15:00.000000+03:00","2025-12-25T13:15:00.000000+03:00"]}
 }
-func Example_sink_constructors() {
+func Example_sink_constructors_newTeeSink() {
 	fileEndpoint := os.Getenv("PATH_ENDPOINT")
 	if fileEndpoint == "" {
 		fileEndpoint = "tmp/exam.log"
@@ -521,7 +521,7 @@ func Example_sink_constructors() {
 	}
 	tee := ulog.NewTeeSink(sinkFile, sinkHTTP, sinkS3)
 	telemetry := ulog.NewTelemetry(
-		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id1"),
+		ulog.WithExtractor("environment", "host_id", "instance_id", "version", "trace_id"),
 		ulog.WithFormat(ulog.FormatJson),
 		ulog.WithMode(ulog.ModeAsync, tee, 1000),
 	)
@@ -531,6 +531,7 @@ func Example_sink_constructors() {
 		ulog.String("namespace", "exam-tee"),
 		ulog.String("message", "test"),
 	)
+	// Output:
 }
 func Example_sink_factories_newSinkDiscord() {
 	webhookURL := os.Getenv("DISCORD_WEBHOOK")
