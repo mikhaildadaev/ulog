@@ -137,7 +137,7 @@ fmt.Println(ulog.NormalizeOutput(buf2.String()))
 ```
 **Result:**
 ```text
-ulog: tee index out of range: 5
+ulog: TeeSink index out of range: 5
 ```
 ```json
 {"level":"info","type":"log","service":"exam-service","namespace":"exam-teeremove","message":"test","environment":"production","host_id":"exam-host-1","instance_id":"exam-instance-id","version":"1.0.0","trace_id":"5B8EFFF7-9803-8103-D269-B633813FC700"}
