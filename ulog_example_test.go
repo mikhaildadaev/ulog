@@ -952,7 +952,7 @@ func Example_sinkfile_options_context() {
 	defer cancel()
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/context/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -994,7 +994,7 @@ func Example_sinkfile_options_context() {
 func Example_sinkfile_options_filterLevel() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/filterlevel/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -1041,7 +1041,7 @@ func Example_sinkfile_options_filterLevel() {
 func Example_sinkfile_options_filterType() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/filtertype/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -1092,7 +1092,7 @@ func Example_sinkfile_options_filterType() {
 func Example_sinkfile_options_formatter() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/formatter/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -1149,7 +1149,7 @@ func Example_sinkfile_options_formatter() {
 func Example_sinkfile_options_flushInterval() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/flushinterval/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -1191,7 +1191,7 @@ func Example_sinkfile_options_flushInterval() {
 func Example_sinkfile_options_maxAge() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/maxage/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -1233,7 +1233,7 @@ func Example_sinkfile_options_maxAge() {
 func Example_sinkfile_options_maxBackups() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/maxbackups/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -1275,7 +1275,7 @@ func Example_sinkfile_options_maxBackups() {
 func Example_sinkfile_options_maxSize() {
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/maxsize/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -1318,7 +1318,7 @@ func Example_sinkfile_options_statsInstance() {
 	stats := ulog.NewStats()
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/statsinstance/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
@@ -1362,7 +1362,7 @@ func Example_sinkfile_options_statsName() {
 	stats := ulog.NewStats()
 	endPoint := os.Getenv("PATH_ENDPOINT")
 	if endPoint == "" {
-		endPoint = "tmp/exam.log"
+		endPoint = "tmp/statsname/exam.log"
 		if err := os.MkdirAll(filepath.Dir(endPoint), 0o755); err != nil {
 			return
 		}
