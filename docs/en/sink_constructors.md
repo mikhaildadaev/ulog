@@ -48,7 +48,7 @@ s3Endpoint := os.Getenv("S3_SUPABASE_ENDPOINT")
 s3Region := os.Getenv("S3_SUPABASE_REGION")
 s3AccessKey := os.Getenv("S3_SUPABASE_ACCESSKEY")
 s3SecretKey := os.Getenv("S3_SUPABASE_SECRETKEY")
-if s3Endpoint == "" || s3Region == ""|| s3Bucket == "" || s3AccessKey == "" || s3SecretKey == "" {
+if s3Endpoint == "" || s3Region == "" || s3Bucket == "" || s3AccessKey == "" || s3SecretKey == "" {
 	return
 }
 sinkS3, errS3 := ulog.NewSinkS3(s3Endpoint, s3Region, s3Bucket, s3AccessKey, s3SecretKey,
