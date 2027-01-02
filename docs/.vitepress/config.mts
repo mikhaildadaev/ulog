@@ -102,6 +102,10 @@ export default defineConfig({
                       { 
                         text: 'Factories', 
                         link: '/en/sink_factories' 
+                      },
+                      { 
+                        text: 'Methods', 
+                        link: '/en/sink_methods' 
                       }
                     ]
                   },
@@ -269,6 +273,10 @@ export default defineConfig({
                         text: 'Фабрики', 
                         link: '/ru/sink_factories' 
                       },
+                      { 
+                        text: 'Методы', 
+                        link: '/ru/sink_methods' 
+                      }
                     ] 
                   },
                   { 
@@ -434,6 +442,10 @@ export default defineConfig({
                       { 
                         text: '工厂', 
                         link: '/zh/sink_factories' 
+                      },
+                      { 
+                        text: '方法', 
+                        link: '/zh/sink_methods' 
                       }
                     ] 
                   },
